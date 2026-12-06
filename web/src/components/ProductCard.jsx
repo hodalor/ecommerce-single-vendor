@@ -1,0 +1,76 @@
+import { Link } from 'react-router-dom';
+import { ShoppingBag, Star } from 'lucide-react';
+import { useCart } from '../context/CartContext';
+import { formatPrice, FALLBACK_IMG } from '../lib/format';
+
+export function Rating({ value = 0, count }) {
+  return (
+    <span className="rating">
+      <Star size={13} fill="currentColor" strokeWidth={0} />
+      {value.toFixed(1)}
+      {count !== undefined && <span className="muted">({count})</span>}
+    </span>
+  );
+}
+
+export default function ProductCard({ product }) {
+  const { add } = useCart();
+  const out = product.stock <= 0;
+  const low = !out && product.stock <= (product.lowStockThreshold ?? 5);
+
+  return (
+    <article className="pcard">
+      <Link to={`/p/${product.slug}`} className="pcard-media">
+        <img
+          src={product.images?.[0] || FALLBACK_IMG}
+          alt={product.name}
+          loading="lazy"
+          onError={(e) => (e.currentTarget.src = FALLBACK_IMG)}
+        />
+        <div className="pcard-tags">
+          {product.discountPercent > 0 && <span className="tag tag-deal">-{product.discountPercent}%</span>}
+          {product.condition && product.condition !== 'new' && <span className="tag">{product.condition}</span>}
+        </div>
+      </Link>
+      <div className="pcard-body">
+        <div className="pcard-meta">
+          <span className="pcard-brand">{product.brand}</span>
+          {product.rating > 0 && <Rating value={product.rating} />}
+        </div>
+        <Link to={`/p/${product.slug}`} className="pcard-title">{product.name}</Link>
+        <div className="pcard-foot">
+          <div className="price">
+            <strong>{formatPrice(product.price)}</strong>
+            {product.compareAtPrice > product.price && <s>{formatPrice(product.compareAtPrice)}</s>}
+          </div>
+          <button
+            className="pcard-add"
+            disabled={out}
+            onClick={() => add(product)}
+            aria-label={`Add ${product.name} to cart`}
+          >
+            <ShoppingBag size={17} />
+          </button>
+        </div>
+        {out ? (
+          <span className="stock-note out">Out of stock</span>
+        ) : low ? (
+          <span className="stock-note low">Only {product.stock} left</span>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+export function ProductSkeleton() {
+  return (
+    <div className="pcard skeleton-card">
+      <div className="pcard-media skeleton" />
+      <div className="pcard-body">
+        <div className="skeleton line w40" />
+        <div className="skeleton line" />
+        <div className="skeleton line w60" />
+      </div>
+    </div>
+  );
+}

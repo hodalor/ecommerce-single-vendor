@@ -1,0 +1,221 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, BadgeCheck, Headset, ShieldCheck, Truck, Zap } from 'lucide-react';
+import { api } from '../lib/api';
+import { useCategories } from '../lib/useCategories';
+import ProductCard, { ProductSkeleton } from '../components/ProductCard';
+import CategoryIcon from '../components/CategoryIcon';
+import { formatPrice, FALLBACK_IMG } from '../lib/format';
+
+function useCountdown() {
+  const end = new Date();
+  end.setHours(23, 59, 59, 999);
+  const calc = () => Math.max(0, end.getTime() - Date.now());
+  const [left, setLeft] = useState(calc);
+  useEffect(() => {
+    const t = setInterval(() => setLeft(calc()), 1000);
+    return () => clearInterval(t);
+  });
+  const pad = (n) => String(n).padStart(2, '0');
+  return [Math.floor(left / 3.6e6), Math.floor((left % 3.6e6) / 6e4), Math.floor((left % 6e4) / 1000)].map(pad);
+}
+
+function Section({ title, subtitle, link, children, aside }) {
+  return (
+    <section className="section">
+      <div className="section-head">
+        <div>
+          <h2>{title}</h2>
+          {subtitle && <p className="muted">{subtitle}</p>}
+        </div>
+        <div className="section-aside">
+          {aside}
+          {link && (
+            <Link to={link} className="link-arrow">
+              View all <ArrowRight size={16} />
+            </Link>
+          )}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Grid({ products, loading, count = 8 }) {
+  return (
+    <div className="product-grid">
+      {loading
+        ? Array.from({ length: count }, (_, i) => <ProductSkeleton key={i} />)
+        : products.map((p) => <ProductCard key={p._id} product={p} />)}
+    </div>
+  );
+}
+
+export default function Home() {
+  const categories = useCategories();
+  const [featured, setFeatured] = useState([]);
+  const [flash, setFlash] = useState([]);
+  const [latest, setLatest] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [h, m, s] = useCountdown();
+
+  useEffect(() => {
+    Promise.all([
+      api('/products', { params: { featured: true, limit: 8 } }),
+      api('/products', { params: { flash: true, limit: 4, sort: 'popular' } }),
+      api('/products', { params: { limit: 8, sort: 'newest' } }),
+    ])
+      .then(([f, fl, l]) => {
+        setFeatured(f.products);
+        setFlash(fl.products);
+        setLatest(l.products);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const hero = featured[0];
+
+  return (
+    <div className="home">
+      <section className="container hero-wrap">
+        <div className="hero">
+          <div className="hero-glow" />
+          <div className="hero-copy">
+            <span className="eyebrow"><Zap size={14} /> New season, new tech</span>
+            <h1>
+              Premium tech.<br />
+              <span className="text-gradient">Honest prices.</span>
+            </h1>
+            <p>
+              Shop genuine phones, laptops and electronics from the brands you trust, with warranty on every
+              purchase and same-day delivery in Accra.
+            </p>
+            <div className="hero-cta">
+              <Link to="/shop" className="btn btn-primary btn-lg">
+                Shop now <ArrowRight size={18} />
+              </Link>
+              <Link to="/shop?flash=true" className="btn btn-ghost-light btn-lg">Today's deals</Link>
+            </div>
+            <div className="hero-stats">
+              <div><strong>10k+</strong><span>Happy customers</span></div>
+              <div><strong>100%</strong><span>Genuine products</span></div>
+              <div><strong>24h</strong><span>Accra delivery</span></div>
+            </div>
+          </div>
+          <div className="hero-visual">
+            {hero ? (
+              <Link to={`/p/${hero.slug}`} className="hero-product">
+                <img src={hero.images?.[0] || FALLBACK_IMG} alt={hero.name} />
+                <div className="hero-product-info">
+                  <span>{hero.brand}</span>
+                  <strong>{hero.name}</strong>
+                  <em>{formatPrice(hero.price)}</em>
+                </div>
+              </Link>
+            ) : (
+              <img src="/logo.png" alt="EBK" className="hero-logo" />
+            )}
+          </div>
+        </div>
+
+        <div className="hero-side">
+          <Link to="/c/laptops-computers" className="promo promo-blue">
+            <span className="eyebrow">Work & study</span>
+            <h3>Laptops from top brands</h3>
+            <span className="link-arrow">Explore <ArrowRight size={15} /></span>
+          </Link>
+          <Link to="/c/accessories" className="promo promo-light">
+            <span className="eyebrow">Up to 25% off</span>
+            <h3>Audio & accessories</h3>
+            <span className="link-arrow">Shop deals <ArrowRight size={15} /></span>
+          </Link>
+        </div>
+      </section>
+
+      <section className="container perks">
+        {[
+          [Truck, 'Fast delivery', 'Same-day in Accra, 1–3 days nationwide'],
+          [ShieldCheck, 'Genuine & warrantied', 'Sourced directly from authorised channels'],
+          [BadgeCheck, 'Secure payment', 'MoMo, card or pay on delivery'],
+          [Headset, 'Real support', 'Talk to a human, 7 days a week'],
+        ].map(([Icon, title, text]) => (
+          <div className="perk" key={title}>
+            <span className="perk-icon"><Icon size={20} /></span>
+            <div>
+              <strong>{title}</strong>
+              <p>{text}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <div className="container">
+        {error && <div className="alert">Couldn't load products: {error}. Is the API running?</div>}
+
+        <Section title="Shop by category" subtitle="Find exactly what you need">
+          <div className="cat-grid">
+            {categories.map((c) => (
+              <Link key={c._id} to={`/c/${c.slug}`} className="cat-tile">
+                <div className="cat-tile-img">
+                  {c.image ? <img src={c.image} alt="" loading="lazy" /> : <CategoryIcon name={c.icon} size={30} />}
+                </div>
+                <strong>{c.name}</strong>
+                <span>{c.productCount} items</span>
+              </Link>
+            ))}
+          </div>
+        </Section>
+
+        {(loading || flash.length > 0) && (
+          <section className="flash">
+            <div className="flash-head">
+              <div className="flash-title">
+                <Zap size={22} fill="currentColor" />
+                <div>
+                  <h2>Flash deals</h2>
+                  <p>Limited stock at these prices</p>
+                </div>
+              </div>
+              <div className="countdown">
+                <span>Ends in</span>
+                <b>{h}</b>:<b>{m}</b>:<b>{s}</b>
+              </div>
+              <Link to="/shop?flash=true" className="link-arrow light">
+                See all <ArrowRight size={16} />
+              </Link>
+            </div>
+            <Grid products={flash} loading={loading} count={4} />
+          </section>
+        )}
+
+        <Section title="Featured picks" subtitle="Hand-picked by the EBK team" link="/shop?featured=true">
+          <Grid products={featured} loading={loading} />
+        </Section>
+
+        <section className="brand-strip">
+          {['Apple', 'Samsung', 'Sony', 'HP', 'Dell', 'JBL', 'Canon', 'Google'].map((b) => (
+            <Link key={b} to={`/shop?brand=${b}`}>{b}</Link>
+          ))}
+        </section>
+
+        <Section title="Just arrived" subtitle="The latest additions to our store" link="/shop">
+          <Grid products={latest} loading={loading} />
+        </Section>
+
+        <section className="newsletter">
+          <div>
+            <h2>Get deals before everyone else</h2>
+            <p>Join our list for early access to flash sales and new arrivals. No spam, ever.</p>
+          </div>
+          <form onSubmit={(e) => e.preventDefault()}>
+            <input type="email" placeholder="Your email address" required />
+            <button className="btn btn-primary">Subscribe</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}

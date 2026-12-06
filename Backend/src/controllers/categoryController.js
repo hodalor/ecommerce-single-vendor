@@ -1,0 +1,45 @@
+import Category from '../models/Category.js';
+import Product from '../models/Product.js';
+import { ApiError } from '../utils/ApiError.js';
+
+export async function listCategories(req, res) {
+  const filter = req.query.all === 'true' && req.user?.role === 'admin' ? {} : { isActive: true };
+  const categories = await Category.find(filter).sort({ sortOrder: 1, name: 1 }).lean();
+
+  const counts = await Product.aggregate([
+    { $match: { status: 'active' } },
+    { $group: { _id: '$category', count: { $sum: 1 } } },
+  ]);
+  const countMap = Object.fromEntries(counts.map((c) => [String(c._id), c.count]));
+
+  res.json({ categories: categories.map((c) => ({ ...c, productCount: countMap[String(c._id)] || 0 })) });
+}
+
+export async function getCategory(req, res) {
+  const { idOrSlug } = req.params;
+  const query = /^[a-f\d]{24}$/i.test(idOrSlug) ? { _id: idOrSlug } : { slug: idOrSlug };
+  const category = await Category.findOne(query);
+  if (!category) throw ApiError.notFound('Category not found');
+  res.json({ category });
+}
+
+export async function createCategory(req, res) {
+  const category = await Category.create(req.body);
+  res.status(201).json({ category });
+}
+
+export async function updateCategory(req, res) {
+  const category = await Category.findById(req.params.id);
+  if (!category) throw ApiError.notFound('Category not found');
+  Object.assign(category, req.body);
+  await category.save();
+  res.json({ category });
+}
+
+export async function deleteCategory(req, res) {
+  const inUse = await Product.countDocuments({ category: req.params.id });
+  if (inUse) throw ApiError.badRequest(`Category has ${inUse} product(s). Move or delete them first.`);
+  const category = await Category.findByIdAndDelete(req.params.id);
+  if (!category) throw ApiError.notFound('Category not found');
+  res.json({ message: 'Category deleted' });
+}

@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package } from 'lucide-react';
+import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { useCategories } from '../lib/useCategories';
+import CategoryIcon from './CategoryIcon';
+
+export default function Header() {
+  const { count } = useCart();
+  const { user, logout } = useAuth();
+  const categories = useCategories();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') || '');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const submit = (e) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop');
+  };
+
+  return (
+    <>
+      <div className="topbar">
+        <div className="container topbar-inner">
+          <span><Truck size={14} /> Free delivery on orders above GH₵1,500</span>
+          <span className="hide-sm"><ShieldCheck size={14} /> 100% genuine products with warranty</span>
+          <span className="hide-sm"><Phone size={14} /> Call to order: 030 000 0000</span>
+        </div>
+      </div>
+
+      <header className={`header ${scrolled ? 'is-scrolled' : ''}`}>
+        <div className="container header-inner">
+          <button className="icon-btn show-md" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+            <Menu size={22} />
+          </button>
+
+          <Link to="/" className="brand">
+            <img src="/logo.png" alt="EBK" />
+            <span>EBK</span>
+          </Link>
+
+          <form className="search" onSubmit={submit}>
+            <Search size={18} className="search-icon" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search phones, laptops, accessories…"
+              aria-label="Search products"
+            />
+            <button type="submit" className="btn btn-primary btn-sm">Search</button>
+          </form>
+
+          <nav className="header-actions">
+            {user ? (
+              <div className="dropdown">
+                <button className="header-link">
+                  <User size={20} />
+                  <span className="hide-sm">Hi, {user.name.split(' ')[0]}</span>
+                </button>
+                <div className="dropdown-menu">
+                  <Link to="/account"><Package size={16} /> My orders</Link>
+                  <button onClick={logout}><LogOut size={16} /> Sign out</button>
+                </div>
+              </div>
+            ) : (
+              <Link to="/login" className="header-link">
+                <User size={20} />
+                <span className="hide-sm">Sign in</span>
+              </Link>
+            )}
+            <Link to="/cart" className="header-link cart-link">
+              <span className="cart-icon">
+                <ShoppingBag size={20} />
+                {count > 0 && <span className="badge">{count}</span>}
+              </span>
+              <span className="hide-sm">Cart</span>
+            </Link>
+          </nav>
+        </div>
+
+        <div className="catbar hide-md">
+          <div className="container catbar-inner">
+            <NavLink to="/shop" end className="catbar-link">All products</NavLink>
+            {categories.map((c) => (
+              <NavLink key={c._id} to={`/c/${c.slug}`} className="catbar-link">
+                <CategoryIcon name={c.icon} size={16} />
+                {c.name}
+              </NavLink>
+            ))}
+            <Link to="/shop?flash=true" className="catbar-link deals">Flash deals</Link>
+          </div>
+        </div>
+      </header>
+
+      <div className={`drawer ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}>
+        <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="drawer-head">
+            <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
+              <img src="/logo.png" alt="EBK" />
+              <span>EBK</span>
+            </Link>
+            <button className="icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+              <X size={22} />
+            </button>
+          </div>
+          <p className="drawer-title">Shop by category</p>
+          {categories.map((c) => (
+            <Link key={c._id} to={`/c/${c.slug}`} className="drawer-link" onClick={() => setMenuOpen(false)}>
+              <span className="drawer-icon"><CategoryIcon name={c.icon} size={18} /></span>
+              {c.name}
+            </Link>
+          ))}
+          <Link to="/shop?flash=true" className="drawer-link deals" onClick={() => setMenuOpen(false)}>
+            Flash deals
+          </Link>
+        </aside>
+      </div>
+    </>
+  );
+}

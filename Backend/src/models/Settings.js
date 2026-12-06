@@ -1,0 +1,121 @@
+import mongoose from 'mongoose';
+
+const { Schema } = mongoose;
+
+const announcementSchema = new Schema({ icon: { type: String, default: 'truck' }, text: String }, { _id: false });
+const faqSchema = new Schema({ question: String, answer: String }, { _id: false });
+const pageSchema = new Schema({ slug: String, title: String, body: String }, { _id: false });
+const methodSchema = new Schema(
+  { key: String, label: String, description: String, enabled: { type: Boolean, default: true } },
+  { _id: false }
+);
+const channelSchema = new Schema(
+  {
+    key: String,
+    label: String,
+    description: String,
+    enabled: { type: Boolean, default: false },
+    implemented: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+export const DEFAULT_SETTINGS = {
+  branding: { siteName: 'EBK', tagline: 'Genuine tech, delivered', logoUrl: '' },
+  content: {
+    announcements: [
+      { icon: 'truck', text: 'Free delivery on orders above GH₵1,500' },
+      { icon: 'shield', text: '100% genuine products with warranty' },
+      { icon: 'phone', text: 'Call to order: 030 000 0000' },
+    ],
+    hero: {
+      eyebrow: 'New season, new tech',
+      title: 'Premium tech.',
+      highlight: 'Honest prices.',
+      subtitle:
+        'Shop genuine phones, laptops and electronics from the brands you trust, with warranty on every purchase and same-day delivery in Accra.',
+    },
+    footer: {
+      about:
+        'Genuine phones, laptops and electronics at honest prices. Delivered fast across Ghana, backed by real warranties and real people.',
+      phone: '030 000 0000',
+      email: 'hello@ebk.com',
+      address: 'Accra, Ghana',
+      hours: 'Mon – Sat · 8am – 8pm',
+      whatsapp: '',
+      facebook: '',
+      instagram: '',
+      tiktok: '',
+      x: '',
+    },
+    faqs: [
+      { question: 'How long does delivery take?', answer: 'Same day within Accra for orders placed before 2pm, and 1–3 working days to other regions.' },
+      { question: 'Are your products genuine?', answer: 'Yes. Every product is sourced from authorised channels and comes with a warranty.' },
+      { question: 'Can I pay on delivery?', answer: 'Yes, where pay on delivery is enabled you can pay with cash or MoMo when your order arrives.' },
+    ],
+    pages: [
+      { slug: 'delivery-returns', title: 'Delivery & returns', body: 'Write your delivery and returns policy here.' },
+      { slug: 'warranty', title: 'Warranty policy', body: 'Write your warranty policy here.' },
+      { slug: 'privacy', title: 'Privacy policy', body: 'Write your privacy policy here.' },
+      { slug: 'terms', title: 'Terms & conditions', body: 'Write your terms and conditions here.' },
+    ],
+  },
+  store: { deliveryFee: 30, freeDeliveryThreshold: 1500, paymentWindowMinutes: 30 },
+  apps: {
+    maintenanceMode: false,
+    maintenanceMessage: "We're making some improvements. Please check back shortly.",
+    androidUrl: '',
+    iosUrl: '',
+    minAppVersion: '1.0.0',
+  },
+  payments: {
+    methods: [
+      { key: 'cash_on_delivery', label: 'Pay on delivery', description: 'Cash or MoMo when your order arrives', enabled: true },
+      { key: 'mobile_money', label: 'Mobile Money', description: 'MTN, Telecel, AT — approve the prompt on your phone', enabled: true },
+      { key: 'card', label: 'Debit / Credit card', description: 'Visa & Mastercard', enabled: true },
+    ],
+    channels: [
+      { key: 'paystack', label: 'Paystack', description: 'Cards and Mobile Money via Paystack', enabled: true, implemented: true },
+      { key: 'mtn_momo', label: 'MTN MoMo (direct)', description: 'MTN MoMo Collections API', enabled: false, implemented: false },
+      { key: 'telecel_cash', label: 'Telecel Cash (direct)', description: 'Telecel Cash API', enabled: false, implemented: false },
+      { key: 'hubtel', label: 'Hubtel', description: 'Hubtel payment gateway', enabled: false, implemented: false },
+    ],
+  },
+};
+
+const settingsSchema = new Schema(
+  {
+    key: { type: String, default: 'global', unique: true },
+    branding: { siteName: String, tagline: String, logoUrl: String },
+    content: {
+      announcements: [announcementSchema],
+      hero: { eyebrow: String, title: String, highlight: String, subtitle: String },
+      footer: {
+        about: String,
+        phone: String,
+        email: String,
+        address: String,
+        hours: String,
+        whatsapp: String,
+        facebook: String,
+        instagram: String,
+        tiktok: String,
+        x: String,
+      },
+      faqs: [faqSchema],
+      pages: [pageSchema],
+    },
+    store: { deliveryFee: Number, freeDeliveryThreshold: Number, paymentWindowMinutes: Number },
+    apps: {
+      maintenanceMode: Boolean,
+      maintenanceMessage: String,
+      androidUrl: String,
+      iosUrl: String,
+      minAppVersion: String,
+    },
+    payments: { methods: [methodSchema], channels: [channelSchema] },
+  },
+  { timestamps: true, minimize: false }
+);
+
+export default mongoose.model('Settings', settingsSchema);
