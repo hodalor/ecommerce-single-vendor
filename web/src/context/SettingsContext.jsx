@@ -31,9 +31,38 @@ const DEFAULTS = {
 
 const SettingsContext = createContext({ settings: DEFAULTS, loaded: false });
 
+const mergeSettings = (incoming) => {
+  const s = incoming && typeof incoming === 'object' ? incoming : {};
+  return {
+    ...DEFAULTS,
+    ...s,
+    branding: { ...DEFAULTS.branding, ...(s.branding || {}) },
+    content: {
+      ...DEFAULTS.content,
+      ...(s.content || {}),
+      hero: { ...DEFAULTS.content.hero, ...(s.content?.hero || {}) },
+      heroCarousel: { ...DEFAULTS.content.heroCarousel, ...(s.content?.heroCarousel || {}) },
+      footer: { ...DEFAULTS.content.footer, ...(s.content?.footer || {}) },
+    },
+    store: {
+      ...DEFAULTS.store,
+      ...(s.store || {}),
+      flashDeal: { ...DEFAULTS.store.flashDeal, ...(s.store?.flashDeal || {}) },
+      catalog: { ...DEFAULTS.store.catalog, ...(s.store?.catalog || {}) },
+    },
+    apps: { ...DEFAULTS.apps, ...(s.apps || {}) },
+    payments: {
+      ...DEFAULTS.payments,
+      ...(s.payments || {}),
+      methods: s.payments?.methods?.length ? s.payments.methods : DEFAULTS.payments.methods,
+    },
+  };
+};
+
 const cached = () => {
   try {
-    return JSON.parse(localStorage.getItem(KEY));
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    return raw ? mergeSettings(raw) : null;
   } catch {
     return null;
   }
@@ -47,10 +76,11 @@ export function SettingsProvider({ children }) {
     let cancelled = false;
     const load = () =>
       api('/settings')
-        .then(({ settings: s }) => {
+        .then((payload) => {
           if (cancelled) return;
-          setSettings(s);
-          localStorage.setItem(KEY, JSON.stringify(s));
+          const next = mergeSettings(payload?.settings);
+          setSettings(next);
+          localStorage.setItem(KEY, JSON.stringify(next));
         })
         .catch(() => {})
         .finally(() => !cancelled && setLoaded(true));
@@ -66,15 +96,16 @@ export function SettingsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    document.title = `${settings.branding.siteName} · ${settings.branding.tagline}`;
-  }, [settings.branding.siteName, settings.branding.tagline]);
+    document.title = `${settings.branding?.siteName || 'EBK'} · ${settings.branding?.tagline || ''}`.trim();
+  }, [settings.branding?.siteName, settings.branding?.tagline]);
 
   const value = useMemo(() => {
-    const { deliveryFee, freeDeliveryThreshold } = settings.store;
+    const deliveryFee = settings.store?.deliveryFee ?? 30;
+    const freeDeliveryThreshold = settings.store?.freeDeliveryThreshold ?? 1500;
     return {
       settings,
       loaded,
-      logo: settings.branding.logoUrl || '/logo.png',
+      logo: settings.branding?.logoUrl || '/logo.png',
       deliveryFeeFor: (subtotal) =>
         subtotal <= 0 || (freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold) ? 0 : deliveryFee,
     };

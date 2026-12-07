@@ -1,4 +1,6 @@
-const BASE = `${import.meta.env.VITE_API_URL || ''}/api`;
+import { resolveApiBase } from './apiBase';
+
+const BASE = resolveApiBase();
 const TOKEN_KEY = 'ebk_admin_token';
 
 export const tokenStore = {

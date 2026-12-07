@@ -3,7 +3,9 @@
 #   Base directory: admin
 #
 # Environment variables:
-#   VITE_API_URL = https://YOUR-CLOUD-RUN-URL   (no trailing slash)
+#   VITE_API_URL = https://YOUR-CLOUD-RUN-URL
+#   (Cloud Run origin only — no trailing slash, do NOT append /api)
+# After changing env vars, trigger a new Deploy (Clear cache and deploy site).
 
 [build]
   command = "npm run build"
