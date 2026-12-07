@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/build
+**/.git
+**/.env
+**/.env.*
+!**/.env.example
+web
+admin
+mobile
+.pub-cache
+.flutter-config
+.cursor
+uploads
+*.md
+npm-debug.log*
+.DS_Store
