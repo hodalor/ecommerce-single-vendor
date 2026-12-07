@@ -83,25 +83,269 @@ class Product {
   }
 }
 
+class Combo {
+  final String id, name;
+  final String? image, description;
+  final double price, regularPrice, savings;
+  final int maxQuantity;
+  final List<Map<String, dynamic>> items;
+
+  Combo({
+    required this.id,
+    required this.name,
+    required this.price,
+    this.image,
+    this.description,
+    this.regularPrice = 0,
+    this.savings = 0,
+    this.maxQuantity = 1,
+    this.items = const [],
+  });
+
+  factory Combo.fromJson(Map<String, dynamic> j) => Combo(
+        id: j['_id'],
+        name: j['name'],
+        image: j['image'],
+        description: j['description'],
+        price: _num(j['price']),
+        regularPrice: _num(j['regularPrice']),
+        savings: _num(j['savings']),
+        maxQuantity: j['maxQuantity'] ?? 1,
+        items: List<Map<String, dynamic>>.from(j['items'] ?? []),
+      );
+}
+
 class CartItem {
-  final Product product;
+  final String id;
+  final String type; // product | combo
+  final String name;
+  final double price;
+  final double? compareAtPrice;
+  final String? image, brand, slug, refId;
+  final int stock;
+  final List<Map<String, dynamic>> components;
   int quantity;
-  CartItem(this.product, this.quantity);
+
+  CartItem({
+    required this.id,
+    required this.type,
+    required this.name,
+    required this.price,
+    required this.stock,
+    required this.quantity,
+    this.compareAtPrice,
+    this.image,
+    this.brand,
+    this.slug,
+    this.refId,
+    this.components = const [],
+  });
+
+  factory CartItem.fromProduct(Product p, int quantity) => CartItem(
+        id: p.id,
+        type: 'product',
+        name: p.name,
+        price: p.price,
+        compareAtPrice: p.compareAtPrice,
+        image: p.image,
+        brand: p.brand,
+        slug: p.slug,
+        stock: p.stock < 1 ? 1 : p.stock,
+        quantity: quantity,
+      );
+
+  factory CartItem.fromCombo(Combo c, int quantity) => CartItem(
+        id: 'combo:${c.id}',
+        type: 'combo',
+        refId: c.id,
+        name: c.name,
+        price: c.price,
+        compareAtPrice: c.regularPrice > c.price ? c.regularPrice : null,
+        image: c.image,
+        brand: 'Combo deal',
+        stock: c.maxQuantity < 1 ? 1 : c.maxQuantity,
+        quantity: quantity,
+        components: c.items
+            .map((i) => {
+                  'name': (i['product'] is Map ? i['product']['name'] : null) ?? 'Item',
+                  'quantity': i['quantity'] ?? 1,
+                })
+            .toList(),
+      );
+
+  Map<String, dynamic> toOrderLine() =>
+      type == 'combo' ? {'combo': refId, 'quantity': quantity} : {'product': id, 'quantity': quantity};
 
   Map<String, dynamic> toJson() => {
-        '_id': product.id,
-        'name': product.name,
-        'slug': product.slug,
-        'price': product.price,
-        'compareAtPrice': product.compareAtPrice,
-        'images': product.images,
-        'brand': product.brand,
-        'stock': product.stock,
-        'description': '',
+        'id': id,
+        'type': type,
+        'refId': refId,
+        'name': name,
+        'price': price,
+        'compareAtPrice': compareAtPrice,
+        'image': image,
+        'brand': brand,
+        'slug': slug,
+        'stock': stock,
+        'components': components,
         'quantity': quantity,
+        // legacy product-shaped fields so older carts still load
+        '_id': id,
+        'images': image == null ? [] : [image],
+        'description': '',
       };
 
-  factory CartItem.fromJson(Map<String, dynamic> j) => CartItem(Product.fromJson(j), j['quantity'] ?? 1);
+  factory CartItem.fromJson(Map<String, dynamic> j) {
+    if (j['type'] == 'combo' || (j['id'] is String && (j['id'] as String).startsWith('combo:'))) {
+      return CartItem(
+        id: j['id'] ?? 'combo:${j['refId']}',
+        type: 'combo',
+        refId: j['refId'] ?? (j['id'] as String?)?.replaceFirst('combo:', ''),
+        name: j['name'] ?? '',
+        price: _num(j['price']),
+        compareAtPrice: j['compareAtPrice'] == null ? null : _num(j['compareAtPrice']),
+        image: j['image'] ?? ((j['images'] as List?)?.isNotEmpty == true ? j['images'][0] : null),
+        brand: j['brand'] ?? 'Combo deal',
+        stock: j['stock'] ?? 1,
+        quantity: j['quantity'] ?? 1,
+        components: List<Map<String, dynamic>>.from(j['components'] ?? []),
+      );
+    }
+    // Legacy product carts + current product shape.
+    if (j['type'] == 'product' || j.containsKey('slug')) {
+      return CartItem(
+        id: j['id'] ?? j['_id'],
+        type: 'product',
+        name: j['name'] ?? '',
+        price: _num(j['price']),
+        compareAtPrice: j['compareAtPrice'] == null ? null : _num(j['compareAtPrice']),
+        image: j['image'] ?? ((j['images'] as List?)?.isNotEmpty == true ? j['images'][0] : null),
+        brand: j['brand'],
+        slug: j['slug'],
+        stock: j['stock'] ?? 1,
+        quantity: j['quantity'] ?? 1,
+      );
+    }
+    final p = Product.fromJson(j);
+    return CartItem.fromProduct(p, j['quantity'] ?? 1);
+  }
+}
+
+class HeroBanner {
+  final String image;
+  final String? title, subtitle, ctaLabel, link;
+  HeroBanner({required this.image, this.title, this.subtitle, this.ctaLabel, this.link});
+  factory HeroBanner.fromJson(Map<String, dynamic> j) => HeroBanner(
+        image: '${j['image'] ?? ''}',
+        title: j['title']?.toString(),
+        subtitle: j['subtitle']?.toString(),
+        ctaLabel: j['ctaLabel']?.toString(),
+        link: j['link']?.toString(),
+      );
+}
+
+class FlashDealSettings {
+  final bool enabled, showCountdown;
+  final String title, subtitle, mode;
+  final DateTime? endsAt;
+  FlashDealSettings({
+    this.enabled = true,
+    this.showCountdown = true,
+    this.title = 'Flash deals',
+    this.subtitle = 'Limited stock at these prices',
+    this.mode = 'end_of_day',
+    this.endsAt,
+  });
+  factory FlashDealSettings.fromJson(Map<String, dynamic>? j) {
+    final m = j ?? const {};
+    return FlashDealSettings(
+      enabled: m['enabled'] != false,
+      showCountdown: m['showCountdown'] != false,
+      title: '${m['title'] ?? 'Flash deals'}',
+      subtitle: '${m['subtitle'] ?? 'Limited stock at these prices'}',
+      mode: '${m['mode'] ?? 'end_of_day'}',
+      endsAt: m['endsAt'] != null ? DateTime.tryParse('${m['endsAt']}') : null,
+    );
+  }
+}
+
+class StoreSettings {
+  final String siteName, tagline;
+  final String? logoUrl;
+  final double deliveryFee, freeDeliveryThreshold;
+  final List<Map<String, String>> announcements;
+  final List<Map<String, String>> paymentMethods;
+  final Map<String, dynamic> footer;
+  final bool maintenanceMode;
+  final String? maintenanceMessage;
+  final List<HeroBanner> banners;
+  final double heroHeightPx;
+  final int heroIntervalMs;
+  final FlashDealSettings flashDeal;
+  final double cardImageHeightPx;
+  final double cardTitleSizePx;
+
+  StoreSettings({
+    required this.siteName,
+    required this.tagline,
+    this.logoUrl,
+    this.deliveryFee = 30,
+    this.freeDeliveryThreshold = 1500,
+    this.announcements = const [],
+    this.paymentMethods = const [],
+    this.footer = const {},
+    this.maintenanceMode = false,
+    this.maintenanceMessage,
+    this.banners = const [],
+    this.heroHeightPx = 196,
+    this.heroIntervalMs = 5000,
+    FlashDealSettings? flashDeal,
+    this.cardImageHeightPx = 148,
+    this.cardTitleSizePx = 12.5,
+  }) : flashDeal = flashDeal ?? FlashDealSettings();
+
+  factory StoreSettings.fromJson(Map<String, dynamic> j) {
+    final branding = Map<String, dynamic>.from(j['branding'] ?? {});
+    final content = Map<String, dynamic>.from(j['content'] ?? {});
+    final store = Map<String, dynamic>.from(j['store'] ?? {});
+    final apps = Map<String, dynamic>.from(j['apps'] ?? {});
+    final payments = Map<String, dynamic>.from(j['payments'] ?? {});
+    final carousel = Map<String, dynamic>.from(content['heroCarousel'] ?? {});
+    final catalog = Map<String, dynamic>.from(store['catalog'] ?? {});
+    return StoreSettings(
+      siteName: branding['siteName'] ?? 'EBK',
+      tagline: branding['tagline'] ?? 'Genuine tech, delivered',
+      logoUrl: branding['logoUrl'],
+      deliveryFee: _num(store['deliveryFee'] ?? 30),
+      freeDeliveryThreshold: _num(store['freeDeliveryThreshold'] ?? 1500),
+      announcements: ((content['announcements'] ?? []) as List)
+          .map((a) => {'icon': '${a['icon'] ?? 'truck'}', 'text': '${a['text'] ?? ''}'})
+          .where((a) => a['text']!.isNotEmpty)
+          .toList(),
+      paymentMethods: ((payments['methods'] ?? []) as List)
+          .map((m) => {
+                'key': '${m['key']}',
+                'label': '${m['label']}',
+                'description': '${m['description'] ?? ''}',
+              })
+          .toList(),
+      footer: Map<String, dynamic>.from(content['footer'] ?? {}),
+      maintenanceMode: apps['maintenanceMode'] == true,
+      maintenanceMessage: apps['maintenanceMessage'],
+      banners: ((carousel['banners'] ?? []) as List)
+          .map((b) => HeroBanner.fromJson(Map<String, dynamic>.from(b as Map)))
+          .where((b) => b.image.isNotEmpty)
+          .toList(),
+      heroHeightPx: _num(carousel['heightPx'] ?? 196).clamp(160, 420),
+      heroIntervalMs: (_num(carousel['intervalMs'] ?? 5000)).round().clamp(2000, 20000),
+      flashDeal: FlashDealSettings.fromJson(store['flashDeal'] is Map ? Map<String, dynamic>.from(store['flashDeal']) : null),
+      cardImageHeightPx: _num(catalog['cardImageHeightPx'] ?? 148).clamp(100, 260),
+      cardTitleSizePx: _num(catalog['cardTitleSizePx'] ?? 12.5).clamp(10, 16),
+    );
+  }
+
+  double deliveryFeeFor(double subtotal) =>
+      subtotal <= 0 || (freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold) ? 0 : deliveryFee;
 }
 
 class User {

@@ -3,19 +3,25 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Banknote, CreditCard, Lock, Smartphone } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
+import { useCart, toOrderLine } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
 import { formatPrice, GHANA_REGIONS, FALLBACK_IMG } from '../lib/format';
 
-const METHODS = [
-  { id: 'cash_on_delivery', label: 'Pay on delivery', hint: 'Cash or MoMo when your order arrives', icon: Banknote },
-  { id: 'mobile_money', label: 'Mobile Money', hint: 'MTN, Telecel, AT — we will send a prompt', icon: Smartphone },
-  { id: 'card', label: 'Debit / Credit card', hint: 'Visa & Mastercard', icon: CreditCard },
-];
+const ICONS = {
+  cash_on_delivery: Banknote,
+  mobile_money: Smartphone,
+  card: CreditCard,
+};
 
 export default function Checkout() {
   const { user, updateProfile } = useAuth();
   const { items, subtotal, clear } = useCart();
+  const { settings } = useSettings();
   const navigate = useNavigate();
+  const methods = settings.payments.methods?.length
+    ? settings.payments.methods
+    : [{ key: 'cash_on_delivery', label: 'Pay on delivery', description: '' }];
+
   const saved = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0];
   const [form, setForm] = useState({
     fullName: saved?.fullName || user.name || '',
@@ -25,34 +31,50 @@ export default function Checkout() {
     street: saved?.street || '',
     landmark: saved?.landmark || '',
   });
-  const [paymentMethod, setPaymentMethod] = useState('cash_on_delivery');
+  const [paymentMethod, setPaymentMethod] = useState(methods[0]?.key || 'cash_on_delivery');
   const [notes, setNotes] = useState('');
   const [quote, setQuote] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!methods.find((m) => m.key === paymentMethod) && methods[0]) {
+      setPaymentMethod(methods[0].key);
+    }
+  }, [methods, paymentMethod]);
+
+  useEffect(() => {
     if (!items.length) return;
-    api('/orders/quote', { method: 'POST', body: { items: items.map((i) => ({ product: i._id, quantity: i.quantity })) } })
+    api('/orders/quote', { method: 'POST', body: { items: items.map(toOrderLine) } })
       .then(setQuote)
       .catch(() => {});
   }, [items]);
 
   if (!items.length && !submitting) return <Navigate to="/cart" replace />;
+  if (settings.apps?.maintenanceMode) {
+    return (
+      <div className="container empty">
+        <h3>Checkout is temporarily closed</h3>
+        <p className="muted">{settings.apps.maintenanceMessage}</p>
+        <Link to="/" className="btn btn-primary">Back home</Link>
+      </div>
+    );
+  }
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const delivery = quote?.deliveryFee ?? 0;
   const total = (quote?.subtotal ?? subtotal) + delivery;
+  const online = paymentMethod === 'mobile_money' || paymentMethod === 'card';
 
   const placeOrder = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      const { order } = await api('/orders', {
+      const { order, payment } = await api('/orders', {
         method: 'POST',
         body: {
-          items: items.map((i) => ({ product: i._id, quantity: i.quantity })),
+          items: items.map(toOrderLine),
           shippingAddress: form,
           paymentMethod,
           notes,
@@ -63,6 +85,10 @@ export default function Checkout() {
         updateProfile({ addresses: [{ ...form, isDefault: true }] }).catch(() => {});
       }
       clear();
+      if (payment?.authorizationUrl) {
+        window.location.assign(payment.authorizationUrl);
+        return;
+      }
       navigate(`/orders/${order._id}?placed=1`, { replace: true });
     } catch (err) {
       setError(err.message);
@@ -110,17 +136,25 @@ export default function Checkout() {
           <section className="card">
             <h3><span className="step">2</span> Payment method</h3>
             <div className="pay-options">
-              {METHODS.map(({ id, label, hint, icon: Icon }) => (
-                <label key={id} className={`pay-option ${paymentMethod === id ? 'active' : ''}`}>
-                  <input type="radio" name="pay" checked={paymentMethod === id} onChange={() => setPaymentMethod(id)} />
-                  <span className="pay-icon"><Icon size={20} /></span>
-                  <span>
-                    <strong>{label}</strong>
-                    <small>{hint}</small>
-                  </span>
-                </label>
-              ))}
+              {methods.map(({ key, label, description }) => {
+                const Icon = ICONS[key] || Banknote;
+                return (
+                  <label key={key} className={`pay-option ${paymentMethod === key ? 'active' : ''}`}>
+                    <input type="radio" name="pay" checked={paymentMethod === key} onChange={() => setPaymentMethod(key)} />
+                    <span className="pay-icon"><Icon size={20} /></span>
+                    <span>
+                      <strong>{label}</strong>
+                      <small>{description}</small>
+                    </span>
+                  </label>
+                );
+              })}
             </div>
+            {online && (
+              <p className="muted small" style={{ marginBottom: 16 }}>
+                You'll complete payment securely with Paystack before the order is confirmed. Stock is held while you pay.
+              </p>
+            )}
             <label className="field">
               <span>Order notes <em>(optional)</em></span>
               <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything we should know about your delivery?" />
@@ -146,8 +180,12 @@ export default function Checkout() {
           <div className="row"><span>Delivery</span><span>{delivery ? formatPrice(delivery) : 'Free'}</span></div>
           <div className="row total"><span>Total</span><span>{formatPrice(total)}</span></div>
           {error && <div className="alert">{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={submitting}>
-            {submitting ? 'Placing order…' : `Place order · ${formatPrice(total)}`}
+          <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length}>
+            {submitting
+              ? online ? 'Redirecting to Paystack…' : 'Placing order…'
+              : online
+                ? `Pay ${formatPrice(total)}`
+                : `Place order · ${formatPrice(total)}`}
           </button>
           <p className="secure"><Lock size={13} /> Your details are safe with us</p>
           <Link to="/cart" className="link-btn center">Back to cart</Link>

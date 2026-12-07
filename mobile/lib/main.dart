@@ -15,12 +15,14 @@ void main() async {
 
   final auth = AuthState();
   final cart = CartState();
-  await Future.wait([auth.bootstrap(), cart.load()]);
+  final settings = SettingsState();
+  await Future.wait([auth.bootstrap(), cart.load(), settings.load()]);
 
   runApp(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: auth),
       ChangeNotifierProvider.value(value: cart),
+      ChangeNotifierProvider.value(value: settings),
     ],
     child: const EbkApp(),
   ));
@@ -30,10 +32,13 @@ class EbkApp extends StatelessWidget {
   const EbkApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'EBK',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        home: const Shell(),
-      );
+  Widget build(BuildContext context) {
+    final site = context.watch<SettingsState>().settings.siteName;
+    return MaterialApp(
+      title: site,
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      home: const Shell(),
+    );
+  }
 }

@@ -6,6 +6,7 @@ export const formatDate = (d) =>
   new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export const ORDER_STATUS_LABELS = {
+  awaiting_payment: 'Awaiting payment',
   pending: 'Pending',
   confirmed: 'Confirmed',
   processing: 'Processing',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme.dart';
 import '../services/api.dart';
@@ -25,11 +26,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String _payment = 'cash_on_delivery';
   Map<String, dynamic>? _quote;
   bool _submitting = false;
+  List<Map<String, String>> _methods = const [];
 
   @override
   void initState() {
     super.initState();
     final user = context.read<AuthState>().user!;
+    final settings = context.read<SettingsState>().settings;
+    _methods = settings.paymentMethods.isNotEmpty
+        ? settings.paymentMethods
+        : [
+            {'key': 'cash_on_delivery', 'label': 'Pay on delivery', 'description': 'Cash or MoMo when it arrives'},
+          ];
+    _payment = _methods.first['key']!;
     final saved = user.addresses.isNotEmpty
         ? user.addresses.firstWhere((a) => a['isDefault'] == true, orElse: () => user.addresses.first)
         : <String, dynamic>{};
@@ -69,7 +78,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'landmark': _c['landmark']!.text.trim(),
     };
     try {
-      final order = await Api.instance.placeOrder(
+      final result = await Api.instance.placeOrder(
         items: cart.items,
         address: address,
         paymentMethod: _payment,
@@ -80,8 +89,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
       cart.clear();
       if (!mounted) return;
+      final payUrl = result.authorizationUrl;
+      if (payUrl != null) {
+        final uri = Uri.parse(payUrl);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      }
+      if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id, justPlaced: true)),
+        MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: result.order.id, justPlaced: true)),
         (r) => r.isFirst,
       );
     } catch (e) {
@@ -120,17 +137,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ]),
             const SizedBox(height: 14),
             _card('Payment method', Icons.account_balance_wallet_outlined, [
-              for (final (id, label, hint, icon) in const [
-                ('cash_on_delivery', 'Pay on delivery', 'Cash or MoMo when it arrives', Icons.payments_outlined),
-                ('mobile_money', 'Mobile Money', 'MTN, Telecel, AT', Icons.phone_android_rounded),
-                ('card', 'Debit / Credit card', 'Visa & Mastercard', Icons.credit_card_rounded),
-              ])
+              for (final m in _methods)
                 _PayOption(
-                  label: label,
-                  hint: hint,
-                  icon: icon,
-                  selected: _payment == id,
-                  onTap: () => setState(() => _payment = id),
+                  label: m['label']!,
+                  hint: m['description'] ?? '',
+                  icon: m['key'] == 'card'
+                      ? Icons.credit_card_rounded
+                      : m['key'] == 'mobile_money'
+                          ? Icons.phone_android_rounded
+                          : Icons.payments_outlined,
+                  selected: _payment == m['key'],
+                  onTap: () => setState(() => _payment = m['key']!),
                 ),
               _field('notes', 'Order notes (optional)', required: false, lines: 2),
             ]),

@@ -1,16 +1,16 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2, Truck, ArrowRight, Lock } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
-
-export const FREE_DELIVERY = 1500;
-export const DELIVERY_FEE = 30;
 
 export default function Cart() {
   const { items, subtotal, setQuantity, remove, count } = useCart();
+  const { settings, deliveryFeeFor } = useSettings();
   const navigate = useNavigate();
-  const delivery = subtotal >= FREE_DELIVERY || subtotal === 0 ? 0 : DELIVERY_FEE;
-  const progress = Math.min(100, (subtotal / FREE_DELIVERY) * 100);
+  const threshold = settings.store.freeDeliveryThreshold;
+  const delivery = deliveryFeeFor(subtotal);
+  const progress = threshold > 0 ? Math.min(100, (subtotal / threshold) * 100) : 100;
 
   if (!items.length) {
     return (
@@ -30,12 +30,25 @@ export default function Cart() {
         <div className="cart-items card">
           {items.map((i) => (
             <div className="cart-item" key={i._id}>
-              <Link to={`/p/${i.slug}`} className="cart-thumb">
-                <img src={i.image || FALLBACK_IMG} alt={i.name} />
-              </Link>
+              {i.type === 'combo' ? (
+                <div className="cart-thumb"><img src={i.image || FALLBACK_IMG} alt={i.name} /></div>
+              ) : (
+                <Link to={`/p/${i.slug}`} className="cart-thumb">
+                  <img src={i.image || FALLBACK_IMG} alt={i.name} />
+                </Link>
+              )}
               <div className="cart-item-info">
                 <span className="muted small">{i.brand}</span>
-                <Link to={`/p/${i.slug}`} className="cart-item-name">{i.name}</Link>
+                {i.type === 'combo' ? (
+                  <span className="cart-item-name">{i.name}</span>
+                ) : (
+                  <Link to={`/p/${i.slug}`} className="cart-item-name">{i.name}</Link>
+                )}
+                {i.components?.length > 0 && (
+                  <span className="muted small">
+                    Includes: {i.components.map((c) => `${c.quantity > 1 ? `${c.quantity}× ` : ''}${c.name}`).join(', ')}
+                  </span>
+                )}
                 <div className="price">
                   <strong>{formatPrice(i.price)}</strong>
                   {i.compareAtPrice > i.price && <s>{formatPrice(i.compareAtPrice)}</s>}
@@ -62,7 +75,7 @@ export default function Cart() {
             <span>
               {delivery === 0
                 ? 'You qualify for free delivery'
-                : <>Add <strong>{formatPrice(FREE_DELIVERY - subtotal)}</strong> more for free delivery</>}
+                : <>Add <strong>{formatPrice(threshold - subtotal)}</strong> more for free delivery</>}
             </span>
             <div className="bar"><i style={{ width: `${progress}%` }} /></div>
           </div>

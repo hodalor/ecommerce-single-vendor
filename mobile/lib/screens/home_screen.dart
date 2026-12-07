@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../models/models.dart';
 import '../services/api.dart';
+import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'product_list_screen.dart';
 
@@ -18,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<Category> _categories = [];
   List<Product> _featured = [], _flash = [], _latest = [];
+  List<Combo> _combos = [];
   bool _loading = true;
   String? _error;
 
@@ -38,12 +41,18 @@ class _HomeScreenState extends State<HomeScreen> {
       final featured = api.products(featured: true, limit: 8);
       final flash = api.products(flash: true, limit: 8, sort: 'popular');
       final latest = api.products(limit: 8);
+      final combos = api.liveCombos();
       final c = await categories, f = await featured, fl = await flash, l = await latest;
+      List<Combo> comboList = const [];
+      try {
+        comboList = await combos;
+      } catch (_) {}
       setState(() {
         _categories = c;
         _featured = f.products;
         _flash = fl.products;
         _latest = l.products;
+        _combos = comboList;
       });
     } catch (e) {
       setState(() => _error = e.toString());
@@ -82,7 +91,12 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverToBoxAdapter(child: _perks()),
               const SliverToBoxAdapter(child: SectionHeader('Shop by category')),
               SliverToBoxAdapter(child: _categoryStrip()),
-              if (_flash.isNotEmpty) SliverToBoxAdapter(child: _flashDeals()),
+              if (_combos.isNotEmpty) ...[
+                const SliverToBoxAdapter(child: SectionHeader('Promo combos', subtitle: 'Bundle deals at one price')),
+                SliverToBoxAdapter(child: _comboStrip()),
+              ],
+              if (_flash.isNotEmpty && context.watch<SettingsState>().settings.flashDeal.enabled)
+                SliverToBoxAdapter(child: _flashDeals()),
               SliverToBoxAdapter(
                 child: SectionHeader('Featured picks',
                     subtitle: 'Hand-picked by the EBK team', onMore: () => _openList(title: 'Featured picks', featured: true)),
@@ -100,51 +114,135 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _header(BuildContext context) => SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  ClipOval(child: Image.asset('assets/images/logo.png', width: 40, height: 40)),
-                  const SizedBox(width: 10),
-                  const Column(
+  Widget _header(BuildContext context) {
+    final settings = context.watch<SettingsState>().settings;
+    final logo = settings.logoUrl;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                  SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: ClipOval(
+                    child: logo != null && logo.isNotEmpty
+                        ? NetImage(logo)
+                        : Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('EBK', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
-                      Text('Genuine tech, delivered', style: TextStyle(fontSize: 12, color: AppColors.text2)),
+                      Text(settings.siteName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+                      Text(settings.tagline, style: const TextStyle(fontSize: 12, color: AppColors.text2)),
                     ],
                   ),
-                  const Spacer(),
-                  IconButton.filledTonal(
-                    onPressed: () {},
-                    style: IconButton.styleFrom(backgroundColor: Colors.white, side: const BorderSide(color: AppColors.line)),
-                    icon: const Icon(Icons.notifications_none_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                textInputAction: TextInputAction.search,
-                onSubmitted: (q) => q.trim().isEmpty ? null : _openList(title: 'Results for "$q"', q: q.trim()),
-                decoration: const InputDecoration(
-                  hintText: 'Search phones, laptops, accessories…',
-                  prefixIcon: Icon(Icons.search_rounded, color: AppColors.text3),
+                ),
+                IconButton.filledTonal(
+                  onPressed: () {},
+                  style: IconButton.styleFrom(backgroundColor: Colors.white, side: const BorderSide(color: AppColors.line)),
+                  icon: const Icon(Icons.notifications_none_rounded),
+                ),
+              ],
+            ),
+            if (settings.announcements.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  settings.announcements.first['text']!,
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.brandDark, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
-          ),
+            const SizedBox(height: 16),
+            TextField(
+              textInputAction: TextInputAction.search,
+              onSubmitted: (q) => q.trim().isEmpty ? null : _openList(title: 'Results for "$q"', q: q.trim()),
+              decoration: const InputDecoration(
+                hintText: 'Search phones, laptops, accessories…',
+                prefixIcon: Icon(Icons.search_rounded, color: AppColors.text3),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _comboStrip() => SizedBox(
+        height: 292,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          scrollDirection: Axis.horizontal,
+          itemCount: _combos.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (_, i) => SizedBox(width: 168, child: ComboCard(_combos[i])),
         ),
       );
 
   Widget _hero() {
+    final settings = context.watch<SettingsState>().settings;
+    final banners = settings.banners;
+    final height = settings.heroHeightPx.clamp(160, 280).toDouble();
+    if (banners.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: SizedBox(
+          height: height,
+          child: PageView.builder(
+            itemCount: banners.length,
+            controller: PageController(viewportFraction: 1),
+            itemBuilder: (_, i) {
+              final b = banners[i];
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    NetImage(b.image),
+                    if ((b.title ?? '').isNotEmpty || (b.subtitle ?? '').isNotEmpty)
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 16,
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if ((b.title ?? '').isNotEmpty)
+                                Text(b.title!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+                              if ((b.subtitle ?? '').isNotEmpty)
+                                Text(b.subtitle!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+
     final hero = _featured.isNotEmpty ? _featured.first : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Container(
-        height: 196,
+        height: height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           gradient: const RadialGradient(
@@ -185,11 +283,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('NEW SEASON',
-                        style: TextStyle(color: AppColors.sky, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                    Text(settings.tagline.toUpperCase(),
+                        style: const TextStyle(color: AppColors.sky, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                     const SizedBox(height: 8),
-                    const Text('Premium tech.\nHonest prices.',
-                        style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.8)),
+                    Text('${settings.siteName}\nGenuine tech.',
+                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.8)),
                     const Spacer(),
                     FilledButton(
                       onPressed: () => _openList(title: 'All products'),
@@ -210,12 +308,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  IconData _announcementIcon(String? key) => switch (key) {
+        'truck' || 'shipping' => Icons.local_shipping_outlined,
+        'shield' || 'verified' => Icons.verified_outlined,
+        'phone' || 'call' => Icons.phone_outlined,
+        'lock' || 'secure' => Icons.lock_outline_rounded,
+        _ => Icons.check_circle_outline_rounded,
+      };
+
   Widget _perks() {
-    const perks = [
-      (Icons.local_shipping_outlined, 'Fast delivery'),
-      (Icons.verified_outlined, '100% genuine'),
-      (Icons.lock_outline_rounded, 'Secure pay'),
-    ];
+    final announcements = context.watch<SettingsState>().settings.announcements;
+    final perks = announcements.isNotEmpty
+        ? announcements.take(3).map((a) => (_announcementIcon(a['icon']), a['text']!)).toList()
+        : [
+            (Icons.local_shipping_outlined, 'Fast delivery'),
+            (Icons.verified_outlined, '100% genuine'),
+            (Icons.lock_outline_rounded, 'Secure pay'),
+          ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(
@@ -224,7 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 4),
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -233,7 +342,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(children: [
                   Icon(icon, color: AppColors.brand, size: 20),
                   const SizedBox(height: 4),
-                  Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, height: 1.2),
+                  ),
                 ]),
               ),
             ),
@@ -276,7 +391,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
-  Widget _flashDeals() => Container(
+  Widget _flashDeals() {
+    final flash = context.watch<SettingsState>().settings.flashDeal;
+    return Container(
         margin: const EdgeInsets.fromLTRB(16, 28, 16, 0),
         padding: const EdgeInsets.fromLTRB(0, 18, 0, 18),
         decoration: BoxDecoration(
@@ -291,9 +408,17 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(children: [
                 const Icon(Icons.bolt_rounded, color: Color(0xFFFFCF3D), size: 26),
                 const SizedBox(width: 6),
-                const Text('Flash deals', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                const Spacer(),
-                const _Countdown(),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(flash.title, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                      if (flash.subtitle.isNotEmpty)
+                        Text(flash.subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                if (flash.showCountdown) _Countdown(flash: flash),
               ]),
             ),
             const SizedBox(height: 14),
@@ -309,11 +434,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-      );
+    );
+  }
 }
 
 class _Countdown extends StatefulWidget {
-  const _Countdown();
+  final FlashDealSettings flash;
+  const _Countdown({required this.flash});
   @override
   State<_Countdown> createState() => _CountdownState();
 }
@@ -335,9 +462,16 @@ class _CountdownState extends State<_Countdown> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final left = DateTime(now.year, now.month, now.day, 23, 59, 59).difference(now);
+    DateTime end;
+    if (widget.flash.mode == 'fixed' && widget.flash.endsAt != null) {
+      end = widget.flash.endsAt!;
+    } else {
+      end = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    }
+    final left = end.difference(now);
+    final safe = left.isNegative ? Duration.zero : left;
     String two(int n) => n.toString().padLeft(2, '0');
-    final parts = [two(left.inHours), two(left.inMinutes % 60), two(left.inSeconds % 60)];
+    final parts = [two(safe.inHours), two(safe.inMinutes % 60), two(safe.inSeconds % 60)];
     return Row(
       children: [
         for (var i = 0; i < 3; i++) ...[

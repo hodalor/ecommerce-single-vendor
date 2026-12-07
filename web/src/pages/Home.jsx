@@ -1,21 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Headset, ShieldCheck, Truck, Zap } from 'lucide-react';
 import { api } from '../lib/api';
 import { useCategories } from '../lib/useCategories';
+import { useSettings } from '../context/SettingsContext';
 import ProductCard, { ProductSkeleton } from '../components/ProductCard';
+import ComboCard from '../components/ComboCard';
 import CategoryIcon from '../components/CategoryIcon';
+import HeroCarousel from '../components/HeroCarousel';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
 
-function useCountdown() {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  const calc = () => Math.max(0, end.getTime() - Date.now());
+function useCountdown(flashDeal) {
+  const endMs = useMemo(() => {
+    if (flashDeal?.mode === 'fixed' && flashDeal.endsAt) {
+      const t = new Date(flashDeal.endsAt).getTime();
+      return Number.isFinite(t) ? t : null;
+    }
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    return end.getTime();
+  }, [flashDeal?.mode, flashDeal?.endsAt]);
+
+  const calc = () => (endMs == null ? 0 : Math.max(0, endMs - Date.now()));
   const [left, setLeft] = useState(calc);
   useEffect(() => {
+    setLeft(calc());
     const t = setInterval(() => setLeft(calc()), 1000);
     return () => clearInterval(t);
-  });
+  }, [endMs]);
   const pad = (n) => String(n).padStart(2, '0');
   return [Math.floor(left / 3.6e6), Math.floor((left % 3.6e6) / 6e4), Math.floor((left % 6e4) / 1000)].map(pad);
 }
@@ -54,59 +66,54 @@ function Grid({ products, loading, count = 8 }) {
 
 export default function Home() {
   const categories = useCategories();
+  const { settings, logo } = useSettings();
+  const heroCopy = settings.content.hero || {};
+  const flashDeal = settings.store?.flashDeal || {};
   const [featured, setFeatured] = useState([]);
   const [flash, setFlash] = useState([]);
   const [latest, setLatest] = useState([]);
+  const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [h, m, s] = useCountdown();
+  const [h, m, s] = useCountdown(flashDeal);
 
   useEffect(() => {
     Promise.all([
       api('/products', { params: { featured: true, limit: 8 } }),
       api('/products', { params: { flash: true, limit: 4, sort: 'popular' } }),
       api('/products', { params: { limit: 8, sort: 'newest' } }),
+      api('/promotions').catch(() => ({ promotions: [] })),
     ])
-      .then(([f, fl, l]) => {
+      .then(([f, fl, l, promo]) => {
         setFeatured(f.products);
         setFlash(fl.products);
         setLatest(l.products);
+        setPromotions(promo.promotions || []);
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
 
   const hero = featured[0];
+  const liveCombos = promotions.flatMap((p) => (p.combos || []).map((c) => ({ ...c, promoName: p.name })));
 
   return (
     <div className="home">
+      {settings.apps?.maintenanceMode && (
+        <div className="container">
+          <div className="alert">{settings.apps.maintenanceMessage || 'The store is temporarily closed.'}</div>
+        </div>
+      )}
+
       <section className="container hero-wrap">
-        <div className="hero">
-          <div className="hero-glow" />
-          <div className="hero-copy">
-            <span className="eyebrow"><Zap size={14} /> New season, new tech</span>
-            <h1>
-              Premium tech.<br />
-              <span className="text-gradient">Honest prices.</span>
-            </h1>
-            <p>
-              Shop genuine phones, laptops and electronics from the brands you trust, with warranty on every
-              purchase and same-day delivery in Accra.
-            </p>
-            <div className="hero-cta">
-              <Link to="/shop" className="btn btn-primary btn-lg">
-                Shop now <ArrowRight size={18} />
-              </Link>
-              <Link to="/shop?flash=true" className="btn btn-ghost-light btn-lg">Today's deals</Link>
-            </div>
-            <div className="hero-stats">
-              <div><strong>10k+</strong><span>Happy customers</span></div>
-              <div><strong>100%</strong><span>Genuine products</span></div>
-              <div><strong>24h</strong><span>Accra delivery</span></div>
-            </div>
-          </div>
-          <div className="hero-visual">
-            {hero ? (
+        <HeroCarousel
+          carousel={settings.content.heroCarousel}
+          fallback={{
+            eyebrow: <> <Zap size={14} /> {heroCopy.eyebrow || 'New season, new tech'}</>,
+            title: heroCopy.title || 'Premium tech.',
+            highlight: heroCopy.highlight || 'Honest prices.',
+            subtitle: heroCopy.subtitle,
+            visual: hero ? (
               <Link to={`/p/${hero.slug}`} className="hero-product">
                 <img src={hero.images?.[0] || FALLBACK_IMG} alt={hero.name} />
                 <div className="hero-product-info">
@@ -116,10 +123,10 @@ export default function Home() {
                 </div>
               </Link>
             ) : (
-              <img src="/logo.png" alt="EBK" className="hero-logo" />
-            )}
-          </div>
-        </div>
+              <img src={logo} alt={settings.branding.siteName} className="hero-logo" />
+            ),
+          }}
+        />
 
         <div className="hero-side">
           <Link to="/c/laptops-computers" className="promo promo-blue">
@@ -169,20 +176,33 @@ export default function Home() {
           </div>
         </Section>
 
-        {(loading || flash.length > 0) && (
+        {liveCombos.length > 0 && (
+          <Section
+            title={promotions.length === 1 ? promotions[0].name : 'Promo combos'}
+            subtitle="Bundle deals — pay less than buying each item alone"
+          >
+            <div className="product-grid">
+              {liveCombos.map((c) => <ComboCard key={c._id} combo={c} />)}
+            </div>
+          </Section>
+        )}
+
+        {flashDeal.enabled !== false && (loading || flash.length > 0) && (
           <section className="flash">
             <div className="flash-head">
               <div className="flash-title">
                 <Zap size={22} fill="currentColor" />
                 <div>
-                  <h2>Flash deals</h2>
-                  <p>Limited stock at these prices</p>
+                  <h2>{flashDeal.title || 'Flash deals'}</h2>
+                  <p>{flashDeal.subtitle || 'Limited stock at these prices'}</p>
                 </div>
               </div>
-              <div className="countdown">
-                <span>Ends in</span>
-                <b>{h}</b>:<b>{m}</b>:<b>{s}</b>
-              </div>
+              {flashDeal.showCountdown !== false && (
+                <div className="countdown">
+                  <span>Ends in</span>
+                  <b>{h}</b>:<b>{m}</b>:<b>{s}</b>
+                </div>
+              )}
               <Link to="/shop?flash=true" className="link-arrow light">
                 See all <ArrowRight size={16} />
               </Link>

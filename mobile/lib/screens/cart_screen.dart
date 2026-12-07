@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/config.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -10,16 +9,17 @@ import 'checkout_screen.dart';
 import 'shell.dart';
 
 class CartScreen extends StatelessWidget {
-  /// True when pushed as its own route (e.g. "Buy now") instead of shown as a tab.
   final bool standalone;
   const CartScreen({super.key, this.standalone = false});
 
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartState>();
+    final settings = context.watch<SettingsState>().settings;
     final subtotal = cart.subtotal;
-    final delivery = subtotal >= AppConfig.freeDeliveryThreshold || subtotal == 0 ? 0.0 : AppConfig.deliveryFee;
-    final progress = (subtotal / AppConfig.freeDeliveryThreshold).clamp(0.0, 1.0);
+    final delivery = settings.deliveryFeeFor(subtotal);
+    final threshold = settings.freeDeliveryThreshold;
+    final progress = threshold > 0 ? (subtotal / threshold).clamp(0.0, 1.0) : 1.0;
 
     return Scaffold(
       appBar: AppBar(title: Text('My cart${cart.count > 0 ? ' (${cart.count})' : ''}')),
@@ -52,7 +52,7 @@ class CartScreen extends StatelessWidget {
                           child: Text(
                             delivery == 0
                                 ? 'You qualify for free delivery'
-                                : 'Add ${formatPrice(AppConfig.freeDeliveryThreshold - subtotal)} more for free delivery',
+                                : 'Add ${formatPrice(threshold - subtotal)} more for free delivery',
                             style: const TextStyle(color: AppColors.brandDark, fontSize: 13, fontWeight: FontWeight.w600),
                           ),
                         ),
@@ -72,9 +72,9 @@ class CartScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 for (final item in cart.items)
                   Dismissible(
-                    key: ValueKey(item.product.id),
+                    key: ValueKey(item.id),
                     direction: DismissDirection.endToStart,
-                    onDismissed: (_) => cart.remove(item.product.id),
+                    onDismissed: (_) => cart.remove(item.id),
                     background: Container(
                       alignment: Alignment.centerRight,
                       padding: const EdgeInsets.only(right: 24),
@@ -94,28 +94,37 @@ class CartScreen extends StatelessWidget {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12),
-                            child: SizedBox(width: 80, height: 80, child: NetImage(item.product.image)),
+                            child: SizedBox(width: 80, height: 80, child: NetImage(item.image)),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(item.product.name,
+                                if (item.brand != null)
+                                  Text(item.brand!, style: const TextStyle(fontSize: 11, color: AppColors.brand, fontWeight: FontWeight.w700)),
+                                Text(item.name,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontWeight: FontWeight.w600, height: 1.3)),
+                                if (item.components.isNotEmpty)
+                                  Text(
+                                    item.components.map((c) => '${(c['quantity'] ?? 1) > 1 ? '${c['quantity']}× ' : ''}${c['name']}').join(', '),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11.5, color: AppColors.text2),
+                                  ),
                                 const SizedBox(height: 6),
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: Text(formatPrice(item.product.price),
+                                      child: Text(formatPrice(item.price),
                                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                                     ),
                                     _QtyStepper(
                                       value: item.quantity,
-                                      max: item.product.stock,
-                                      onChanged: (q) => cart.setQuantity(item.product.id, q),
+                                      max: item.stock,
+                                      onChanged: (q) => cart.setQuantity(item.id, q),
                                     ),
                                   ],
                                 ),

@@ -27,11 +27,21 @@ function normalize(doc) {
     content: {
       announcements: s.content?.announcements ?? d.content.announcements,
       hero: { ...d.content.hero, ...s.content?.hero },
+      heroCarousel: {
+        ...d.content.heroCarousel,
+        ...s.content?.heroCarousel,
+        banners: s.content?.heroCarousel?.banners ?? d.content.heroCarousel.banners,
+      },
       footer: { ...d.content.footer, ...s.content?.footer },
       faqs: s.content?.faqs ?? d.content.faqs,
       pages: s.content?.pages ?? d.content.pages,
     },
-    store: { ...d.store, ...s.store },
+    store: {
+      ...d.store,
+      ...s.store,
+      flashDeal: { ...d.store.flashDeal, ...s.store?.flashDeal },
+      catalog: { ...d.store.catalog, ...s.store?.catalog },
+    },
     apps: { ...d.apps, ...s.apps },
     payments: { methods: mergeMethods(s.payments?.methods), channels: mergeChannels(s.payments?.channels) },
     updatedAt: s.updatedAt,
@@ -75,14 +85,46 @@ function validate(next) {
     next.payments.channels = next.payments.channels.map((c) => ({ ...c, enabled: c.key === active[0].key }));
   }
   const d = DEFAULT_SETTINGS.store;
+  const flash = { ...d.flashDeal, ...next.store.flashDeal };
+  const catalog = { ...d.catalog, ...next.store.catalog };
   next.store = {
     deliveryFee: clampNumber(next.store.deliveryFee, 0, 100000, d.deliveryFee),
     freeDeliveryThreshold: clampNumber(next.store.freeDeliveryThreshold, 0, 10000000, d.freeDeliveryThreshold),
     paymentWindowMinutes: Math.round(clampNumber(next.store.paymentWindowMinutes, 5, 1440, d.paymentWindowMinutes)),
+    flashDeal: {
+      enabled: flash.enabled !== false,
+      title: (flash.title || d.flashDeal.title).trim(),
+      subtitle: (flash.subtitle || d.flashDeal.subtitle).trim(),
+      mode: flash.mode === 'fixed' ? 'fixed' : 'end_of_day',
+      endsAt: flash.mode === 'fixed' && flash.endsAt ? new Date(flash.endsAt) : null,
+      showCountdown: flash.showCountdown !== false,
+    },
+    catalog: {
+      gridColumnsDesktop: Math.round(clampNumber(catalog.gridColumnsDesktop, 3, 8, d.catalog.gridColumnsDesktop)),
+      cardImageHeightPx: Math.round(clampNumber(catalog.cardImageHeightPx, 100, 320, d.catalog.cardImageHeightPx)),
+      cardTitleSizePx: Math.round(clampNumber(catalog.cardTitleSizePx, 10, 18, d.catalog.cardTitleSizePx)),
+    },
   };
   next.branding.siteName = next.branding.siteName?.trim() || DEFAULT_SETTINGS.branding.siteName;
   next.content.announcements = (next.content.announcements || []).filter((a) => a.text?.trim()).slice(0, 5);
   next.content.faqs = (next.content.faqs || []).filter((f) => f.question?.trim());
+  const carousel = { ...DEFAULT_SETTINGS.content.heroCarousel, ...next.content.heroCarousel };
+  next.content.heroCarousel = {
+    heightPx: Math.round(clampNumber(carousel.heightPx, 220, 720, DEFAULT_SETTINGS.content.heroCarousel.heightPx)),
+    intervalMs: Math.round(clampNumber(carousel.intervalMs, 2000, 20000, DEFAULT_SETTINGS.content.heroCarousel.intervalMs)),
+    banners: (carousel.banners || [])
+      .filter((b) => b?.image?.trim())
+      .slice(0, 12)
+      .map((b) => ({
+        image: b.image.trim(),
+        title: (b.title || '').trim(),
+        subtitle: (b.subtitle || '').trim(),
+        ctaLabel: (b.ctaLabel || 'Shop now').trim(),
+        link: (b.link || '/shop').trim(),
+        enabled: b.enabled !== false,
+        _id: b._id,
+      })),
+  };
 }
 
 export function computeDeliveryFee(settings, subtotal) {

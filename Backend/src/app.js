@@ -9,6 +9,9 @@ import { LOCAL_UPLOAD_DIR } from './services/storage.js';
 
 const app = express();
 
+// Cloud Run / reverse proxies set X-Forwarded-* headers.
+app.set('trust proxy', 1);
+
 // Images are loaded cross-origin by the storefront, admin and mobile app.
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(

@@ -1,0 +1,33 @@
+# Netlify site for the EBK storefront.
+# Site settings → Build & deploy:
+#   Base directory: web
+#   Build command / publish dir come from this file.
+#
+# Environment variables (Site settings → Environment variables):
+#   VITE_API_URL = https://YOUR-CLOUD-RUN-URL   (no trailing slash)
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# SPA fallback
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Security / caching headers
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

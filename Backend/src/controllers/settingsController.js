@@ -7,8 +7,19 @@ export async function publicSettings(_req, res) {
   res.json({
     settings: {
       branding: s.branding,
-      content: s.content,
-      store: { deliveryFee: s.store.deliveryFee, freeDeliveryThreshold: s.store.freeDeliveryThreshold },
+      content: {
+        ...s.content,
+        heroCarousel: {
+          ...s.content.heroCarousel,
+          banners: (s.content.heroCarousel?.banners || []).filter((b) => b.enabled !== false && b.image),
+        },
+      },
+      store: {
+        deliveryFee: s.store.deliveryFee,
+        freeDeliveryThreshold: s.store.freeDeliveryThreshold,
+        flashDeal: s.store.flashDeal,
+        catalog: s.store.catalog,
+      },
       apps: s.apps,
       payments: {
         methods: s.payments.methods.filter((m) => m.enabled).map(({ key, label, description }) => ({ key, label, description })),

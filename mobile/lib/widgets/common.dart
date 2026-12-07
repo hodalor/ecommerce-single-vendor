@@ -207,6 +207,104 @@ class ProductCard extends StatelessWidget {
   }
 }
 
+class ComboCard extends StatelessWidget {
+  final Combo combo;
+  const ComboCard(this.combo, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = combo;
+    final parts = c.items
+        .map((i) => (i['product'] is Map ? i['product']['name'] : null) ?? 'Item')
+        .whereType<String>()
+        .take(2)
+        .join(' + ');
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                NetImage(c.image),
+                if (c.savings > 0)
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Pill('Save ${formatPrice(c.savings)}', bg: AppColors.danger, fg: Colors.white),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('COMBO',
+                      style: TextStyle(fontSize: 11, color: AppColors.brand, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                  const SizedBox(height: 3),
+                  Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.3)),
+                  if (parts.isNotEmpty)
+                    Text(parts, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: AppColors.text3)),
+                  const Spacer(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (c.regularPrice > c.price)
+                              Text(formatPrice(c.regularPrice),
+                                  style: const TextStyle(fontSize: 11, color: AppColors.text3, decoration: TextDecoration.lineThrough)),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(formatPrice(c.price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Material(
+                        color: AppColors.ink,
+                        borderRadius: BorderRadius.circular(11),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: () {
+                            context.read<CartState>().addCombo(c);
+                            showAddedSnack(context, c.name);
+                          },
+                          child: const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(Icons.add_shopping_cart_rounded, color: Colors.white, size: 18),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 void showAddedSnack(BuildContext context, String name) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

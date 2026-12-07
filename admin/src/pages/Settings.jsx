@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown, ArrowUp, Check, CheckCircle2, Copy, CreditCard, FileText, Image as ImageIcon, Plus, Smartphone,
-  Store, Trash2, TriangleAlert, Wallet,
+  ArrowDown, ArrowUp, Check, CheckCircle2, Copy, CreditCard, FileText, Image as ImageIcon, LayoutGrid, Plus, Smartphone,
+  Store, Trash2, TriangleAlert, Wallet, Zap,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { PageHeader } from '../components/ui';
@@ -9,6 +9,7 @@ import ImageUploader from '../components/ImageUploader';
 
 const TABS = [
   { key: 'content', label: 'Content', icon: FileText },
+  { key: 'homepage', label: 'Homepage', icon: LayoutGrid },
   { key: 'branding', label: 'Branding', icon: ImageIcon },
   { key: 'store', label: 'Store & delivery', icon: Store },
   { key: 'payments', label: 'Payments', icon: Wallet },
@@ -29,14 +30,23 @@ export default function Settings() {
   const [integrations, setIntegrations] = useState({});
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    api('/admin/settings').then((d) => {
-      setSaved(d.settings);
-      setDraft(structuredClone(d.settings));
-      setIntegrations(d.integrations);
-    });
-  }, []);
+  const load = () => {
+    setLoading(true);
+    setLoadError(null);
+    api('/admin/settings')
+      .then((d) => {
+        setSaved(d.settings);
+        setDraft(structuredClone(d.settings));
+        setIntegrations(d.integrations || {});
+      })
+      .catch((err) => setLoadError(err.message || 'Could not load settings'))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { load(); }, []);
 
   const dirty = useMemo(() => saved && JSON.stringify(saved) !== JSON.stringify(draft), [saved, draft]);
 
@@ -47,7 +57,17 @@ export default function Settings() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  if (!draft) return <div className="skeleton tall" />;
+  if (loading && !draft) return <div className="skeleton tall" style={{ minHeight: 320 }} />;
+  if (loadError && !draft) {
+    return (
+      <>
+        <PageHeader title="Settings" subtitle="Control what customers see on the website and mobile app, and how they pay." />
+        <div className="alert"><TriangleAlert size={16} /> {loadError}</div>
+        <button type="button" className="btn btn-primary" onClick={load}>Try again</button>
+      </>
+    );
+  }
+  if (!draft) return null;
 
   const update = (section, value) => setDraft((d) => ({ ...d, [section]: value }));
   const save = async () => {
@@ -81,6 +101,14 @@ export default function Settings() {
 
       <div className="settings-body">
         {tab === 'content' && <ContentTab value={draft.content} onChange={(v) => update('content', v)} />}
+        {tab === 'homepage' && (
+          <HomepageTab
+            content={draft.content}
+            store={draft.store}
+            onContent={(v) => update('content', v)}
+            onStore={(v) => update('store', v)}
+          />
+        )}
         {tab === 'branding' && <BrandingTab value={draft.branding} onChange={(v) => update('branding', v)} />}
         {tab === 'store' && <StoreTab value={draft.store} onChange={(v) => update('store', v)} />}
         {tab === 'payments' && (
@@ -171,14 +199,14 @@ function ContentTab({ value, onChange }) {
       </section>
 
       <section className="panel">
-        <h3>Homepage hero</h3>
-        <p className="muted small">The headline customers see first on the homepage.</p>
+        <h3>Fallback hero text</h3>
+        <p className="muted small">Used when no carousel banners are uploaded. Manage banners, flash deals and card size on the Homepage tab.</p>
         <div className="form-row">
-          <Field label="Small label above the title"><input {...bind(value.hero, (v) => set('hero', v), 'eyebrow')} /></Field>
-          <Field label="Title"><input {...bind(value.hero, (v) => set('hero', v), 'title')} /></Field>
+          <Field label="Small label above the title"><input {...bind(value.hero || {}, (v) => set('hero', v), 'eyebrow')} /></Field>
+          <Field label="Title"><input {...bind(value.hero || {}, (v) => set('hero', v), 'title')} /></Field>
         </div>
-        <Field label="Highlighted line" hint="(shown in blue)"><input {...bind(value.hero, (v) => set('hero', v), 'highlight')} /></Field>
-        <Field label="Subtitle"><textarea rows={3} {...bind(value.hero, (v) => set('hero', v), 'subtitle')} /></Field>
+        <Field label="Highlighted line" hint="(shown in blue)"><input {...bind(value.hero || {}, (v) => set('hero', v), 'highlight')} /></Field>
+        <Field label="Subtitle"><textarea rows={3} {...bind(value.hero || {}, (v) => set('hero', v), 'subtitle')} /></Field>
       </section>
 
       <section className="panel">
@@ -241,6 +269,136 @@ function ContentTab({ value, onChange }) {
             </div>
           )
         )}
+      </section>
+    </div>
+  );
+}
+
+function HomepageTab({ content, store, onContent, onStore }) {
+  const carousel = content.heroCarousel || { heightPx: 420, intervalMs: 5000, banners: [] };
+  const banners = carousel.banners || [];
+  const flash = store.flashDeal || { enabled: true, title: 'Flash deals', subtitle: '', mode: 'end_of_day', showCountdown: true };
+  const catalog = store.catalog || { gridColumnsDesktop: 5, cardImageHeightPx: 220, cardTitleSizePx: 13.5 };
+  const list = useList(banners, (v) => onContent({ ...content, heroCarousel: { ...carousel, banners: v } }));
+  const setCarousel = (patch) => onContent({ ...content, heroCarousel: { ...carousel, ...patch } });
+  const setFlash = (patch) => onStore({ ...store, flashDeal: { ...flash, ...patch } });
+  const setCatalog = (patch) => onStore({ ...store, catalog: { ...catalog, ...patch } });
+  const num = (v) => (v === '' ? '' : Number(v));
+  const toLocal = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  return (
+    <div className="stack">
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h3>Hero carousel</h3>
+            <p className="muted small">Upload several banners to promote products. They rotate on the homepage. Size is controlled in pixels below.</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={banners.length >= 12}
+            onClick={() => list.add({ image: '', title: '', subtitle: '', ctaLabel: 'Shop now', link: '/shop', enabled: true })}
+          >
+            <Plus size={15} /> Add banner
+          </button>
+        </div>
+        <div className="form-row three">
+          <Field label="Carousel height (px)" hint="(220–720)">
+            <input type="number" min="220" max="720" value={carousel.heightPx ?? 420} onChange={(e) => setCarousel({ heightPx: num(e.target.value) })} />
+          </Field>
+          <Field label="Auto-rotate every (ms)" hint="(2000–20000)">
+            <input type="number" min="2000" max="20000" step="500" value={carousel.intervalMs ?? 5000} onChange={(e) => setCarousel({ intervalMs: num(e.target.value) })} />
+          </Field>
+          <Field label="Active banners">
+            <input readOnly value={`${banners.filter((b) => b.enabled !== false && b.image).length} / ${banners.length}`} />
+          </Field>
+        </div>
+        {banners.map((b, i) => (
+          <div key={b._id || i} className="banner-edit">
+            <div className="banner-edit-head">
+              <strong>Banner {i + 1}</strong>
+              <label className="toggle compact">
+                <input type="checkbox" checked={b.enabled !== false} onChange={(e) => list.set(i, { enabled: e.target.checked })} />
+                <span>Show</span>
+              </label>
+              <ListControls index={i} length={banners.length} onMove={list.move} onRemove={list.remove} />
+            </div>
+            <ImageUploader
+              folder="banners"
+              value={b.image}
+              onChange={(image) => list.set(i, { image })}
+              hint="Recommended wide image. Height on the site follows the pixel setting above."
+            />
+            <div className="form-row">
+              <Field label="Title"><input value={b.title || ''} onChange={(e) => list.set(i, { title: e.target.value })} /></Field>
+              <Field label="Subtitle"><input value={b.subtitle || ''} onChange={(e) => list.set(i, { subtitle: e.target.value })} /></Field>
+            </div>
+            <div className="form-row">
+              <Field label="Button label"><input value={b.ctaLabel || ''} onChange={(e) => list.set(i, { ctaLabel: e.target.value })} /></Field>
+              <Field label="Link" hint="(path or URL)"><input value={b.link || ''} placeholder="/shop or /p/product-slug" onChange={(e) => list.set(i, { link: e.target.value })} /></Field>
+            </div>
+          </div>
+        ))}
+        {banners.length === 0 && <p className="muted small">No banners yet — the fallback hero text from the Content tab will show.</p>}
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h3><Zap size={16} style={{ verticalAlign: -2 }} /> Flash deals countdown</h3>
+            <p className="muted small">Control the Flash deals block on the homepage without changing code.</p>
+          </div>
+          <label className="toggle">
+            <input type="checkbox" checked={flash.enabled !== false} onChange={(e) => setFlash({ enabled: e.target.checked })} />
+            <span>Show flash deals</span>
+          </label>
+        </div>
+        <div className="form-row">
+          <Field label="Section title"><input value={flash.title || ''} onChange={(e) => setFlash({ title: e.target.value })} /></Field>
+          <Field label="Subtitle"><input value={flash.subtitle || ''} onChange={(e) => setFlash({ subtitle: e.target.value })} /></Field>
+        </div>
+        <div className="form-row">
+          <Field label="Countdown mode">
+            <select value={flash.mode || 'end_of_day'} onChange={(e) => setFlash({ mode: e.target.value })}>
+              <option value="end_of_day">Resets every day at midnight</option>
+              <option value="fixed">Ends at a fixed date & time</option>
+            </select>
+          </Field>
+          <Field label="Show countdown timer">
+            <label className="toggle" style={{ marginTop: 8 }}>
+              <input type="checkbox" checked={flash.showCountdown !== false} onChange={(e) => setFlash({ showCountdown: e.target.checked })} />
+              <span>{flash.showCountdown !== false ? 'Visible' : 'Hidden'}</span>
+            </label>
+          </Field>
+        </div>
+        {flash.mode === 'fixed' && (
+          <Field label="Ends at">
+            <input type="datetime-local" value={toLocal(flash.endsAt)} onChange={(e) => setFlash({ endsAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+          </Field>
+        )}
+      </section>
+
+      <section className="panel">
+        <h3>Product card size</h3>
+        <p className="muted small">These values apply live on the website product grids (desktop first; mobile stays 2 columns).</p>
+        <div className="form-row three">
+          <Field label="Desktop columns" hint="(3–8 · default 5)">
+            <input type="number" min="3" max="8" value={catalog.gridColumnsDesktop ?? 5} onChange={(e) => setCatalog({ gridColumnsDesktop: num(e.target.value) })} />
+          </Field>
+          <Field label="Title font size (px)" hint="(10–18 · default 13.5)">
+            <input type="number" min="10" max="18" step="0.5" value={catalog.cardTitleSizePx ?? 13.5} onChange={(e) => setCatalog({ cardTitleSizePx: num(e.target.value) })} />
+          </Field>
+          <Field label="Card image height (px)" hint="(mobile app · 100–320)">
+            <input type="number" min="100" max="320" value={catalog.cardImageHeightPx ?? 220} onChange={(e) => setCatalog({ cardImageHeightPx: num(e.target.value) })} />
+          </Field>
+        </div>
       </section>
     </div>
   );

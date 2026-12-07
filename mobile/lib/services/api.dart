@@ -56,6 +56,20 @@ class Api {
     return data;
   }
 
+  Future<StoreSettings> settings() async {
+    final d = await _request('GET', '/settings');
+    return StoreSettings.fromJson(d['settings'] as Map<String, dynamic>);
+  }
+
+  Future<List<Combo>> liveCombos() async {
+    final d = await _request('GET', '/promotions');
+    final promos = d['promotions'] as List? ?? [];
+    return [
+      for (final p in promos)
+        for (final c in (p['combos'] as List? ?? [])) Combo.fromJson(c as Map<String, dynamic>),
+    ];
+  }
+
   // Catalog
   Future<List<Category>> categories() async {
     final d = await _request('GET', '/categories');
@@ -115,24 +129,35 @@ class Api {
 
   // Orders
   Future<Map<String, dynamic>> quote(List<CartItem> items) => _request('POST', '/orders/quote', body: {
-        'items': items.map((i) => {'product': i.product.id, 'quantity': i.quantity}).toList(),
+        'items': items.map((i) => i.toOrderLine()).toList(),
       });
 
-  Future<Order> placeOrder({
+  Future<({Order order, String? authorizationUrl})> placeOrder({
     required List<CartItem> items,
     required Map<String, dynamic> address,
     required String paymentMethod,
     String? notes,
   }) async {
     final d = await _request('POST', '/orders', body: {
-      'items': items.map((i) => {'product': i.product.id, 'quantity': i.quantity}).toList(),
+      'items': items.map((i) => i.toOrderLine()).toList(),
       'shippingAddress': address,
       'paymentMethod': paymentMethod,
       'notes': notes,
       'channel': 'mobile',
     });
-    return Order.fromJson(d['order']);
+    return (
+      order: Order.fromJson(d['order']),
+      authorizationUrl: d['payment']?['authorizationUrl'] as String?,
+    );
   }
+
+  Future<String?> resumePayment(String orderId) async {
+    final d = await _request('POST', '/orders/$orderId/pay', body: {});
+    return d['payment']?['authorizationUrl'] as String?;
+  }
+
+  Future<Map<String, dynamic>> verifyPayment(String reference) =>
+      _request('GET', '/payments/verify/$reference');
 
   Future<List<Order>> myOrders() async {
     final d = await _request('GET', '/orders/mine', query: {'limit': 50});

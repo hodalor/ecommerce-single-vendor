@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+.pub-cache/
+.flutter-config/
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+Backend/.env
+web/.env
+admin/.env
+**/*credentials*.json
+**/service-account*.json
+
+# Builds & caches
+dist/
+build/
+uploads/
+*.apk
+*.aab
+*.ipa
+.DS_Store
+*.log
+npm-debug.log*
+.vite/
+coverage/
+.idea/
+.vscode/
+*.iml
+
+# Flutter / Android local
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/debug/
+mobile/android/app/profile/
+mobile/android/app/release/
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+mobile/ios/Flutter/Flutter.podspec
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/ephemeral/
+mobile/macos/Flutter/ephemeral/
+mobile/linux/flutter/ephemeral/
+mobile/windows/flutter/ephemeral/
+
+# OS / tooling
+.cursor/
+agent-tools/
+*.swp
+*~

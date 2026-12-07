@@ -12,6 +12,7 @@ export default function OrderDetail() {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     api(`/orders/${id}`).then((d) => setOrder(d.order)).catch((e) => setError(e.message));
@@ -30,21 +31,39 @@ export default function OrderDetail() {
     }
   };
 
+  const payNow = async () => {
+    setPaying(true);
+    try {
+      const d = await api(`/orders/${id}/pay`, { method: 'POST', body: {} });
+      if (d.payment?.authorizationUrl) window.location.assign(d.payment.authorizationUrl);
+      else setOrder(d.order);
+    } catch (e) {
+      alert(e.message);
+      setPaying(false);
+    }
+  };
+
   if (error) return <div className="container empty"><h3>{error}</h3><Link to="/account" className="btn btn-primary">My orders</Link></div>;
   if (!order) return <div className="container"><div className="skeleton block" /></div>;
 
   const step = FLOW.indexOf(order.status);
   const a = order.shippingAddress;
+  const awaiting = order.status === 'awaiting_payment';
 
   return (
     <div className="container order-detail">
-      {params.get('placed') && (
+      {params.get('placed') && !awaiting && (
         <div className="success-banner">
           <CheckCircle2 size={28} />
           <div>
             <h2>Thank you! Your order has been placed.</h2>
             <p>We'll call you on {a.phone} to confirm delivery. Order number <strong>{order.orderNumber}</strong>.</p>
           </div>
+        </div>
+      )}
+      {awaiting && (
+        <div className="alert" style={{ background: '#fff6e5', color: '#b4610a', borderColor: '#ffe0a8' }}>
+          This order is waiting for payment. Complete payment to confirm it — stock is held for a limited time.
         </div>
       )}
 
@@ -54,10 +73,10 @@ export default function OrderDetail() {
           <h1>Order {order.orderNumber}</h1>
           <p className="muted">Placed {formatDate(order.createdAt)}</p>
         </div>
-        <span className={`status status-${order.status}`}>{ORDER_STATUS_LABELS[order.status]}</span>
+        <span className={`status status-${order.status}`}>{ORDER_STATUS_LABELS[order.status] || order.status}</span>
       </div>
 
-      {order.status !== 'cancelled' && (
+      {!['cancelled', 'awaiting_payment'].includes(order.status) && (
         <div className="tracker card">
           {FLOW.map((s, i) => (
             <div key={s} className={`tracker-step ${i <= step ? 'done' : ''} ${i === step ? 'current' : ''}`}>
@@ -71,10 +90,17 @@ export default function OrderDetail() {
       <div className="order-grid">
         <section className="card">
           <h3>Items</h3>
-          {order.items.map((i) => (
-            <div key={i.product} className="summary-item">
+          {order.items.map((i, idx) => (
+            <div key={i.combo || i.product || idx} className="summary-item">
               <span className="thumb"><img src={i.image || FALLBACK_IMG} alt="" /><b>{i.quantity}</b></span>
-              <span className="name">{i.name}</span>
+              <span className="name">
+                {i.name}
+                {i.kind === 'combo' && i.components?.length > 0 && (
+                  <small className="muted" style={{ display: 'block', fontWeight: 500 }}>
+                    {i.components.map((c) => `${c.quantity > 1 ? `${c.quantity}× ` : ''}${c.name}`).join(', ')}
+                  </small>
+                )}
+              </span>
               <span>{formatPrice(i.price * i.quantity)}</span>
             </div>
           ))}
@@ -96,12 +122,17 @@ export default function OrderDetail() {
           </section>
           <section className="card">
             <h3>Payment</h3>
-            <p>{PAYMENT_LABELS[order.paymentMethod]}</p>
+            <p>{PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod}</p>
             <span className={`status ${order.paymentStatus === 'paid' ? 'status-delivered' : 'status-pending'}`}>
               {order.paymentStatus}
             </span>
           </section>
-          {['pending', 'confirmed'].includes(order.status) && (
+          {awaiting && (
+            <button className="btn btn-primary btn-block" onClick={payNow} disabled={paying}>
+              {paying ? 'Opening Paystack…' : `Pay ${formatPrice(order.total)}`}
+            </button>
+          )}
+          {['awaiting_payment', 'pending', 'confirmed'].includes(order.status) && (
             <button className="btn btn-outline btn-block danger" onClick={cancel} disabled={cancelling}>
               {cancelling ? 'Cancelling…' : 'Cancel order'}
             </button>

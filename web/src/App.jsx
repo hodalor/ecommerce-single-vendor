@@ -11,8 +11,11 @@ import Checkout from './pages/Checkout';
 import { Login, Register } from './pages/Auth';
 import Account from './pages/Account';
 import OrderDetail from './pages/OrderDetail';
+import PaymentCallback from './pages/PaymentCallback';
+import { FaqPage, PolicyPage } from './pages/ContentPage';
 import NotFound from './pages/NotFound';
 import { useAuth } from './context/AuthContext';
+import { useSettings } from './context/SettingsContext';
 
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
@@ -24,12 +27,29 @@ function RequireAuth({ children }) {
 
 export default function App() {
   const { pathname } = useLocation();
+  const { logo, settings } = useSettings();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  useEffect(() => {
+    let link = document.querySelector("link[rel='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = logo;
+  }, [logo]);
+
+  const catalog = settings.store?.catalog || {};
+  const catalogStyle = {
+    '--grid-cols': String(catalog.gridColumnsDesktop || 5),
+    '--card-title-size': `${catalog.cardTitleSizePx || 13.5}px`,
+  };
+
   return (
-    <div className="app">
+    <div className="app" style={catalogStyle}>
       <Header />
       <main className="main">
         <Routes>
@@ -43,11 +63,17 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
           <Route path="/orders/:id" element={<RequireAuth><OrderDetail /></RequireAuth>} />
+          <Route path="/payment/callback" element={<RequireAuth><PaymentCallback /></RequireAuth>} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/pages/:slug" element={<PolicyPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />
       <Toast />
+      {settings.apps?.maintenanceMode && pathname !== '/checkout' && (
+        <div className="maintenance-banner">{settings.apps.maintenanceMessage}</div>
+      )}
     </div>
   );
 }

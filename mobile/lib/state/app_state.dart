@@ -47,18 +47,29 @@ class AuthState extends ChangeNotifier {
   }
 }
 
+class SettingsState extends ChangeNotifier {
+  StoreSettings settings = StoreSettings(siteName: 'EBK', tagline: 'Genuine tech, delivered');
+  bool loaded = false;
+
+  Future<void> load() async {
+    try {
+      settings = await Api.instance.settings();
+    } catch (_) {}
+    loaded = true;
+    notifyListeners();
+  }
+}
+
 class CartState extends ChangeNotifier {
-  static const _key = 'ebk_cart';
+  static const _key = 'ebk_cart_v2';
   final List<CartItem> items = [];
 
-  static int _max(Product p) => p.stock < 1 ? 1 : p.stock;
-
   int get count => items.fold(0, (s, i) => s + i.quantity);
-  double get subtotal => items.fold(0, (s, i) => s + i.product.price * i.quantity);
+  double get subtotal => items.fold(0, (s, i) => s + i.price * i.quantity);
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_key);
+    final raw = prefs.getString(_key) ?? prefs.getString('ebk_cart');
     if (raw == null) return;
     try {
       items
@@ -74,25 +85,38 @@ class CartState extends ChangeNotifier {
   }
 
   void add(Product p, [int qty = 1]) {
-    final existing = items.where((i) => i.product.id == p.id).firstOrNull;
+    final entry = CartItem.fromProduct(p, qty);
+    final existing = items.where((i) => i.id == entry.id).firstOrNull;
     if (existing != null) {
-      existing.quantity = (existing.quantity + qty).clamp(1, _max(p));
+      existing.quantity = (existing.quantity + qty).clamp(1, entry.stock);
     } else {
-      items.add(CartItem(p, qty.clamp(1, _max(p))));
+      items.add(entry..quantity = qty.clamp(1, entry.stock));
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void addCombo(Combo c, [int qty = 1]) {
+    final entry = CartItem.fromCombo(c, qty);
+    final existing = items.where((i) => i.id == entry.id).firstOrNull;
+    if (existing != null) {
+      existing.quantity = (existing.quantity + qty).clamp(1, entry.stock);
+    } else {
+      items.add(entry..quantity = qty.clamp(1, entry.stock));
     }
     notifyListeners();
     _persist();
   }
 
   void setQuantity(String id, int qty) {
-    final item = items.firstWhere((i) => i.product.id == id);
-    item.quantity = qty.clamp(1, _max(item.product));
+    final item = items.firstWhere((i) => i.id == id);
+    item.quantity = qty.clamp(1, item.stock);
     notifyListeners();
     _persist();
   }
 
   void remove(String id) {
-    items.removeWhere((i) => i.product.id == id);
+    items.removeWhere((i) => i.id == id);
     notifyListeners();
     _persist();
   }

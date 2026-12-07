@@ -30,11 +30,12 @@ class _AccountScreenState extends State<AccountScreen> {
     if (user == null) {
       _orders = null;
       _loadedFor = null;
+      final site = context.watch<SettingsState>().settings.siteName;
       return Scaffold(
         appBar: AppBar(title: const Text('Account')),
         body: EmptyState(
           icon: Icons.person_outline_rounded,
-          title: 'Sign in to EBK',
+          title: 'Sign in to $site',
           text: 'Track your orders, save addresses and check out faster.',
           action: Column(children: [
             SizedBox(

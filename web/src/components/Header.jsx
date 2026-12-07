@@ -1,20 +1,43 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package } from 'lucide-react';
+import {
+  Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package, Gift, Tag, Clock, Sparkles, MapPin,
+} from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
 import CategoryIcon from './CategoryIcon';
+
+const ICONS = {
+  truck: Truck,
+  shield: ShieldCheck,
+  phone: Phone,
+  gift: Gift,
+  tag: Tag,
+  clock: Clock,
+  sparkles: Sparkles,
+  map: MapPin,
+};
 
 export default function Header() {
   const { count } = useCart();
   const { user, logout } = useAuth();
+  const { settings, logo } = useSettings();
   const categories = useCategories();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') || '');
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  const announcements = settings.content.announcements?.length
+    ? settings.content.announcements
+    : [
+        { icon: 'truck', text: `Free delivery on orders above GH₵${settings.store.freeDeliveryThreshold.toLocaleString()}` },
+        { icon: 'shield', text: '100% genuine products with warranty' },
+        { icon: 'phone', text: `Call to order: ${settings.content.footer.phone || '—'}` },
+      ];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -32,9 +55,14 @@ export default function Header() {
     <>
       <div className="topbar">
         <div className="container topbar-inner">
-          <span><Truck size={14} /> Free delivery on orders above GH₵1,500</span>
-          <span className="hide-sm"><ShieldCheck size={14} /> 100% genuine products with warranty</span>
-          <span className="hide-sm"><Phone size={14} /> Call to order: 030 000 0000</span>
+          {announcements.map((a, i) => {
+            const Icon = ICONS[a.icon] || Truck;
+            return (
+              <span key={i} className={i > 0 ? 'hide-sm' : undefined}>
+                <Icon size={14} /> {a.text}
+              </span>
+            );
+          })}
         </div>
       </div>
 
@@ -45,8 +73,8 @@ export default function Header() {
           </button>
 
           <Link to="/" className="brand">
-            <img src="/logo.png" alt="EBK" />
-            <span>EBK</span>
+            <img src={logo} alt={settings.branding.siteName} />
+            <span>{settings.branding.siteName}</span>
           </Link>
 
           <form className="search" onSubmit={submit}>
@@ -106,8 +134,8 @@ export default function Header() {
         <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>
           <div className="drawer-head">
             <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
-              <img src="/logo.png" alt="EBK" />
-              <span>EBK</span>
+              <img src={logo} alt={settings.branding.siteName} />
+              <span>{settings.branding.siteName}</span>
             </Link>
             <button className="icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu">
               <X size={22} />

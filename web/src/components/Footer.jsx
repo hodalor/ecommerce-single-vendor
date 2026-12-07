@@ -1,26 +1,28 @@
 import { Link } from 'react-router-dom';
 import { useCategories } from '../lib/useCategories';
+import { useSettings } from '../context/SettingsContext';
 
 export default function Footer() {
   const categories = useCategories();
+  const { settings, logo } = useSettings();
+  const { branding, content } = settings;
+  const f = content.footer || {};
+  const methods = settings.payments.methods || [];
+
   return (
     <footer className="footer">
       <div className="container footer-grid">
         <div className="footer-brand">
           <Link to="/" className="brand brand-light">
-            <img src="/logo.png" alt="EBK" />
-            <span>EBK</span>
+            <img src={logo} alt={branding.siteName} />
+            <span>{branding.siteName}</span>
           </Link>
-          <p>
-            Genuine phones, laptops and electronics at honest prices. Delivered fast across Ghana, backed by real
-            warranties and real people.
-          </p>
-          <div className="pay-badges">
-            <span>MTN MoMo</span>
-            <span>Telecel Cash</span>
-            <span>Visa</span>
-            <span>Mastercard</span>
-          </div>
+          <p>{f.about || branding.tagline}</p>
+          {methods.length > 0 && (
+            <div className="pay-badges">
+              {methods.map((m) => <span key={m.key}>{m.label}</span>)}
+            </div>
+          )}
         </div>
         <div>
           <h4>Shop</h4>
@@ -31,21 +33,25 @@ export default function Footer() {
         <div>
           <h4>Help</h4>
           <Link to="/account">Track my order</Link>
-          <a href="#">Delivery & returns</a>
-          <a href="#">Warranty policy</a>
-          <a href="#">FAQs</a>
+          {content.pages?.map((p) => (
+            <Link key={p.slug} to={`/pages/${p.slug}`}>{p.title}</Link>
+          ))}
+          {content.faqs?.length > 0 && <Link to="/faq">FAQs</Link>}
         </div>
         <div>
           <h4>Contact</h4>
-          <a href="tel:0300000000">030 000 0000</a>
-          <a href="mailto:hello@ebk.com">hello@ebk.com</a>
-          <span>Accra, Ghana</span>
-          <span>Mon – Sat · 8am – 8pm</span>
+          {f.phone && <a href={`tel:${f.phone.replace(/\s/g, '')}`}>{f.phone}</a>}
+          {f.email && <a href={`mailto:${f.email}`}>{f.email}</a>}
+          {f.address && <span>{f.address}</span>}
+          {f.hours && <span>{f.hours}</span>}
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} EBK. All rights reserved.</span>
-        <span>Privacy · Terms</span>
+        <span>© {new Date().getFullYear()} {branding.siteName}. All rights reserved.</span>
+        <span>
+          {content.pages?.find((p) => p.slug === 'privacy') && <Link to="/pages/privacy">Privacy</Link>}
+          {content.pages?.find((p) => p.slug === 'terms') && <> · <Link to="/pages/terms">Terms</Link></>}
+        </span>
       </div>
     </footer>
   );

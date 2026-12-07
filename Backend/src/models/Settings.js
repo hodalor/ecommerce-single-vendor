@@ -5,6 +5,17 @@ const { Schema } = mongoose;
 const announcementSchema = new Schema({ icon: { type: String, default: 'truck' }, text: String }, { _id: false });
 const faqSchema = new Schema({ question: String, answer: String }, { _id: false });
 const pageSchema = new Schema({ slug: String, title: String, body: String }, { _id: false });
+const bannerSchema = new Schema(
+  {
+    image: String,
+    title: String,
+    subtitle: String,
+    ctaLabel: { type: String, default: 'Shop now' },
+    link: { type: String, default: '/shop' },
+    enabled: { type: Boolean, default: true },
+  },
+  { _id: true }
+);
 const methodSchema = new Schema(
   { key: String, label: String, description: String, enabled: { type: Boolean, default: true } },
   { _id: false }
@@ -35,6 +46,11 @@ export const DEFAULT_SETTINGS = {
       subtitle:
         'Shop genuine phones, laptops and electronics from the brands you trust, with warranty on every purchase and same-day delivery in Accra.',
     },
+    heroCarousel: {
+      heightPx: 420,
+      intervalMs: 5000,
+      banners: [],
+    },
     footer: {
       about:
         'Genuine phones, laptops and electronics at honest prices. Delivered fast across Ghana, backed by real warranties and real people.',
@@ -60,7 +76,24 @@ export const DEFAULT_SETTINGS = {
       { slug: 'terms', title: 'Terms & conditions', body: 'Write your terms and conditions here.' },
     ],
   },
-  store: { deliveryFee: 30, freeDeliveryThreshold: 1500, paymentWindowMinutes: 30 },
+  store: {
+    deliveryFee: 30,
+    freeDeliveryThreshold: 1500,
+    paymentWindowMinutes: 30,
+    flashDeal: {
+      enabled: true,
+      title: 'Flash deals',
+      subtitle: 'Limited stock at these prices',
+      mode: 'end_of_day', // end_of_day | fixed
+      endsAt: null,
+      showCountdown: true,
+    },
+    catalog: {
+      gridColumnsDesktop: 5,
+      cardImageHeightPx: 220,
+      cardTitleSizePx: 13.5,
+    },
+  },
   apps: {
     maintenanceMode: false,
     maintenanceMessage: "We're making some improvements. Please check back shortly.",
@@ -90,6 +123,11 @@ const settingsSchema = new Schema(
     content: {
       announcements: [announcementSchema],
       hero: { eyebrow: String, title: String, highlight: String, subtitle: String },
+      heroCarousel: {
+        heightPx: Number,
+        intervalMs: Number,
+        banners: [bannerSchema],
+      },
       footer: {
         about: String,
         phone: String,
@@ -105,7 +143,24 @@ const settingsSchema = new Schema(
       faqs: [faqSchema],
       pages: [pageSchema],
     },
-    store: { deliveryFee: Number, freeDeliveryThreshold: Number, paymentWindowMinutes: Number },
+    store: {
+      deliveryFee: Number,
+      freeDeliveryThreshold: Number,
+      paymentWindowMinutes: Number,
+      flashDeal: {
+        enabled: Boolean,
+        title: String,
+        subtitle: String,
+        mode: { type: String, enum: ['end_of_day', 'fixed'], default: 'end_of_day' },
+        endsAt: Date,
+        showCountdown: Boolean,
+      },
+      catalog: {
+        gridColumnsDesktop: Number,
+        cardImageHeightPx: Number,
+        cardTitleSizePx: Number,
+      },
+    },
     apps: {
       maintenanceMode: Boolean,
       maintenanceMessage: String,

@@ -11,6 +11,10 @@ const load = () => {
   }
 };
 
+/** API order line for a cart item. Combo items are keyed `combo:<id>` so they never collide with products. */
+export const toOrderLine = (i) =>
+  i.type === 'combo' ? { combo: i.refId, quantity: i.quantity } : { product: i._id, quantity: i.quantity };
+
 export function CartProvider({ children }) {
   const [items, setItems] = useState(load);
   const [toast, setToast] = useState(null);
@@ -26,32 +30,59 @@ export function CartProvider({ children }) {
     timer.current = setTimeout(() => setToast(null), 2600);
   }, []);
 
+  const put = useCallback((entry, quantity) => {
+    setItems((prev) => {
+      const existing = prev.find((i) => i._id === entry._id);
+      if (existing) {
+        return prev.map((i) =>
+          i._id === entry._id ? { ...i, ...entry, quantity: Math.min(entry.stock, i.quantity + quantity) } : i
+        );
+      }
+      return [...prev, { ...entry, quantity: Math.min(entry.stock, quantity) }];
+    });
+  }, []);
+
   const add = useCallback(
     (product, quantity = 1) => {
-      setItems((prev) => {
-        const existing = prev.find((i) => i._id === product._id);
-        const max = product.stock ?? 99;
-        if (existing) {
-          return prev.map((i) => (i._id === product._id ? { ...i, quantity: Math.min(max, i.quantity + quantity) } : i));
-        }
-        return [
-          ...prev,
-          {
-            _id: product._id,
-            slug: product.slug,
-            name: product.name,
-            price: product.price,
-            compareAtPrice: product.compareAtPrice,
-            image: product.images?.[0],
-            brand: product.brand,
-            stock: max,
-            quantity: Math.min(max, quantity),
-          },
-        ];
-      });
+      put(
+        {
+          _id: product._id,
+          type: 'product',
+          slug: product.slug,
+          name: product.name,
+          price: product.price,
+          compareAtPrice: product.compareAtPrice,
+          image: product.images?.[0],
+          brand: product.brand,
+          stock: product.stock ?? 99,
+        },
+        quantity
+      );
       notify(`${product.name} added to cart`);
     },
-    [notify]
+    [put, notify]
+  );
+
+  const addCombo = useCallback(
+    (combo, quantity = 1) => {
+      put(
+        {
+          _id: `combo:${combo._id}`,
+          type: 'combo',
+          refId: combo._id,
+          name: combo.name,
+          price: combo.price,
+          compareAtPrice: combo.regularPrice,
+          image: combo.image,
+          brand: 'Combo deal',
+          stock: combo.maxQuantity ?? 1,
+          components: combo.items.map((i) => ({ name: i.product?.name, quantity: i.quantity })),
+        },
+        quantity
+      );
+      notify(`${combo.name} added to cart`);
+    },
+    [put, notify]
   );
 
   const value = useMemo(() => {
@@ -64,6 +95,7 @@ export function CartProvider({ children }) {
       toast,
       notify,
       add,
+      addCombo,
       setQuantity: (id, quantity) =>
         setItems((prev) =>
           prev.map((i) => (i._id === id ? { ...i, quantity: Math.max(1, Math.min(i.stock, quantity)) } : i))
@@ -71,7 +103,7 @@ export function CartProvider({ children }) {
       remove: (id) => setItems((prev) => prev.filter((i) => i._id !== id)),
       clear: () => setItems([]),
     };
-  }, [items, toast, notify, add]);
+  }, [items, toast, notify, add, addCombo]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
