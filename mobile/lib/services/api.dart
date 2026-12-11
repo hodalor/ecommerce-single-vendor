@@ -128,8 +128,9 @@ class Api {
       _request('PATCH', '/auth/me', body: {'addresses': addresses});
 
   // Orders
-  Future<Map<String, dynamic>> quote(List<CartItem> items) => _request('POST', '/orders/quote', body: {
+  Future<Map<String, dynamic>> quote(List<CartItem> items, {String? city}) => _request('POST', '/orders/quote', body: {
         'items': items.map((i) => i.toOrderLine()).toList(),
+        if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
       });
 
   Future<({Order order, String? authorizationUrl})> placeOrder({

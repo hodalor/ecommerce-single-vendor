@@ -280,6 +280,7 @@ function HomepageTab({ content, store, onContent, onStore }) {
   const flash = store.flashDeal || { enabled: true, title: 'Flash deals', subtitle: '', mode: 'end_of_day', showCountdown: true };
   const catalog = store.catalog || { gridColumnsDesktop: 5, cardImageHeightPx: 220, cardTitleSizePx: 13.5 };
   const list = useList(banners, (v) => onContent({ ...content, heroCarousel: { ...carousel, banners: v } }));
+  const brandList = useList(content.brands || [], (v) => onContent({ ...content, brands: v }));
   const setCarousel = (patch) => onContent({ ...content, heroCarousel: { ...carousel, ...patch } });
   const setFlash = (patch) => onStore({ ...store, flashDeal: { ...flash, ...patch } });
   const setCatalog = (patch) => onStore({ ...store, catalog: { ...catalog, ...patch } });
@@ -298,7 +299,10 @@ function HomepageTab({ content, store, onContent, onStore }) {
         <div className="panel-head">
           <div>
             <h3>Hero carousel</h3>
-            <p className="muted small">Upload several banners to promote products. They rotate on the homepage. Size is controlled in pixels below.</p>
+            <p className="muted small">
+              Banners fill the full width of the screen and rotate automatically. Upload wide images.
+              Recommended size: <strong>1920 × {carousel.heightPx || 420} px</strong>.
+            </p>
           </div>
           <button
             type="button"
@@ -310,7 +314,7 @@ function HomepageTab({ content, store, onContent, onStore }) {
           </button>
         </div>
         <div className="form-row three">
-          <Field label="Carousel height (px)" hint="(220–720)">
+          <Field label="Carousel height (px)" hint="(full width · 220–720)">
             <input type="number" min="220" max="720" value={carousel.heightPx ?? 420} onChange={(e) => setCarousel({ heightPx: num(e.target.value) })} />
           </Field>
           <Field label="Auto-rotate every (ms)" hint="(2000–20000)">
@@ -386,6 +390,33 @@ function HomepageTab({ content, store, onContent, onStore }) {
       </section>
 
       <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h3>Brand logos</h3>
+            <p className="muted small">Shown as a scrolling row on the homepage. Upload a logo for each brand.</p>
+          </div>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => brandList.add({ name: '', logo: '', link: '' })}>
+            <Plus size={15} /> Add brand
+          </button>
+        </div>
+        {(content.brands || []).map((b, i) => (
+          <div key={i} className="banner-edit">
+            <div className="banner-edit-head">
+              <strong>{b.name || `Brand ${i + 1}`}</strong>
+              <ListControls index={i} length={(content.brands || []).length} onMove={brandList.move} onRemove={brandList.remove} />
+            </div>
+            <div className="form-row">
+              <Field label="Name"><input value={b.name || ''} onChange={(e) => brandList.set(i, { name: e.target.value })} /></Field>
+              <Field label="Shop link" hint="(optional)">
+                <input value={b.link || ''} placeholder="/shop?brand=Apple" onChange={(e) => brandList.set(i, { link: e.target.value })} />
+              </Field>
+            </div>
+            <ImageUploader folder="brands" value={b.logo} onChange={(logo) => brandList.set(i, { logo })} hint="Square logo, about 240 × 240 px." />
+          </div>
+        ))}
+      </section>
+
+      <section className="panel">
         <h3>Product card size</h3>
         <p className="muted small">These values apply live on the website product grids (desktop first; mobile stays 2 columns).</p>
         <div className="form-row three">
@@ -439,14 +470,39 @@ function BrandingTab({ value, onChange }) {
 
 function StoreTab({ value, onChange }) {
   const num = (v) => (v === '' ? '' : Math.max(0, Number(v)));
+  const zones = value.deliveryZones || [];
+  const zonesList = useList(zones, (v) => onChange({ ...value, deliveryZones: v }));
   return (
-    <div className="grid-2-1">
+    <div className="stack">
       <section className="panel">
         <h3>Delivery</h3>
         <div className="form-row">
           <Field label="Delivery fee (GH₵)"><input type="number" min="0" step="0.5" {...bind(value, onChange, 'deliveryFee', num)} /></Field>
           <Field label="Free delivery from (GH₵)" hint="(0 = never free)"><input type="number" min="0" {...bind(value, onChange, 'freeDeliveryThreshold', num)} /></Field>
         </div>
+        <div className="panel-head">
+          <div>
+            <h3>Cities we deliver to</h3>
+            <p className="muted small">
+              Free cities get free delivery once the order reaches the amount above. Paid cities always pay the delivery fee.
+              Cities not on this list cannot register or check out. Leave the list empty to deliver everywhere.
+            </p>
+          </div>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => zonesList.add({ city: '', mode: 'paid' })}>
+            <Plus size={15} /> Add city
+          </button>
+        </div>
+        {zones.map((z, i) => (
+          <div key={i} className="zone-row">
+            <input value={z.city} placeholder="e.g. Hohoe" onChange={(e) => zonesList.set(i, { city: e.target.value })} />
+            <select value={z.mode || 'paid'} onChange={(e) => zonesList.set(i, { mode: e.target.value })}>
+              <option value="free">Qualifies for free delivery</option>
+              <option value="paid">Paid delivery only</option>
+            </select>
+            <ListControls index={i} length={zones.length} onMove={zonesList.move} onRemove={zonesList.remove} />
+          </div>
+        ))}
+        {zones.length === 0 && <p className="muted small">No cities yet — delivery is open to every location.</p>}
         <h3 className="mt">Online payments</h3>
         <Field label="Time allowed to complete payment (minutes)" hint="(5–1440)">
           <input type="number" min="5" max="1440" {...bind(value, onChange, 'paymentWindowMinutes', num)} />

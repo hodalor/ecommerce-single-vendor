@@ -23,10 +23,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _form = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _c;
   String _region = 'Greater Accra';
+  String? _zoneCity;
   String _payment = 'cash_on_delivery';
   Map<String, dynamic>? _quote;
   bool _submitting = false;
   List<Map<String, String>> _methods = const [];
+  List<Map<String, String>> _zones = const [];
 
   @override
   void initState() {
@@ -39,6 +41,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             {'key': 'cash_on_delivery', 'label': 'Pay on delivery', 'description': 'Cash or MoMo when it arrives'},
           ];
     _payment = _methods.first['key']!;
+    _zones = settings.deliveryZones;
     final saved = user.addresses.isNotEmpty
         ? user.addresses.firstWhere((a) => a['isDefault'] == true, orElse: () => user.addresses.first)
         : <String, dynamic>{};
@@ -51,7 +54,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'notes': TextEditingController(),
     };
     if (ghanaRegions.contains(saved['region'])) _region = saved['region'];
-    Api.instance.quote(context.read<CartState>().items).then((q) {
+    final savedCity = '${saved['city'] ?? ''}';
+    if (_zones.any((z) => z['city'] == savedCity)) _zoneCity = savedCity;
+    _refreshQuote();
+  }
+
+  void _refreshQuote() {
+    final city = _zones.isNotEmpty ? _zoneCity : _c['city']?.text;
+    Api.instance.quote(context.read<CartState>().items, city: city).then((q) {
       if (mounted) setState(() => _quote = q);
     }).catchError((_) {});
   }
@@ -66,6 +76,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _place() async {
     if (!_form.currentState!.validate()) return;
+    if (_zones.isNotEmpty && _quote?['deliveryAvailable'] == false) return;
     final cart = context.read<CartState>();
     final auth = context.read<AuthState>();
     setState(() => _submitting = true);
@@ -73,7 +84,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'fullName': _c['fullName']!.text.trim(),
       'phone': _c['phone']!.text.trim(),
       'region': _region,
-      'city': _c['city']!.text.trim(),
+      'city': (_zones.isNotEmpty ? _zoneCity : _c['city']!.text).toString().trim(),
       'street': _c['street']!.text.trim(),
       'landmark': _c['landmark']!.text.trim(),
     };
@@ -112,7 +123,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final cart = context.watch<CartState>();
     final subtotal = (_quote?['subtotal'] as num?)?.toDouble() ?? cart.subtotal;
-    final delivery = (_quote?['deliveryFee'] as num?)?.toDouble() ?? 0;
+    final blocked = _zones.isNotEmpty && _quote?['deliveryAvailable'] == false;
+    final delivery = blocked ? 0.0 : ((_quote?['deliveryFee'] as num?)?.toDouble() ?? 0);
     final total = subtotal + delivery;
 
     return Scaffold(
@@ -131,7 +143,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 items: ghanaRegions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
                 onChanged: (v) => setState(() => _region = v!),
               ),
-              _field('city', 'City / Town'),
+              if (_zones.isEmpty)
+                _field('city', 'City / Town', onChanged: (_) => _refreshQuote())
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: _zoneCity ?? '',
+                  decoration: const InputDecoration(labelText: 'City we deliver to'),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('Select a city')),
+                    ..._zones.map((z) => DropdownMenuItem(
+                          value: z['city'],
+                          child: Text('${z['city']} · ${z['mode'] == 'free' ? 'Free delivery' : 'Paid delivery'}'),
+                        )),
+                  ],
+                  onChanged: (v) {
+                    _zoneCity = (v == null || v.isEmpty) ? null : v;
+                    setState(() {});
+                    _refreshQuote();
+                  },
+                  validator: (v) => (v == null || v.isEmpty) ? 'Choose a city we deliver to' : null,
+                ),
               _field('street', 'Street address or GhanaPost GPS'),
               _field('landmark', 'Landmark (optional)', required: false),
             ]),
@@ -154,7 +185,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 14),
             _card('Summary', Icons.receipt_long_outlined, [
               _row('Items (${cart.count})', formatPrice(subtotal)),
-              _row('Delivery', delivery == 0 ? 'Free' : formatPrice(delivery)),
+              _row('Delivery', blocked ? 'Unavailable' : (delivery == 0 ? 'Free' : formatPrice(delivery))),
+              if (blocked)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('${_quote?['deliveryReason'] ?? 'We do not deliver to this city.'}',
+                      style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                ),
               const Divider(),
               _row('Total', formatPrice(total), bold: true),
             ]),
@@ -165,7 +202,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.of(context).padding.bottom),
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.line))),
         child: FilledButton(
-          onPressed: _submitting ? null : _place,
+          onPressed: _submitting || blocked ? null : _place,
           child: _submitting
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
               : Text('Place order · ${formatPrice(total)}'),
@@ -195,12 +232,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       );
 
-  Widget _field(String key, String label, {bool required = true, TextInputType? keyboard, int lines = 1}) =>
+  Widget _field(String key, String label, {bool required = true, TextInputType? keyboard, int lines = 1, ValueChanged<String>? onChanged}) =>
       TextFormField(
         controller: _c[key],
         keyboardType: keyboard,
         maxLines: lines,
         decoration: InputDecoration(labelText: label),
+        onChanged: onChanged,
         validator: required ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null : null,
       );
 

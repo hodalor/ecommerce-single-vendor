@@ -153,7 +153,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                   ],
                   const SizedBox(height: 16),
-                  _Assurance(warranty: p.warranty),
+                  _Assurance(warranty: p.warranty, returnsEnabled: p.returnsEnabled, returnDays: p.returnDays),
                   const SizedBox(height: 24),
                   const Text('Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
@@ -234,13 +234,15 @@ class _StockLine extends StatelessWidget {
 
 class _Assurance extends StatelessWidget {
   final String? warranty;
-  const _Assurance({this.warranty});
+  final bool returnsEnabled;
+  final int returnDays;
+  const _Assurance({this.warranty, this.returnsEnabled = false, this.returnDays = 0});
   @override
   Widget build(BuildContext context) {
     final rows = [
-      (Icons.local_shipping_outlined, 'Free delivery above GH₵1,500'),
+      (Icons.local_shipping_outlined, 'Delivery depends on your city'),
       (Icons.verified_user_outlined, warranty ?? 'Warranty included'),
-      (Icons.replay_rounded, '7-day returns on eligible items'),
+      (Icons.replay_rounded, returnsEnabled ? 'Returns within $returnDays days' : 'No returns on this item'),
     ];
     return Container(
       padding: const EdgeInsets.all(16),

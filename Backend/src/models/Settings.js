@@ -30,6 +30,11 @@ const channelSchema = new Schema(
   },
   { _id: false }
 );
+const zoneSchema = new Schema(
+  { city: String, mode: { type: String, enum: ['free', 'paid'], default: 'paid' } },
+  { _id: false }
+);
+const brandSchema = new Schema({ name: String, logo: String, link: String }, { _id: false });
 
 export const DEFAULT_SETTINGS = {
   branding: { siteName: 'EBK', tagline: 'Genuine tech, delivered', logoUrl: '' },
@@ -69,6 +74,7 @@ export const DEFAULT_SETTINGS = {
       { question: 'Are your products genuine?', answer: 'Yes. Every product is sourced from authorised channels and comes with a warranty.' },
       { question: 'Can I pay on delivery?', answer: 'Yes, where pay on delivery is enabled you can pay with cash or MoMo when your order arrives.' },
     ],
+    brands: [],
     pages: [
       { slug: 'delivery-returns', title: 'Delivery & returns', body: 'Write your delivery and returns policy here.' },
       { slug: 'warranty', title: 'Warranty policy', body: 'Write your warranty policy here.' },
@@ -93,6 +99,7 @@ export const DEFAULT_SETTINGS = {
       cardImageHeightPx: 220,
       cardTitleSizePx: 13.5,
     },
+    deliveryZones: [],
   },
   apps: {
     maintenanceMode: false,
@@ -142,6 +149,7 @@ const settingsSchema = new Schema(
       },
       faqs: [faqSchema],
       pages: [pageSchema],
+      brands: [brandSchema],
     },
     store: {
       deliveryFee: Number,
@@ -160,6 +168,7 @@ const settingsSchema = new Schema(
         cardImageHeightPx: Number,
         cardTitleSizePx: Number,
       },
+      deliveryZones: [zoneSchema],
     },
     apps: {
       maintenanceMode: Boolean,

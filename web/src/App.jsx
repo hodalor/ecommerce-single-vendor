@@ -51,7 +51,7 @@ export default function App() {
   return (
     <div className="app" style={catalogStyle}>
       <Header />
-      <main className="main">
+      <main className="main page-enter" key={pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />

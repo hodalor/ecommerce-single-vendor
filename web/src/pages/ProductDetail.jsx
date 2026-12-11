@@ -133,9 +133,16 @@ export default function ProductDetail() {
           </div>
 
           <div className="assurance">
-            <div><Truck size={18} /><span><strong>Free delivery</strong> on orders above GH₵1,500</span></div>
+            <div><Truck size={18} /><span><strong>Delivery</strong> depends on your city</span></div>
             <div><ShieldCheck size={18} /><span><strong>{product.warranty || 'Warranty included'}</strong></span></div>
-            <div><RotateCcw size={18} /><span><strong>7-day returns</strong> for eligible items</span></div>
+            <div>
+              <RotateCcw size={18} />
+              <span>
+                {product.returns?.enabled
+                  ? <><strong>Returns within {product.returns.days} days</strong></>
+                  : <><strong>No returns</strong> on this item</>}
+              </span>
+            </div>
           </div>
         </div>
       </div>

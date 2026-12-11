@@ -9,6 +9,7 @@ const EMPTY = {
   name: '', brand: '', sku: '', category: '', description: '', price: '', compareAtPrice: '', costPrice: '',
   stock: 0, lowStockThreshold: 5, condition: 'new', warranty: '', status: 'active', isFeatured: false,
   isFlashDeal: false, images: [], highlights: [], specs: [], tags: [],
+  returns: { enabled: false, days: 7 },
 };
 
 export default function ProductForm() {
@@ -55,6 +56,10 @@ export default function ProductForm() {
       lowStockThreshold: Number(form.lowStockThreshold),
       specs: form.specs.filter((s) => s.key && s.value),
       sku: form.sku || undefined,
+      returns: {
+        enabled: Boolean(form.returns?.enabled),
+        days: form.returns?.enabled ? Math.max(1, Number(form.returns.days) || 7) : 0,
+      },
     };
     ['_id', 'id', 'slug', 'createdAt', 'updatedAt', '__v', 'discountPercent', 'inStock', 'soldCount', 'rating', 'reviewCount'].forEach((k) => delete payload[k]);
     try {
@@ -182,6 +187,21 @@ export default function ProductForm() {
               </select>
             </label>
             <label className="field"><span>Warranty</span><input value={form.warranty || ''} onChange={set('warranty')} placeholder="1 year warranty" /></label>
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={Boolean(form.returns?.enabled)}
+                onChange={(e) => setForm({ ...form, returns: { enabled: e.target.checked, days: form.returns?.days || 7 } })}
+              />
+              <span>Allow returns</span>
+            </label>
+            {form.returns?.enabled && (
+              <label className="field">
+                <span>Return window (days)</span>
+                <input type="number" min="1" max="365" value={form.returns.days || 7} onChange={(e) => setForm({ ...form, returns: { ...form.returns, days: e.target.value } })} />
+              </label>
+            )}
+            <p className="muted small">Returns are off by default. Turn them on only for items customers can send back.</p>
           </section>
         </div>
       </div>

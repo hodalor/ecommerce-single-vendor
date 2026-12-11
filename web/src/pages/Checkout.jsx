@@ -21,13 +21,14 @@ export default function Checkout() {
   const methods = settings.payments.methods?.length
     ? settings.payments.methods
     : [{ key: 'cash_on_delivery', label: 'Pay on delivery', description: '' }];
+  const zones = settings.store.deliveryZones || [];
 
   const saved = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0];
   const [form, setForm] = useState({
     fullName: saved?.fullName || user.name || '',
     phone: saved?.phone || user.phone || '',
     region: saved?.region || 'Greater Accra',
-    city: saved?.city || '',
+    city: saved?.city || user.city || '',
     street: saved?.street || '',
     landmark: saved?.landmark || '',
   });
@@ -45,10 +46,10 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!items.length) return;
-    api('/orders/quote', { method: 'POST', body: { items: items.map(toOrderLine) } })
+    api('/orders/quote', { method: 'POST', body: { items: items.map(toOrderLine), city: form.city } })
       .then(setQuote)
       .catch(() => {});
-  }, [items]);
+  }, [items, form.city]);
 
   if (!items.length && !submitting) return <Navigate to="/cart" replace />;
   if (settings.apps?.maintenanceMode) {
@@ -62,7 +63,8 @@ export default function Checkout() {
   }
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const delivery = quote?.deliveryFee ?? 0;
+  const blocked = zones.length > 0 && quote?.deliveryAvailable === false;
+  const delivery = blocked ? 0 : (quote?.deliveryFee ?? 0);
   const total = (quote?.subtotal ?? subtotal) + delivery;
   const online = paymentMethod === 'mobile_money' || paymentMethod === 'card';
 
@@ -120,7 +122,18 @@ export default function Checkout() {
               </label>
               <label className="field">
                 <span>City / Town</span>
-                <input required placeholder="e.g. East Legon" value={form.city} onChange={set('city')} />
+                {zones.length ? (
+                  <select required value={form.city} onChange={set('city')}>
+                    <option value="">Select a city we deliver to</option>
+                    {zones.map((z) => (
+                      <option key={z.city} value={z.city}>
+                        {z.city} · {z.mode === 'free' ? 'Free delivery eligible' : 'Paid delivery'}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input required placeholder="e.g. East Legon" value={form.city} onChange={set('city')} />
+                )}
               </label>
               <label className="field span-2">
                 <span>Street address / GhanaPost GPS</span>
@@ -177,10 +190,14 @@ export default function Checkout() {
             ))}
           </div>
           <div className="row"><span>Subtotal</span><span>{formatPrice(quote?.subtotal ?? subtotal)}</span></div>
-          <div className="row"><span>Delivery</span><span>{delivery ? formatPrice(delivery) : 'Free'}</span></div>
+          <div className="row">
+            <span>Delivery</span>
+            <span>{blocked ? 'Unavailable' : delivery ? formatPrice(delivery) : 'Free'}</span>
+          </div>
           <div className="row total"><span>Total</span><span>{formatPrice(total)}</span></div>
+          {blocked && <div className="alert">{quote.deliveryReason}</div>}
           {error && <div className="alert">{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length || blocked || (zones.length > 0 && !form.city)}>
             {submitting
               ? online ? 'Redirecting to Paystack…' : 'Placing order…'
               : online

@@ -18,14 +18,16 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
+  final _city = TextEditingController();
   final _password = TextEditingController();
+  String? _zone;
   late bool _register = widget.startOnRegister;
   bool _loading = false, _obscure = true;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _phone, _password]) {
+    for (final c in [_name, _email, _phone, _city, _password]) {
       c.dispose();
     }
     super.dispose();
@@ -40,11 +42,14 @@ class _AuthScreenState extends State<AuthScreen> {
     final auth = context.read<AuthState>();
     try {
       if (_register) {
+        final zones = context.read<SettingsState>().settings.deliveryZones;
+        final city = zones.isNotEmpty ? (_zone ?? '') : _city.text.trim();
         await auth.register({
           'name': _name.text.trim(),
           'email': _email.text.trim(),
           'phone': _phone.text.trim(),
           'password': _password.text,
+          if (city.isNotEmpty) 'city': city,
         });
       } else {
         await auth.login(_email.text.trim(), _password.text);
@@ -105,6 +110,31 @@ class _AuthScreenState extends State<AuthScreen> {
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(labelText: 'Phone number', prefixIcon: Icon(Icons.phone_outlined)),
                 ),
+                const SizedBox(height: 14),
+                Builder(builder: (context) {
+                  final zones = context.watch<SettingsState>().settings.deliveryZones;
+                  if (zones.isEmpty) {
+                    return TextFormField(
+                      controller: _city,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'City', prefixIcon: Icon(Icons.location_city_outlined)),
+                      validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your city' : null,
+                    );
+                  }
+                  return DropdownButtonFormField<String>(
+                    initialValue: _zone ?? '',
+                    decoration: const InputDecoration(labelText: 'City we deliver to', prefixIcon: Icon(Icons.location_city_outlined)),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('Select a city')),
+                      ...zones.map((z) => DropdownMenuItem(
+                            value: z['city'],
+                            child: Text('${z['city']} · ${z['mode'] == 'free' ? 'Free delivery' : 'Paid delivery'}'),
+                          )),
+                    ],
+                    onChanged: (v) => setState(() => _zone = (v == null || v.isEmpty) ? null : v),
+                    validator: (v) => (v == null || v.isEmpty) ? 'Choose a city we deliver to' : null,
+                  );
+                }),
                 const SizedBox(height: 14),
               ],
               TextFormField(

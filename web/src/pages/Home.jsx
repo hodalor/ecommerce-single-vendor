@@ -54,6 +54,23 @@ function Section({ title, subtitle, link, children, aside }) {
   );
 }
 
+function BrandCarousel({ brands }) {
+  const items = (brands || []).filter((b) => b?.name);
+  if (!items.length) return null;
+  const loop = items.length > 1 ? [...items, ...items] : items;
+  return (
+    <section className="brand-marquee" aria-label="Brands">
+      <div className={`brand-track ${items.length < 2 ? 'is-static' : ''}`}>
+        {loop.map((b, i) => (
+          <Link key={`${b.name}-${i}`} to={b.link || `/shop?brand=${encodeURIComponent(b.name)}`} className="brand-logo">
+            {b.logo ? <img src={b.logo} alt={b.name} /> : <span>{b.name}</span>}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Grid({ products, loading, count = 8 }) {
   return (
     <div className="product-grid">
@@ -105,7 +122,7 @@ export default function Home() {
         </div>
       )}
 
-      <section className="container hero-wrap">
+      <section className="hero-bleed">
         <HeroCarousel
           carousel={settings.content.heroCarousel}
           fallback={{
@@ -127,7 +144,9 @@ export default function Home() {
             ),
           }}
         />
+      </section>
 
+      <section className="container hero-side-row">
         <div className="hero-side">
           <Link to="/c/laptops-computers" className="promo promo-blue">
             <span className="eyebrow">Work & study</span>
@@ -215,11 +234,7 @@ export default function Home() {
           <Grid products={featured} loading={loading} />
         </Section>
 
-        <section className="brand-strip">
-          {['Apple', 'Samsung', 'Sony', 'HP', 'Dell', 'JBL', 'Canon', 'Google'].map((b) => (
-            <Link key={b} to={`/shop?brand=${b}`}>{b}</Link>
-          ))}
-        </section>
+        <BrandCarousel brands={settings.content.brands || []} />
 
         <Section title="Just arrived" subtitle="The latest additions to our store" link="/shop">
           <Grid products={latest} loading={loading} />

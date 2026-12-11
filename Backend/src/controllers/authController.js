@@ -1,16 +1,36 @@
 import User from '../models/User.js';
 import { signToken } from '../middleware/auth.js';
 import { ApiError } from '../utils/ApiError.js';
+import { getSettings } from '../services/settings.js';
 
 export async function register(req, res) {
-  const { name, email, password, phone } = req.body;
+  const { name, email, password, phone, city } = req.body;
   if (!name || !email || !password) throw ApiError.badRequest('Name, email and password are required');
   if (password.length < 6) throw ApiError.badRequest('Password must be at least 6 characters');
+
+  const settings = await getSettings();
+  const zones = settings.store.deliveryZones || [];
+  const picked = String(city || '').trim();
+  let matched = null;
+  if (zones.length) {
+    matched = zones.find((z) => z.city.trim().toLowerCase() === picked.toLowerCase());
+    if (!matched) throw ApiError.badRequest('Choose a city we deliver to. We cannot create an account for other locations.');
+  }
 
   const exists = await User.findOne({ email: email.toLowerCase() });
   if (exists) throw new ApiError(409, 'An account with this email already exists');
 
-  const user = await User.create({ name, email, password, phone, role: 'customer' });
+  const user = await User.create({
+    name,
+    email,
+    password,
+    phone,
+    city: matched?.city || picked,
+    role: 'customer',
+    addresses: matched || picked
+      ? [{ fullName: name, phone, city: matched?.city || picked, isDefault: true }]
+      : [],
+  });
   res.status(201).json({ user, token: signToken(user) });
 }
 

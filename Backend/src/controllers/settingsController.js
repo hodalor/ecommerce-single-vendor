@@ -19,6 +19,7 @@ export async function publicSettings(_req, res) {
         freeDeliveryThreshold: s.store.freeDeliveryThreshold,
         flashDeal: s.store.flashDeal,
         catalog: s.store.catalog,
+        deliveryZones: s.store.deliveryZones || [],
       },
       apps: s.apps,
       payments: {

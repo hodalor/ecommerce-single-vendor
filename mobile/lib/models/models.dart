@@ -26,6 +26,8 @@ class Product {
   final double? compareAtPrice;
   final int stock, lowStockThreshold, reviewCount, soldCount, discountPercent;
   final bool isFlashDeal;
+  final bool returnsEnabled;
+  final int returnDays;
 
   Product({
     required this.id,
@@ -49,6 +51,8 @@ class Product {
     this.soldCount = 0,
     this.discountPercent = 0,
     this.isFlashDeal = false,
+    this.returnsEnabled = false,
+    this.returnDays = 0,
   });
 
   String? get image => images.isNotEmpty ? images.first : null;
@@ -79,6 +83,8 @@ class Product {
       soldCount: j['soldCount'] ?? 0,
       discountPercent: j['discountPercent'] ?? 0,
       isFlashDeal: j['isFlashDeal'] ?? false,
+      returnsEnabled: j['returns'] is Map && j['returns']['enabled'] == true,
+      returnDays: j['returns'] is Map ? (_num(j['returns']['days'])).round() : 0,
     );
   }
 }
@@ -284,6 +290,7 @@ class StoreSettings {
   final FlashDealSettings flashDeal;
   final double cardImageHeightPx;
   final double cardTitleSizePx;
+  final List<Map<String, String>> deliveryZones;
 
   StoreSettings({
     required this.siteName,
@@ -302,6 +309,7 @@ class StoreSettings {
     FlashDealSettings? flashDeal,
     this.cardImageHeightPx = 148,
     this.cardTitleSizePx = 12.5,
+    this.deliveryZones = const [],
   }) : flashDeal = flashDeal ?? FlashDealSettings();
 
   factory StoreSettings.fromJson(Map<String, dynamic> j) {
@@ -341,6 +349,10 @@ class StoreSettings {
       flashDeal: FlashDealSettings.fromJson(store['flashDeal'] is Map ? Map<String, dynamic>.from(store['flashDeal']) : null),
       cardImageHeightPx: _num(catalog['cardImageHeightPx'] ?? 148).clamp(100, 260),
       cardTitleSizePx: _num(catalog['cardTitleSizePx'] ?? 12.5).clamp(10, 16),
+      deliveryZones: ((store['deliveryZones'] ?? []) as List)
+          .map((z) => {'city': '${z['city'] ?? ''}', 'mode': '${z['mode'] ?? 'paid'}'})
+          .where((z) => z['city']!.isNotEmpty)
+          .toList(),
     );
   }
 

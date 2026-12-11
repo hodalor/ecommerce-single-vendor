@@ -1,13 +1,32 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package, Gift, Tag, Clock, Sparkles, MapPin,
+  Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package, Gift, Tag, Clock, Sparkles, MapPin, MessageCircle,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
 import CategoryIcon from './CategoryIcon';
+
+function dialHref(raw) {
+  return `tel:${String(raw).replace(/[^\d+]/g, '')}`;
+}
+
+function whatsappHref(raw) {
+  let digits = String(raw).replace(/\D/g, '');
+  if (digits.startsWith('0')) digits = `233${digits.slice(1)}`;
+  return `https://wa.me/${digits}`;
+}
+
+function contactNumbers(footer) {
+  const phones = String(footer?.phone || '')
+    .split(/[/|,]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const whatsapp = String(footer?.whatsapp || '').trim();
+  return { phones, whatsapp };
+}
 
 const ICONS = {
   truck: Truck,
@@ -31,6 +50,9 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
+  const contacts = contactNumbers(settings.content.footer);
+  const phones = contacts.phones;
+  const whatsapp = contacts.whatsapp || phones[0] || '';
   const announcements = settings.content.announcements?.length
     ? settings.content.announcements
     : [
@@ -55,14 +77,30 @@ export default function Header() {
     <>
       <div className="topbar">
         <div className="container topbar-inner">
-          {announcements.map((a, i) => {
-            const Icon = ICONS[a.icon] || Truck;
-            return (
-              <span key={i} className={i > 0 ? 'hide-sm' : undefined}>
-                <Icon size={14} /> {a.text}
-              </span>
-            );
-          })}
+          <div className="topbar-msg">
+            {announcements.map((a, i) => {
+              const Icon = ICONS[a.icon] || Truck;
+              return (
+                <span key={i} className={i > 0 ? 'hide-sm' : undefined}>
+                  <Icon size={14} /> {a.text}
+                </span>
+              );
+            })}
+          </div>
+          {(phones.length > 0 || whatsapp) && (
+            <div className="topbar-contacts">
+              {phones.map((phone) => (
+                <a key={phone} className="contact-pill" href={dialHref(phone)}>
+                  <Phone size={13} /> {phone}
+                </a>
+              ))}
+              {whatsapp && (
+                <a className="contact-pill wa" href={whatsappHref(whatsapp)} target="_blank" rel="noreferrer">
+                  <MessageCircle size={13} /> WhatsApp
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

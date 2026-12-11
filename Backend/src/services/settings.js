@@ -35,12 +35,14 @@ function normalize(doc) {
       footer: { ...d.content.footer, ...s.content?.footer },
       faqs: s.content?.faqs ?? d.content.faqs,
       pages: s.content?.pages ?? d.content.pages,
+      brands: s.content?.brands ?? d.content.brands,
     },
     store: {
       ...d.store,
       ...s.store,
       flashDeal: { ...d.store.flashDeal, ...s.store?.flashDeal },
       catalog: { ...d.store.catalog, ...s.store?.catalog },
+      deliveryZones: s.store?.deliveryZones ?? d.store.deliveryZones,
     },
     apps: { ...d.apps, ...s.apps },
     payments: { methods: mergeMethods(s.payments?.methods), channels: mergeChannels(s.payments?.channels) },
@@ -104,6 +106,10 @@ function validate(next) {
       cardImageHeightPx: Math.round(clampNumber(catalog.cardImageHeightPx, 100, 320, d.catalog.cardImageHeightPx)),
       cardTitleSizePx: Math.round(clampNumber(catalog.cardTitleSizePx, 10, 18, d.catalog.cardTitleSizePx)),
     },
+    deliveryZones: (next.store.deliveryZones || [])
+      .map((z) => ({ city: String(z.city || '').trim(), mode: z.mode === 'free' ? 'free' : 'paid' }))
+      .filter((z) => z.city)
+      .slice(0, 80),
   };
   next.branding.siteName = next.branding.siteName?.trim() || DEFAULT_SETTINGS.branding.siteName;
   next.content.announcements = (next.content.announcements || []).filter((a) => a.text?.trim()).slice(0, 5);
@@ -125,10 +131,55 @@ function validate(next) {
         _id: b._id,
       })),
   };
+  next.content.brands = (next.content.brands || [])
+    .filter((b) => b?.name?.trim())
+    .slice(0, 24)
+    .map((b) => ({
+      name: b.name.trim(),
+      logo: (b.logo || '').trim(),
+      link: (b.link || `/shop?brand=${encodeURIComponent(b.name.trim())}`).trim(),
+    }));
 }
 
 export function computeDeliveryFee(settings, subtotal) {
-  if (subtotal <= 0) return 0;
-  const { freeDeliveryThreshold, deliveryFee } = settings.store;
-  return freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : deliveryFee;
+  return resolveDelivery(settings, subtotal).deliveryFee || 0;
+}
+
+/**
+ * When delivery zones are set, only those cities can receive an order.
+ * `free` cities follow the free-delivery threshold. `paid` cities always pay the fee.
+ * With no zones configured, every city is eligible (legacy behaviour).
+ */
+export function resolveDelivery(settings, subtotal, city) {
+  const { freeDeliveryThreshold, deliveryFee, deliveryZones = [] } = settings.store;
+  const zones = deliveryZones.filter((z) => z.city);
+  const feeForOpen = () => {
+    if (subtotal <= 0) return 0;
+    return freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : deliveryFee;
+  };
+
+  if (!zones.length) {
+    return { available: true, deliveryFee: feeForOpen(), mode: 'open', city: city || '' };
+  }
+
+  const key = String(city || '').trim().toLowerCase();
+  const zone = zones.find((z) => z.city.trim().toLowerCase() === key);
+  if (!zone) {
+    return {
+      available: false,
+      deliveryFee: 0,
+      mode: null,
+      city: city || '',
+      reason: 'We do not deliver to this city. Choose a city we deliver to.',
+    };
+  }
+
+  if (subtotal <= 0) return { available: true, deliveryFee: 0, mode: zone.mode, city: zone.city };
+  if (zone.mode === 'paid') return { available: true, deliveryFee, mode: 'paid', city: zone.city };
+  return {
+    available: true,
+    deliveryFee: freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : deliveryFee,
+    mode: 'free',
+    city: zone.city,
+  };
 }

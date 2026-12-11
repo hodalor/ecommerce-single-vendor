@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldCheck, Truck, BadgeCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 
 function AuthShell({ title, subtitle, children }) {
   return (
@@ -75,9 +76,11 @@ export function Login() {
 
 export function Register() {
   const { register } = useAuth();
+  const { settings } = useSettings();
+  const zones = settings.store.deliveryZones || [];
   const redirect = useRedirect();
   const location = useLocation();
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', city: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -110,6 +113,21 @@ export function Register() {
         <label className="field">
           <span>Phone number</span>
           <input type="tel" autoComplete="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
+        </label>
+        <label className="field">
+          <span>City</span>
+          {zones.length ? (
+            <select required value={form.city} onChange={set('city')}>
+              <option value="">Select a city we deliver to</option>
+              {zones.map((z) => (
+                <option key={z.city} value={z.city}>
+                  {z.city} · {z.mode === 'free' ? 'Free delivery eligible' : 'Paid delivery'}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input required placeholder="Your city" value={form.city} onChange={set('city')} />
+          )}
         </label>
         <label className="field">
           <span>Password</span>

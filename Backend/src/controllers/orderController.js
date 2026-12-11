@@ -2,7 +2,7 @@ import Order, { ORDER_STATUSES, PAYMENT_STATUSES } from '../models/Order.js';
 import Product from '../models/Product.js';
 import Combo, { describeCombo } from '../models/Combo.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
-import { computeDeliveryFee, getSettings } from '../services/settings.js';
+import { getSettings, resolveDelivery } from '../services/settings.js';
 import {
   adjustComboSold,
   releaseOrderStock,
@@ -75,8 +75,16 @@ export async function quote(req, res) {
   } catch {
     // Quotes are best-effort; the order endpoint gives the precise error.
   }
-  const deliveryFee = computeDeliveryFee(settings, subtotal);
-  res.json({ subtotal, deliveryFee, total: subtotal + deliveryFee, freeDeliveryThreshold: settings.store.freeDeliveryThreshold });
+  const delivery = resolveDelivery(settings, subtotal, req.body.city);
+  res.json({
+    subtotal,
+    deliveryFee: delivery.available ? delivery.deliveryFee : 0,
+    total: subtotal + (delivery.available ? delivery.deliveryFee : 0),
+    freeDeliveryThreshold: settings.store.freeDeliveryThreshold,
+    deliveryAvailable: delivery.available,
+    deliveryMode: delivery.mode,
+    deliveryReason: delivery.reason || null,
+  });
 }
 
 export async function createOrder(req, res) {
@@ -89,11 +97,13 @@ export async function createOrder(req, res) {
 
   const online = isOnlineMethod(paymentMethod);
   const items = await buildItems(lines);
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const delivery = resolveDelivery(settings, subtotal, shippingAddress?.city);
+  if (!delivery.available) throw ApiError.badRequest(delivery.reason);
+  const deliveryFee = delivery.deliveryFee;
+
   const requirements = requirementsFromItems(items);
   await reserveStock(requirements);
-
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const deliveryFee = computeDeliveryFee(settings, subtotal);
 
   let order;
   try {

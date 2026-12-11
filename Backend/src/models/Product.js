@@ -21,6 +21,10 @@ const productSchema = new mongoose.Schema(
     lowStockThreshold: { type: Number, default: 5 },
     condition: { type: String, enum: ['new', 'refurbished', 'used'], default: 'new' },
     warranty: String,
+    returns: {
+      enabled: { type: Boolean, default: false },
+      days: { type: Number, default: 0, min: 0 },
+    },
     tags: [String],
     isFeatured: { type: Boolean, default: false },
     isFlashDeal: { type: Boolean, default: false },
