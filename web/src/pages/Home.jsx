@@ -59,7 +59,10 @@ function BrandCarousel({ brands }) {
   if (!items.length) return null;
   const loop = items.length > 1 ? [...items, ...items] : items;
   return (
-    <section className="brand-marquee" aria-label="Brands">
+    <section className="brand-marquee" aria-label="Shop by brands">
+      <div className="container brand-marquee-head">
+        <h2>Shop by brands</h2>
+      </div>
       <div className={`brand-track ${items.length < 2 ? 'is-static' : ''}`}>
         {loop.map((b, i) => (
           <Link key={`${b.name}-${i}`} to={b.link || `/shop?brand=${encodeURIComponent(b.name)}`} className="brand-logo">
