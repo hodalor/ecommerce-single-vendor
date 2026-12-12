@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
+import { can } from '../config/access.js';
 
 const SORTS = {
   newest: { createdAt: -1 },
@@ -17,7 +18,7 @@ function escapeRegex(s) {
 export async function listProducts(req, res) {
   const { q, category, brand, minPrice, maxPrice, featured, flash, condition, inStock, sort, status } = req.query;
   const { page, limit, skip } = paginate(req.query);
-  const isAdmin = req.user?.role === 'admin';
+  const isAdmin = can(req.user, 'products.view') || can(req.user, 'products.manage');
 
   const filter = {};
   if (isAdmin && status) filter.status = status;
@@ -63,7 +64,7 @@ export async function listProducts(req, res) {
 export async function getProduct(req, res) {
   const { idOrSlug } = req.params;
   const query = /^[a-f\d]{24}$/i.test(idOrSlug) ? { _id: idOrSlug } : { slug: idOrSlug };
-  const isAdmin = req.user?.role === 'admin';
+  const isAdmin = can(req.user, 'products.view') || can(req.user, 'products.manage');
   if (!isAdmin) query.status = 'active';
 
   const product = await Product.findOne(query)

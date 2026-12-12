@@ -588,4 +588,30 @@ p { margin: 0; line-height: 1.6; }
   .footer-bottom { flex-direction: column; gap: 6px; }
   .auth-card { padding: 28px 22px; }
   .newsletter form { flex-direction: column; min-width: 0; }
+  .shops-head, .shops-row { grid-template-columns: 1fr auto; }
+  .shops-head span:nth-child(2), .shops-row > span:nth-child(2) { display: none; }
 }
+
+.shops-page { padding: 28px 0 64px; }
+.shops-title { display: flex; gap: 14px; align-items: flex-start; }
+.shops-mark { width: 4px; height: 42px; border-radius: 4px; background: var(--brand); margin-top: 4px; }
+.shops-title h1 { font-size: 32px; font-weight: 800; }
+.shops-title p { color: var(--text-2); margin-top: 2px; }
+.shops-search { margin: 22px 0 14px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; background: #fff; max-width: 560px; color: var(--text-3); }
+.shops-search input { border: 0; height: 46px; width: 100%; outline: none; font-size: 14px; background: transparent; }
+.shops-count { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.shops-count span { background: #e7f8ee; color: #0f7a3a; font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 999px; }
+.shops-count em { font-style: normal; color: var(--text-2); font-size: 14px; }
+.shops-table { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.shops-head, .shops-row { display: grid; grid-template-columns: 1.1fr 1.6fr 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px 18px; }
+.shops-head { background: #f7f8fb; color: var(--text-3); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.shops-row { background: #fff; border-top: 1px solid var(--line); font-size: 14px; }
+.shops-row strong { font-size: 14px; }
+.shops-row > span { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+.shops-item.open .shops-row, .shops-row:hover { background: #eef8f1; }
+.shops-go { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.shops-go a { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; background: #fff; }
+.shops-go .flip { transform: rotate(180deg); }
+.shop-detail { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 4px 18px 16px; background: #f6fbf7; align-items: center; }
+.shop-detail a, .shop-detail p { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.shops-empty { padding: 24px 18px; }

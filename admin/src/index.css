@@ -459,7 +459,8 @@ p { margin: 0; line-height: 1.55; }
 }
 @media (max-width: 560px) {
   .stats { grid-template-columns: 1fr; }
-  .form-row { grid-template-columns: 1fr; }
+  .form-row, .form-grid { grid-template-columns: 1fr; }
+  .form-grid .span-2 { grid-column: auto; }
   .topbar-date { display: none; }
 }
 @media print {
@@ -467,6 +468,18 @@ p { margin: 0; line-height: 1.55; }
   .page { padding: 0; }
   .form-layout { grid-template-columns: 1fr; }
 }
+.form-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.form-card h3 { font-size: 18px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-grid .span-2 { grid-column: span 2; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.perm-grid fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.perm-grid legend { font-size: 12px; font-weight: 800; padding: 0 4px; }
+.perm-grid fieldset:disabled { opacity: 0.7; }
+.role-chip { text-transform: capitalize; }
+
 @media (max-width: 860px) {
   .combo-form, .form-row.three { grid-template-columns: 1fr; }
   .list-row { grid-template-columns: 1fr; }

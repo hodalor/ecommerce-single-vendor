@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import { signToken } from '../middleware/auth.js';
 import { ApiError } from '../utils/ApiError.js';
 import { lookupTown } from '../data/ghanaLocations.js';
+import { isStaff, presentUser } from '../config/access.js';
 
 export async function register(req, res) {
   const { name, email, password, phone, city, region, street, landmark } = req.body;
@@ -34,7 +35,7 @@ export async function register(req, res) {
     role: 'customer',
     addresses: [address],
   });
-  res.status(201).json({ user, token: signToken(user) });
+  res.status(201).json({ user: presentUser(user), token: signToken(user) });
 }
 
 async function authenticate(email, password) {
@@ -49,24 +50,24 @@ async function authenticate(email, password) {
 
 export async function login(req, res) {
   const user = await authenticate(req.body.email, req.body.password);
-  res.json({ user, token: signToken(user) });
+  res.json({ user: presentUser(user), token: signToken(user) });
 }
 
 export async function adminLogin(req, res) {
   const user = await authenticate(req.body.email, req.body.password);
-  if (user.role !== 'admin') throw ApiError.forbidden('Admin access required');
-  res.json({ user, token: signToken(user) });
+  if (!isStaff(user)) throw ApiError.forbidden('Staff access required');
+  res.json({ user: presentUser(user), token: signToken(user) });
 }
 
 export async function me(req, res) {
-  res.json({ user: req.user });
+  res.json({ user: presentUser(req.user) });
 }
 
 export async function updateMe(req, res) {
   const allowed = ['name', 'phone', 'region', 'city', 'addresses'];
   for (const key of allowed) if (req.body[key] !== undefined) req.user[key] = req.body[key];
   await req.user.save();
-  res.json({ user: req.user });
+  res.json({ user: presentUser(req.user) });
 }
 
 export async function changePassword(req, res) {

@@ -33,6 +33,7 @@ export default function Footer() {
         <div>
           <h4>Help</h4>
           <Link to="/account">Track my order</Link>
+          <Link to="/shops">Our shops</Link>
           {content.pages?.map((p) => (
             <Link key={p.slug} to={`/pages/${p.slug}`}>{p.title}</Link>
           ))}

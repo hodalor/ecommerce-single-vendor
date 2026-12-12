@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, Banknote, Gift, Package, ShoppingCart, TrendingUp, Users, ArrowRight } from 'lucide-react';
 import { api, formatCompact, formatDate, formatPrice, FALLBACK_IMG, ORDER_STATUSES } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { PageHeader, StatCard, Status, Empty } from '../components/ui';
 
 const RANGES = [7, 30, 90, 365];
 
 export default function Dashboard() {
+  const { can } = useAuth();
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -20,6 +22,7 @@ export default function Dashboard() {
   if (!data) return <div className="skeleton tall" />;
 
   const { summary, daily, byStatus, topProducts, lowStock, recentOrders, combos } = data;
+  const showMoney = summary.revenue != null;
   const totalOrders = Object.values(byStatus).reduce((a, b) => a + b, 0) || 1;
 
   return (
@@ -39,18 +42,18 @@ export default function Dashboard() {
       />
 
       <div className="stats">
-        <StatCard label="Revenue" value={formatPrice(summary.revenue)} hint={`Last ${days} days, excl. cancelled`} icon={Banknote} tone="blue" />
-        <StatCard label="Orders" value={summary.orders} hint={`Avg. ${formatPrice(summary.avgOrderValue)}`} icon={ShoppingCart} tone="dark" />
-        <StatCard label="Customers" value={summary.customers} hint={`+${summary.newCustomers} new`} icon={Users} tone="green" />
-        <StatCard label="Active products" value={summary.products} hint={`${lowStock.length} low on stock`} icon={Package} tone="amber" />
+        {showMoney && <StatCard label="Revenue" value={formatPrice(summary.revenue)} hint={`Last ${days} days, excl. cancelled`} icon={Banknote} tone="blue" />}
+        <StatCard label="Orders" value={summary.orders} hint={showMoney ? `Avg. ${formatPrice(summary.avgOrderValue)}` : `Last ${days} days`} icon={ShoppingCart} tone="dark" />
+        {showMoney && <StatCard label="Customers" value={summary.customers} hint={`+${summary.newCustomers} new`} icon={Users} tone="green" />}
+        {showMoney && <StatCard label="Active products" value={summary.products} hint={`${lowStock.length} low on stock`} icon={Package} tone="amber" />}
       </div>
 
       <div className="grid-2-1">
         <section className="panel">
           <div className="panel-head">
-            <h3><TrendingUp size={18} /> Revenue</h3>
+            <h3><TrendingUp size={18} /> {showMoney ? 'Revenue' : 'Orders'}</h3>
           </div>
-          {daily.some((d) => d.revenue > 0) ? (
+          {(showMoney ? daily.some((d) => d.revenue > 0) : daily.some((d) => d.orders > 0)) ? (
             <div className="chart">
               <ResponsiveContainer width="100%" height={280}>
                 <AreaChart data={daily} margin={{ left: 0, right: 8, top: 8 }}>
@@ -63,8 +66,8 @@ export default function Dashboard() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#eef1f6" vertical={false} />
                   <XAxis dataKey="_id" tickFormatter={(d) => d.slice(5)} tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                   <YAxis tickFormatter={formatCompact} tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={70} />
-                  <Tooltip formatter={(v) => formatPrice(v)} labelFormatter={(l) => formatDate(l)} contentStyle={{ borderRadius: 12, border: '1px solid #e6eaf1' }} />
-                  <Area type="monotone" dataKey="revenue" stroke="#1f6feb" strokeWidth={2.5} fill="url(#rev)" />
+                  <Tooltip formatter={(v) => (showMoney ? formatPrice(v) : v)} labelFormatter={(l) => formatDate(l)} contentStyle={{ borderRadius: 12, border: '1px solid #e6eaf1' }} />
+                  <Area type="monotone" dataKey={showMoney ? 'revenue' : 'orders'} stroke="#1f6feb" strokeWidth={2.5} fill="url(#rev)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -88,7 +91,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid-2-1">
-        <section className="panel">
+        {(can('orders.view') || can('orders.manage')) && <section className="panel">
           <div className="panel-head">
             <h3>Recent orders</h3>
             <Link to="/orders" className="link">View all <ArrowRight size={14} /></Link>
@@ -113,16 +116,16 @@ export default function Dashboard() {
           ) : (
             <Empty icon={ShoppingCart} title="No orders yet" />
           )}
-        </section>
+        </section>}
 
         <div className="stack">
-          {combos?.units > 0 && (
+          {combos?.units > 0 && can('promotions.manage') && (
             <Link to="/promotions" className="panel combo-stat">
               <span className="stat-icon tone-blue"><Gift size={18} /></span>
               <div>
                 <span className="stat-label">Promotion combos</span>
-                <strong>{combos.units} sold · {formatPrice(combos.revenue)}</strong>
-                <span className={combos.profit < 0 ? 'red small' : 'green small'}>{formatPrice(combos.profit)} profit</span>
+                <strong>{combos.units} sold{showMoney ? ` · ${formatPrice(combos.revenue)}` : ''}</strong>
+                {showMoney && <span className={combos.profit < 0 ? 'red small' : 'green small'}>{formatPrice(combos.profit)} profit</span>}
               </div>
             </Link>
           )}
@@ -132,11 +135,11 @@ export default function Dashboard() {
               <div key={p._id} className="mini-row">
                 <img src={p.image || FALLBACK_IMG} alt="" />
                 <div><strong>{p.name}</strong><span>{p.kind === 'combo' ? 'Combo · ' : ''}{p.units} sold</span></div>
-                <b>{formatCompact(p.revenue)}</b>
+                {showMoney && <b>{formatCompact(p.revenue)}</b>}
               </div>
             )) : <p className="muted small">No sales in this period.</p>}
           </section>
-          <section className="panel">
+          {(can('products.view') || can('products.manage')) && <section className="panel">
             <div className="panel-head"><h3><AlertTriangle size={17} className="amber" /> Low stock</h3></div>
             {lowStock.length ? lowStock.map((p) => (
               <Link key={p._id} to={`/products/${p._id}`} className="mini-row">
@@ -145,7 +148,7 @@ export default function Dashboard() {
                 <span className={`pill ${p.stock === 0 ? 'pill-red' : 'pill-amber'}`}>{p.stock} left</span>
               </Link>
             )) : <p className="muted small">All products are well stocked.</p>}
-          </section>
+          </section>}
         </div>
       </div>
     </>

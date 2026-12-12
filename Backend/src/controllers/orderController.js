@@ -2,6 +2,7 @@ import Order, { ORDER_STATUSES, PAYMENT_STATUSES } from '../models/Order.js';
 import Product from '../models/Product.js';
 import Combo, { describeCombo } from '../models/Combo.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
+import { can, isStaff } from '../config/access.js';
 import { getSettings, resolveDelivery } from '../services/settings.js';
 import {
   adjustComboSold,
@@ -152,7 +153,7 @@ export async function payOrder(req, res) {
 
 export async function verifyPayment(req, res) {
   const order = await verifyAndApply(req.params.reference);
-  if (String(order.customer) !== String(req.user._id) && req.user.role !== 'admin') throw ApiError.notFound('Order not found');
+  if (String(order.customer) !== String(req.user._id) && !isStaff(req.user)) throw ApiError.notFound('Order not found');
   res.json({ orderId: order._id, status: order.status, paymentStatus: order.paymentStatus, orderNumber: order.orderNumber });
 }
 
@@ -170,9 +171,9 @@ export async function getOrder(req, res) {
   const order = await Order.findById(req.params.id).populate('customer', 'name email phone');
   if (!order) throw ApiError.notFound('Order not found');
   const isOwner = String(order.customer._id) === String(req.user._id);
-  if (!isOwner && req.user.role !== 'admin') throw ApiError.notFound('Order not found');
+  if (!isOwner && !can(req.user, 'orders.view') && !can(req.user, 'orders.manage')) throw ApiError.notFound('Order not found');
   const json = order.toObject();
-  if (req.user.role !== 'admin') json.items.forEach((i) => delete i.costPrice);
+  if (!can(req.user, 'finance.view') && !can(req.user, 'products.manage')) json.items.forEach((i) => delete i.costPrice);
   res.json({ order: json });
 }
 

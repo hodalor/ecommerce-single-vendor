@@ -9,8 +9,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!tokenStore.get()) return;
-    api('/auth/me')
-      .then((d) => (d.user.role === 'admin' ? setUser(d.user) : tokenStore.set(null)))
+      api('/auth/me')
+      .then((d) => (d.user.role && d.user.role !== 'customer' ? setUser(d.user) : tokenStore.set(null)))
       .catch(() => tokenStore.set(null))
       .finally(() => setReady(true));
   }, []);
@@ -28,6 +28,7 @@ export function AuthProvider({ children }) {
         tokenStore.set(null);
         setUser(null);
       },
+      can: (key) => Boolean(user?.permissions?.includes(key)),
     }),
     [user, ready]
   );

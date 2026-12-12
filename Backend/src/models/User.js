@@ -23,7 +23,12 @@ const userSchema = new mongoose.Schema(
     region: { type: String, trim: true },
     city: { type: String, trim: true },
     password: { type: String, required: true, minlength: 6, select: false },
-    role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
+    role: {
+      type: String,
+      enum: ['customer', 'admin', 'manager', 'orders', 'catalog', 'promotions', 'support'],
+      default: 'customer',
+    },
+    permissions: [{ type: String }],
     addresses: [addressSchema],
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
     isActive: { type: Boolean, default: true },

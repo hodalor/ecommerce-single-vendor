@@ -3,6 +3,7 @@ import Product from '../models/Product.js';
 import User from '../models/User.js';
 import Expense, { EXPENSE_CATEGORIES } from '../models/Expense.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
+import { can } from '../config/access.js';
 
 function rangeFromQuery(query) {
   const days = Math.min(365, Math.max(1, parseInt(query.days, 10) || 30));
@@ -91,27 +92,32 @@ export async function dashboard(req, res) {
     series.push(dailyMap.get(key) || { _id: key, revenue: 0, orders: 0 });
   }
 
-  res.json({
+  const finance = can(req.user, 'dashboard.finance');
+  const payload = {
     range: { from, to },
     summary: {
-      revenue: summary?.revenue || 0,
+      revenue: finance ? summary?.revenue || 0 : null,
       orders: summary?.orders || 0,
-      avgOrderValue: summary?.avgOrderValue || 0,
+      avgOrderValue: finance ? summary?.avgOrderValue || 0 : null,
       customers,
       newCustomers,
       products: productCount,
     },
-    daily: series,
-    combos: {
-      units: comboStats[0]?.units || 0,
-      revenue: comboStats[0]?.revenue || 0,
-      profit: (comboStats[0]?.revenue || 0) - (comboStats[0]?.cost || 0),
-    },
+    daily: finance ? series : series.map((d) => ({ _id: d._id, orders: d.orders })),
+    combos: finance
+      ? {
+          units: comboStats[0]?.units || 0,
+          revenue: comboStats[0]?.revenue || 0,
+          profit: (comboStats[0]?.revenue || 0) - (comboStats[0]?.cost || 0),
+        }
+      : { units: comboStats[0]?.units || 0 },
     byStatus: Object.fromEntries(byStatus.map((s) => [s._id, s.count])),
-    topProducts,
+    topProducts: finance ? topProducts : topProducts.map(({ revenue, ...rest }) => rest),
     lowStock,
     recentOrders,
-  });
+    scope: { finance, overview: can(req.user, 'dashboard.overview') },
+  };
+  res.json(payload);
 }
 
 export async function finance(req, res) {

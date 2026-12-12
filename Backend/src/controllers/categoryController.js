@@ -1,9 +1,10 @@
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
 import { ApiError } from '../utils/ApiError.js';
+import { can } from '../config/access.js';
 
 export async function listCategories(req, res) {
-  const filter = req.query.all === 'true' && req.user?.role === 'admin' ? {} : { isActive: true };
+  const filter = req.query.all === 'true' && (can(req.user, 'categories.manage') || can(req.user, 'products.manage')) ? {} : { isActive: true };
   const categories = await Category.find(filter).sort({ sortOrder: 1, name: 1 }).lean();
 
   const counts = await Product.aggregate([

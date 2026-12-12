@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { protect, optionalAuth, adminOnly } from '../middleware/auth.js';
+import { protect, optionalAuth, staffOnly, requirePermission } from '../middleware/auth.js';
 import * as auth from '../controllers/authController.js';
 import * as categories from '../controllers/categoryController.js';
 import * as products from '../controllers/productController.js';
@@ -10,6 +10,8 @@ import * as promotions from '../controllers/promotionController.js';
 import * as settings from '../controllers/settingsController.js';
 import * as payments from '../controllers/paymentController.js';
 import { uploadImages, uploadMiddleware } from '../controllers/uploadController.js';
+import * as shops from '../controllers/shopController.js';
+import * as staff from '../controllers/staffController.js';
 
 const router = Router();
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
@@ -18,6 +20,7 @@ router.get('/health', (_req, res) => res.json({ status: 'ok', service: 'ebk-api'
 
 // Store configuration (header, footer, branding, enabled payment methods…)
 router.get('/settings', settings.publicSettings);
+router.get('/shops', shops.listPublic);
 
 // Auth
 router.post('/auth/register', authLimiter, auth.register);
@@ -48,36 +51,44 @@ router.post('/payments/paystack/webhook', payments.paystackWebhook);
 
 // Admin
 const a = Router();
-a.use(protect, adminOnly);
+const allow = (...keys) => requirePermission(...keys);
+a.use(protect, staffOnly);
 a.post('/uploads', uploadMiddleware, uploadImages);
-a.get('/settings', settings.adminSettings);
-a.patch('/settings', settings.saveSettings);
-a.post('/categories', categories.createCategory);
-a.patch('/categories/:id', categories.updateCategory);
-a.delete('/categories/:id', categories.deleteCategory);
-a.post('/products', products.createProduct);
-a.patch('/products/:id', products.updateProduct);
-a.delete('/products/:id', products.deleteProduct);
-a.post('/products/:id/stock', products.adjustStock);
-a.get('/promotions', promotions.adminListPromotions);
-a.post('/promotions', promotions.createPromotion);
-a.get('/promotions/:id', promotions.adminGetPromotion);
-a.patch('/promotions/:id', promotions.updatePromotion);
-a.delete('/promotions/:id', promotions.deletePromotion);
-a.post('/promotions/:id/combos', promotions.createCombo);
-a.patch('/combos/:id', promotions.updateCombo);
-a.post('/combos/:id/collage', promotions.regenerateCollage);
-a.delete('/combos/:id', promotions.deleteCombo);
-a.get('/orders', orders.listOrders);
-a.patch('/orders/:id', orders.updateOrderStatus);
-a.get('/dashboard', admin.dashboard);
-a.get('/finance', admin.finance);
-a.get('/expenses', admin.listExpenses);
-a.post('/expenses', admin.createExpense);
-a.patch('/expenses/:id', admin.updateExpense);
-a.delete('/expenses/:id', admin.deleteExpense);
-a.get('/customers', admin.listCustomers);
-a.post('/customers/:id/toggle', admin.toggleCustomer);
+a.get('/settings', allow('settings.manage'), settings.adminSettings);
+a.patch('/settings', allow('settings.manage'), settings.saveSettings);
+a.get('/shops', allow('shops.manage'), shops.listAdmin);
+a.post('/shops', allow('shops.manage'), shops.createShop);
+a.patch('/shops/:id', allow('shops.manage'), shops.updateShop);
+a.delete('/shops/:id', allow('shops.manage'), shops.deleteShop);
+a.get('/staff', allow('staff.manage'), staff.listStaff);
+a.post('/staff', allow('staff.manage'), staff.createStaff);
+a.patch('/staff/:id', allow('staff.manage'), staff.updateStaff);
+a.post('/categories', allow('categories.manage'), categories.createCategory);
+a.patch('/categories/:id', allow('categories.manage'), categories.updateCategory);
+a.delete('/categories/:id', allow('categories.manage'), categories.deleteCategory);
+a.post('/products', allow('products.manage'), products.createProduct);
+a.patch('/products/:id', allow('products.manage'), products.updateProduct);
+a.delete('/products/:id', allow('products.manage'), products.deleteProduct);
+a.post('/products/:id/stock', allow('products.manage'), products.adjustStock);
+a.get('/promotions', allow('promotions.manage'), promotions.adminListPromotions);
+a.post('/promotions', allow('promotions.manage'), promotions.createPromotion);
+a.get('/promotions/:id', allow('promotions.manage'), promotions.adminGetPromotion);
+a.patch('/promotions/:id', allow('promotions.manage'), promotions.updatePromotion);
+a.delete('/promotions/:id', allow('promotions.manage'), promotions.deletePromotion);
+a.post('/promotions/:id/combos', allow('promotions.manage'), promotions.createCombo);
+a.patch('/combos/:id', allow('promotions.manage'), promotions.updateCombo);
+a.post('/combos/:id/collage', allow('promotions.manage'), promotions.regenerateCollage);
+a.delete('/combos/:id', allow('promotions.manage'), promotions.deleteCombo);
+a.get('/orders', allow('orders.view', 'orders.manage'), orders.listOrders);
+a.patch('/orders/:id', allow('orders.manage'), orders.updateOrderStatus);
+a.get('/dashboard', allow('dashboard.overview', 'dashboard.finance'), admin.dashboard);
+a.get('/finance', allow('finance.view', 'finance.manage'), admin.finance);
+a.get('/expenses', allow('finance.view', 'finance.manage'), admin.listExpenses);
+a.post('/expenses', allow('finance.manage'), admin.createExpense);
+a.patch('/expenses/:id', allow('finance.manage'), admin.updateExpense);
+a.delete('/expenses/:id', allow('finance.manage'), admin.deleteExpense);
+a.get('/customers', allow('customers.view', 'customers.manage'), admin.listCustomers);
+a.post('/customers/:id/toggle', allow('customers.manage'), admin.toggleCustomer);
 router.use('/admin', a);
 
 export default router;
