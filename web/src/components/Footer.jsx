@@ -59,25 +59,74 @@ export default function Footer() {
   );
 }
 
-const SOCIALS = [
-  { key: 'facebook', label: 'Facebook', path: 'M15 8h-2a1 1 0 0 0-1 1v2H10v3h2v7h3v-7h2.2l.8-3H15V9a1 1 0 0 1 1-1h1V5h-2z' },
-  { key: 'instagram', label: 'Instagram', path: 'M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zm8 2H8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-4 2.5A3.5 3.5 0 1 1 8.5 12 3.5 3.5 0 0 1 12 8.5zm0 2A1.5 1.5 0 1 0 13.5 12 1.5 1.5 0 0 0 12 10.5zM17 7.8a1 1 0 1 1-1 1 1 1 0 0 1 1-1z' },
-  { key: 'tiktok', label: 'TikTok', path: 'M14 4v9.2a2.8 2.8 0 1 1-2-2.7V7.6a5.2 5.2 0 0 0 3.2 1.1V6.2A3.2 3.2 0 0 1 14 4z' },
-  { key: 'x', label: 'X', path: 'M6 5h3.2l2.6 3.6L15.2 5H18l-4.4 5.8L18.4 19h-3.2l-3-4.1L8.6 19H6l4.8-6.3z' },
-];
+function externalUrl(raw, key) {
+  let value = String(raw || '').trim();
+  if (!value) return '';
+  if (key === 'tiktok' && value.startsWith('@')) value = `www.tiktok.com/${value}`;
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith('//')) return `https:${value}`;
+  return `https://${value.replace(/^\/+/, '')}`;
+}
 
 function SocialLinks({ footer }) {
-  const links = SOCIALS.filter((item) => String(footer?.[item.key] || '').trim());
+  const links = [
+    ['facebook', 'Facebook'],
+    ['instagram', 'Instagram'],
+    ['tiktok', 'TikTok'],
+    ['x', 'X'],
+  ].map(([key, label]) => ({ key, label, href: externalUrl(footer?.[key], key) })).filter((item) => item.href);
   if (!links.length) return null;
   return (
     <div className="social-links">
       {links.map((item) => (
-        <a key={item.key} href={footer[item.key]} target="_blank" rel="noreferrer" aria-label={item.label}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path fill="currentColor" d={item.path} />
-          </svg>
+        <a key={item.key} href={item.href} target="_blank" rel="noreferrer" aria-label={item.label}>
+          <SocialMark name={item.key} />
         </a>
       ))}
     </div>
+  );
+}
+
+function SocialMark({ name }) {
+  if (name === 'facebook') {
+    return (
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="12" r="12" fill="#1877F2" />
+        <path fill="#fff" d="M13.4 18.5v-5.1h1.7l.3-1.9h-2v-1.2c0-.6.2-1 1-1h1.1V7.4c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.1H9v1.9h1.7v5.1h2.7z" />
+      </svg>
+    );
+  }
+  if (name === 'instagram') {
+    return (
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <defs>
+          <radialGradient id="ig" cx="30%" cy="110%" r="120%">
+            <stop offset="0%" stopColor="#feda75" />
+            <stop offset="40%" stopColor="#d62976" />
+            <stop offset="100%" stopColor="#4f5bd5" />
+          </radialGradient>
+        </defs>
+        <rect width="24" height="24" rx="6" fill="url(#ig)" />
+        <rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" strokeWidth="1.6" />
+        <circle cx="12" cy="12" r="3" fill="none" stroke="#fff" strokeWidth="1.6" />
+        <circle cx="16.2" cy="7.8" r="0.9" fill="#fff" />
+      </svg>
+    );
+  }
+  if (name === 'tiktok') {
+    return (
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#111" />
+        <path fill="#25F4EE" d="M13.2 5.2h1.6c.2 1.3.8 2.4 1.8 3.2.7.6 1.6 1 2.6 1.1v1.7c-1 0-2-.3-2.8-.9v5.1a4.4 4.4 0 1 1-4.4-4.4v1.8a2.6 2.6 0 1 0 2.6 2.6V5.2z" />
+        <path fill="#FE2C55" d="M14 5.2h1.6c.2 1.3.8 2.4 1.8 3.2.7.6 1.6 1 2.6 1.1v1.7c-1 0-2-.3-2.8-.9v5.1a4.4 4.4 0 0 1-6.6 3.8 4.4 4.4 0 0 0 3.6.6 4.4 4.4 0 0 0 4.4-4.4V10.3c.8.6 1.8.9 2.8.9V9.5c-1-.1-1.9-.5-2.6-1.1-.9-.8-1.6-1.9-1.8-3.2z" />
+        <path fill="#fff" d="M13.6 5.6h1.6c.2 1.2.8 2.2 1.7 3 .7.5 1.5.9 2.4 1v1.6c-.9 0-1.8-.3-2.6-.8v4.8a4 4 0 1 1-4-4v1.7a2.3 2.3 0 1 0 2.3 2.3V5.6z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect width="24" height="24" rx="6" fill="#111" />
+      <path fill="#fff" d="M14.3 11.1 18.6 6.4h-1l-3.7 4.1L10.8 6.4H7.2l4.5 6.2-4.5 5h1l3.9-4.3 3.1 4.3h3.6l-4.5-6.5zm-1.4 1.5-.4-.6-3.6-4.8h1.5l2.9 3.9.4.6 3.8 5h-1.5l-3.1-4.1z" />
+    </svg>
   );
 }

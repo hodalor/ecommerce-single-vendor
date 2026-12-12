@@ -1,3 +1,4 @@
+import User from '../models/User.js';
 import { getSettings, updateSettings } from '../services/settings.js';
 import { GHANA_LOCATIONS } from '../data/ghanaLocations.js';
 import { storageDriver } from '../services/storage.js';
@@ -5,6 +6,7 @@ import { env } from '../config/env.js';
 
 export async function publicSettings(_req, res) {
   const s = await getSettings();
+  const customers = await User.countDocuments({ role: 'customer' });
   res.json({
     settings: {
       branding: s.branding,
@@ -27,6 +29,7 @@ export async function publicSettings(_req, res) {
       payments: {
         methods: s.payments.methods.filter((m) => m.enabled).map(({ key, label, description }) => ({ key, label, description })),
       },
+      stats: { customers },
     },
   });
 }

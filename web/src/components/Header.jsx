@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package, Gift, Tag, Clock, Sparkles, MapPin, MessageCircle, Heart,
+  Search, ShoppingBag, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -27,17 +27,6 @@ function contactNumbers(footer) {
   const whatsapp = String(footer?.whatsapp || '').trim();
   return { phones, whatsapp };
 }
-
-const ICONS = {
-  truck: Truck,
-  shield: ShieldCheck,
-  phone: Phone,
-  gift: Gift,
-  tag: Tag,
-  clock: Clock,
-  sparkles: Sparkles,
-  map: MapPin,
-};
 
 export default function Header() {
   const { count } = useCart();
@@ -76,7 +65,6 @@ export default function Header() {
   }, [announcements.length, settings.content.announcementIntervalMs]);
 
   const line = announcements[announceIndex % announcements.length];
-  const LineIcon = ICONS[line?.icon] || Truck;
   const wished = user?.wishlist?.length || 0;
 
   const submit = (e) => {
@@ -89,13 +77,12 @@ export default function Header() {
     <>
       <div className="topbar">
         <div className="container topbar-inner">
-          <span className="ship-badge">
-            <Truck size={15} className="truck-drive" />
-            Free shipping
+          <span className="truck-lane" aria-hidden="true">
+            <Truck size={16} className="truck-drive" />
           </span>
           {line && (
             <div className="topbar-rotator" aria-live="polite">
-              <span key={announceIndex}><LineIcon size={14} /> {line.text}</span>
+              <span key={`${announceIndex}-${line.text}`}>{line.text}</span>
             </div>
           )}
           {(phones.length > 0 || whatsapp) && (
@@ -144,12 +131,15 @@ export default function Header() {
           </nav>
 
           <nav className="header-actions">
-            <Link to={user ? '/wishlist' : '/login'} className="header-link" aria-label="Wishlist">
+            <Link to={user ? '/wishlist' : '/login'} className="header-link wish-link" aria-label="Wishlist">
               <span className="cart-icon">
-                <Heart size={20} />
+                <Heart size={20} fill={wished ? 'currentColor' : 'none'} />
                 {wished > 0 && <span className="badge">{wished}</span>}
               </span>
-              <span className="hide-sm">Wishlist</span>
+            </Link>
+            <Link to="/account" className="header-link track-link">
+              <Package size={18} />
+              <span>Track orders</span>
             </Link>
             {user ? (
               <div className="dropdown">

@@ -38,6 +38,11 @@ function normalize(doc) {
       faqs: s.content?.faqs ?? d.content.faqs,
       pages: s.content?.pages ?? d.content.pages,
       brands: s.content?.brands ?? d.content.brands,
+      aboutPage: {
+        ...d.content.aboutPage,
+        ...s.content?.aboutPage,
+        values: s.content?.aboutPage?.values?.length ? s.content.aboutPage.values : d.content.aboutPage.values,
+      },
     },
     store: {
       ...d.store,
@@ -122,6 +127,17 @@ function validate(next) {
   next.branding.siteName = next.branding.siteName?.trim() || DEFAULT_SETTINGS.branding.siteName;
   next.content.announcementIntervalMs = Math.round(clampNumber(next.content.announcementIntervalMs, 2500, 20000, 4000));
   next.content.announcements = (next.content.announcements || []).filter((a) => a.text?.trim()).slice(0, 12);
+  const about = { ...DEFAULT_SETTINGS.content.aboutPage, ...next.content.aboutPage };
+  next.content.aboutPage = {
+    welcome: String(about.welcome || '').trim().slice(0, 80),
+    since: String(about.since || '').trim().slice(0, 12),
+    mission: String(about.mission || '').trim().slice(0, 500),
+    vision: String(about.vision || '').trim().slice(0, 500),
+    values: (about.values || []).slice(0, 4).map((item) => ({
+      title: String(item.title || '').trim().slice(0, 40),
+      text: String(item.text || '').trim().slice(0, 180),
+    })).filter((item) => item.title),
+  };
   next.content.faqs = (next.content.faqs || []).filter((f) => f.question?.trim());
   const carousel = { ...DEFAULT_SETTINGS.content.heroCarousel, ...next.content.heroCarousel };
   next.content.heroCarousel = {

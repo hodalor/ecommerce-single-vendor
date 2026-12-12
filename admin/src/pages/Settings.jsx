@@ -244,6 +244,33 @@ function ContentTab({ value, onChange }) {
       </section>
 
       <section className="panel">
+        <h3>About page</h3>
+        <p className="muted small">Mission, vision and values on the About page. The customer total is counted from registered accounts, and brand logos come from the brand list on the Homepage tab.</p>
+        <div className="form-row">
+          <Field label="Welcome line"><input value={value.aboutPage?.welcome || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, welcome: e.target.value })} /></Field>
+          <Field label="Year established"><input value={value.aboutPage?.since || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, since: e.target.value })} /></Field>
+        </div>
+        <Field label="Mission"><textarea rows={3} value={value.aboutPage?.mission || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, mission: e.target.value })} /></Field>
+        <Field label="Vision"><textarea rows={3} value={value.aboutPage?.vision || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, vision: e.target.value })} /></Field>
+        {(value.aboutPage?.values || []).map((item, i) => (
+          <div key={i} className="form-row">
+            <Field label={`Value ${i + 1}`}>
+              <input value={item.title} onChange={(e) => {
+                const values = value.aboutPage.values.map((v, j) => (j === i ? { ...v, title: e.target.value } : v));
+                set('aboutPage', { ...value.aboutPage, values });
+              }} />
+            </Field>
+            <Field label="What it means">
+              <input value={item.text} onChange={(e) => {
+                const values = value.aboutPage.values.map((v, j) => (j === i ? { ...v, text: e.target.value } : v));
+                set('aboutPage', { ...value.aboutPage, values });
+              }} />
+            </Field>
+          </div>
+        ))}
+      </section>
+
+      <section className="panel">
         <div className="panel-head">
           <div>
             <h3>Frequently asked questions</h3>

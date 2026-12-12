@@ -1,44 +1,118 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Mail, Clock, ShieldCheck, Truck } from 'lucide-react';
+import { Truck, ShieldCheck, Headphones, BadgeCheck } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
+import { useCategories } from '../lib/useCategories';
 
 export default function About() {
   const { settings, logo } = useSettings();
+  const categories = useCategories();
   const { branding, content } = settings;
-  const f = content.footer || {};
+  const about = content.aboutPage || {};
+  const brands = (content.brands || []).filter((b) => b?.name);
+  const customers = Number(settings.stats?.customers) || 0;
+  const year = Number(about.since);
+  const years = Number.isFinite(year) && year > 1900 ? Math.max(1, new Date().getFullYear() - year) : null;
 
   return (
     <div className="about-page">
-      <section className="about-hero">
-        <div className="container about-hero-inner">
+      <section className="about-intro">
+        <div className="container">
           <img src={logo} alt="" />
-          <div>
-            <p className="about-kicker">{branding.siteName}</p>
-            <h1>{branding.tagline || 'Genuine tech, delivered'}</h1>
-            <p>{f.about || 'We sell genuine phones, laptops and electronics, and we stand behind every order.'}</p>
+          <p className="about-kicker">{branding.siteName}</p>
+          <h1>{about.welcome || `Welcome to ${branding.siteName}`}</h1>
+          <p className="about-lead">{branding.tagline}</p>
+          <div className="about-chips">
+            {categories.slice(0, 4).map((c) => (
+              <Link key={c._id} to={`/c/${c.slug}`}>{c.name}</Link>
+            ))}
           </div>
         </div>
       </section>
 
-      <div className="container about-grid">
-        <section className="card">
-          <h2>How we work</h2>
-          <ul className="about-points">
-            <li><ShieldCheck size={18} /> Products come from authorised channels, with a warranty on the box.</li>
-            <li><Truck size={18} /> Delivery depends on your town. Some places are free, some are paid, and we say which before you pay.</li>
-            <li><MapPin size={18} /> You can visit a branch, call, or open it in Google Maps from Our shops.</li>
-          </ul>
-          <Link to="/shops" className="btn btn-primary">See our shops</Link>
+      <section className="container about-stats">
+        <article>
+          <strong>{years ? `${years}+` : about.since || '—'}</strong>
+          <span>{years ? 'Years' : 'Established'}</span>
+        </article>
+        <article>
+          <strong>{customers.toLocaleString()}</strong>
+          <span>Registered customers</span>
+        </article>
+        <article>
+          <strong>{brands.length}</strong>
+          <span>Brands</span>
+        </article>
+        <article>
+          <strong>Support</strong>
+          <span>{content.footer?.hours || 'We answer the phone'}</span>
+        </article>
+      </section>
+
+      <section className="container about-story">
+        <div>
+          <h2>What we sell</h2>
+          <p>{content.footer?.about}</p>
+          {content.footer?.address && <p className="muted">{content.footer.address}{about.since ? ` · Established ${about.since}` : ''}</p>}
+        </div>
+        <div className="about-cats">
+          {categories.slice(0, 4).map((c) => (
+            <Link key={c._id} to={`/c/${c.slug}`}>
+              <strong>{c.name}</strong>
+              <span>{c.productCount || 0} products</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="container about-split">
+        <article className="card">
+          <h2>Our mission</h2>
+          <p>{about.mission}</p>
+        </article>
+        <article className="card">
+          <h2>Our vision</h2>
+          <p>{about.vision}</p>
+        </article>
+      </section>
+
+      {about.values?.length > 0 && (
+        <section className="container">
+          <h2 className="about-heading">What we stand for</h2>
+          <div className="about-values">
+            {about.values.map((item) => (
+              <article key={item.title} className="card">
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </article>
+            ))}
+          </div>
         </section>
-        <section className="card about-contact">
-          <h2>Talk to us</h2>
-          {f.phone && <a href={`tel:${f.phone.replace(/\s/g, '')}`}><Phone size={16} /> {f.phone}</a>}
-          {f.email && <a href={`mailto:${f.email}`}><Mail size={16} /> {f.email}</a>}
-          {f.address && <p><MapPin size={16} /> {f.address}</p>}
-          {f.hours && <p><Clock size={16} /> {f.hours}</p>}
-          <Link to="/faq" className="link-arrow">Read the FAQs</Link>
-        </section>
-      </div>
+      )}
+
+      <section className="container about-why">
+        <h2 className="about-heading">Why shop with us</h2>
+        <div className="about-values">
+          <article className="card"><Truck size={20} /><h3>Delivery you can check</h3><p>Free or paid depends on your town, and you see that before you pay.</p></article>
+          <article className="card"><ShieldCheck size={20} /><h3>Genuine products</h3><p>Phones, laptops and electronics from authorised channels, with a warranty.</p></article>
+          <article className="card"><BadgeCheck size={20} /><h3>Pay the way you want</h3><p>Mobile money, card, or pay on delivery where that option is on.</p></article>
+          <article className="card"><Headphones size={20} /><h3>A person on the line</h3><p>{content.footer?.phone || 'Call the shop'} and we will help you track an order.</p></article>
+        </div>
+      </section>
+
+      <section className="container about-brands">
+        <h2 className="about-heading">Brands we carry</h2>
+        {brands.length === 0 ? (
+          <p className="muted">Brand logos added in the admin appear here.</p>
+        ) : (
+          <div className="about-brand-row">
+            {brands.map((brand) => (
+              <Link key={brand.name} to={brand.link || `/shop?brand=${encodeURIComponent(brand.name)}`} className="about-brand">
+                {brand.logo ? <img src={brand.logo} alt={brand.name} /> : <span>{brand.name}</span>}
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

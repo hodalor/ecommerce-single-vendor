@@ -20,6 +20,7 @@ const DEFAULTS = {
     faqs: [],
     pages: [],
     brands: [],
+    aboutPage: { welcome: '', since: '', mission: '', vision: '', values: [] },
   },
   store: {
     deliveryFee: 30,
@@ -29,7 +30,8 @@ const DEFAULTS = {
     catalog: { gridColumnsDesktop: 5, cardImageHeightPx: 220, cardTitleSizePx: 13.5 },
   },
   apps: { maintenanceMode: false },
-  payments: { methods: [{ key: 'cash_on_delivery', label: 'Pay on delivery', description: '' }] },
+    payments: { methods: [{ key: 'cash_on_delivery', label: 'Pay on delivery', description: '' }] },
+    stats: { customers: 0 },
 };
 
 const SettingsContext = createContext({ settings: DEFAULTS, loaded: false });
@@ -46,6 +48,7 @@ const mergeSettings = (incoming) => {
       hero: { ...DEFAULTS.content.hero, ...(s.content?.hero || {}) },
       heroCarousel: { ...DEFAULTS.content.heroCarousel, ...(s.content?.heroCarousel || {}) },
       footer: { ...DEFAULTS.content.footer, ...(s.content?.footer || {}) },
+      aboutPage: { ...DEFAULTS.content.aboutPage, ...(s.content?.aboutPage || {}) },
     },
     store: {
       ...DEFAULTS.store,
@@ -59,6 +62,7 @@ const mergeSettings = (incoming) => {
       ...(s.payments || {}),
       methods: s.payments?.methods?.length ? s.payments.methods : DEFAULTS.payments.methods,
     },
+    stats: { ...DEFAULTS.stats, ...(s.stats || {}) },
   };
 };
 
@@ -92,8 +96,10 @@ export function SettingsProvider({ children }) {
       load();
     };
     window.addEventListener('focus', onFocus);
+    const timer = setInterval(load, 20000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
   }, []);

@@ -39,6 +39,7 @@ const zoneSchema = new Schema(
   { _id: false }
 );
 const brandSchema = new Schema({ name: String, logo: String, link: String }, { _id: false });
+const valueSchema = new Schema({ title: String, text: String }, { _id: false });
 
 export const DEFAULT_SETTINGS = {
   branding: { siteName: 'EBK', tagline: 'Genuine tech, delivered', logoUrl: '' },
@@ -79,6 +80,18 @@ export const DEFAULT_SETTINGS = {
       { question: 'Are your products genuine?', answer: 'Yes. Every product is sourced from authorised channels and comes with a warranty.' },
       { question: 'Can I pay on delivery?', answer: 'Yes, where pay on delivery is enabled you can pay with cash or MoMo when your order arrives.' },
     ],
+    aboutPage: {
+      welcome: 'Welcome to EBK',
+      since: '2024',
+      mission: 'To put genuine phones, laptops and home electronics within reach of every customer in Ghana, with clear prices and a warranty they can use.',
+      vision: 'To be the store people in Ghana recommend when they want honest prices, real products, and a shop they can actually visit.',
+      values: [
+        { title: 'Integrity', text: 'We sell what we say we sell, and we stand behind it.' },
+        { title: 'Care', text: 'A person answers when you call, and delivery is explained before you pay.' },
+        { title: 'Quality', text: 'Products come from authorised channels, not grey stock.' },
+        { title: 'Teamwork', text: 'The shop floor, the warehouse and support work as one store.' },
+      ],
+    },
     brands: [],
     pages: [
       { slug: 'delivery-returns', title: 'Delivery & returns', body: 'Write your delivery and returns policy here.' },
@@ -156,6 +169,13 @@ const settingsSchema = new Schema(
       faqs: [faqSchema],
       pages: [pageSchema],
       brands: [brandSchema],
+      aboutPage: {
+        welcome: String,
+        since: String,
+        mission: String,
+        vision: String,
+        values: [valueSchema],
+      },
     },
     store: {
       deliveryFee: Number,
