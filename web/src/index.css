@@ -84,7 +84,7 @@ p { margin: 0; line-height: 1.6; }
 
 /* ---------- Topbar & Header ---------- */
 .topbar { background: #f4fbf7; color: #14532d; font-size: 12.5px; font-weight: 800; border-bottom: 1px solid #e3f5ea; }
-.topbar-inner { display: flex; justify-content: flex-start; align-items: center; gap: 10px; min-height: 36px; height: 36px; flex-wrap: nowrap; padding: 0; }
+.topbar .topbar-inner { display: flex; justify-content: flex-start; align-items: center; gap: 10px; min-height: 36px; height: 36px; flex-wrap: nowrap; padding-left: clamp(28px, 5vw, 88px); padding-right: clamp(28px, 5vw, 88px); }
 .truck-lane { width: 34px; flex: none; display: flex; align-items: center; overflow: hidden; }
 .truck-drive { color: #15803d; animation: truck-run 2.4s ease-in-out infinite; }
 @keyframes truck-run { 0% { transform: translateX(0); } 50% { transform: translateX(14px); } 100% { transform: translateX(0); } }
@@ -578,7 +578,7 @@ p { margin: 0; line-height: 1.6; }
   .container { padding: 0 16px; }
   .hide-sm { display: none !important; }
   .topbar { font-size: 11px; }
-  .topbar-inner { gap: 6px; }
+  .topbar .topbar-inner { gap: 6px; padding-left: 20px; padding-right: 20px; }
   .contact-pill { padding: 2px 7px; font-size: 10.5px; }
   .header-inner { gap: 8px; }
   .header-link { padding: 0 4px; font-size: 11.5px; }
