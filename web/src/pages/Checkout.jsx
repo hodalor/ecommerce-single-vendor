@@ -5,7 +5,8 @@ import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart, toOrderLine } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
-import { formatPrice, GHANA_REGIONS, FALLBACK_IMG } from '../lib/format';
+import { formatPrice, FALLBACK_IMG } from '../lib/format';
+import LocationFields from '../components/LocationFields';
 
 const ICONS = {
   cash_on_delivery: Banknote,
@@ -22,12 +23,13 @@ export default function Checkout() {
     ? settings.payments.methods
     : [{ key: 'cash_on_delivery', label: 'Pay on delivery', description: '' }];
   const zones = settings.store.deliveryZones || [];
+  const locations = settings.store.locations || [];
 
   const saved = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0];
   const [form, setForm] = useState({
     fullName: saved?.fullName || user.name || '',
     phone: saved?.phone || user.phone || '',
-    region: saved?.region || 'Greater Accra',
+    region: saved?.region || user.region || '',
     city: saved?.city || user.city || '',
     street: saved?.street || '',
     landmark: saved?.landmark || '',
@@ -46,10 +48,10 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!items.length) return;
-    api('/orders/quote', { method: 'POST', body: { items: items.map(toOrderLine), city: form.city } })
+    api('/orders/quote', { method: 'POST', body: { items: items.map(toOrderLine), city: form.city, region: form.region } })
       .then(setQuote)
       .catch(() => {});
-  }, [items, form.city]);
+  }, [items, form.city, form.region]);
 
   if (!items.length && !submitting) return <Navigate to="/cart" replace />;
   if (settings.apps?.maintenanceMode) {
@@ -83,9 +85,11 @@ export default function Checkout() {
           channel: 'web',
         },
       });
-      if (!user.addresses?.length) {
-        updateProfile({ addresses: [{ ...form, isDefault: true }] }).catch(() => {});
-      }
+      updateProfile({
+        region: form.region,
+        city: form.city,
+        addresses: [{ ...form, isDefault: true, label: 'Home' }],
+      }).catch(() => {});
       clear();
       if (payment?.authorizationUrl) {
         window.location.assign(payment.authorizationUrl);
@@ -114,27 +118,13 @@ export default function Checkout() {
                 <span>Phone number</span>
                 <input required type="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
               </label>
-              <label className="field">
-                <span>Region</span>
-                <select required value={form.region} onChange={set('region')}>
-                  {GHANA_REGIONS.map((r) => <option key={r}>{r}</option>)}
-                </select>
-              </label>
-              <label className="field">
-                <span>City / Town</span>
-                {zones.length ? (
-                  <select required value={form.city} onChange={set('city')}>
-                    <option value="">Select a city we deliver to</option>
-                    {zones.map((z) => (
-                      <option key={z.city} value={z.city}>
-                        {z.city} · {z.mode === 'free' ? 'Free delivery eligible' : 'Paid delivery'}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input required placeholder="e.g. East Legon" value={form.city} onChange={set('city')} />
-                )}
-              </label>
+              <LocationFields
+                locations={locations}
+                zones={zones}
+                region={form.region}
+                city={form.city}
+                onChange={(patch) => setForm({ ...form, ...patch })}
+              />
               <label className="field span-2">
                 <span>Street address / GhanaPost GPS</span>
                 <input required placeholder="House number, street or GA-123-4567" value={form.street} onChange={set('street')} />
@@ -197,7 +187,7 @@ export default function Checkout() {
           <div className="row total"><span>Total</span><span>{formatPrice(total)}</span></div>
           {blocked && <div className="alert">{quote.deliveryReason}</div>}
           {error && <div className="alert">{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length || blocked || (zones.length > 0 && !form.city)}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length || blocked || !form.city || !form.region}>
             {submitting
               ? online ? 'Redirecting to Paystack…' : 'Placing order…'
               : online

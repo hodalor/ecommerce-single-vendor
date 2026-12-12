@@ -1,5 +1,6 @@
 import Settings, { DEFAULT_SETTINGS } from '../models/Settings.js';
 import { ApiError } from '../utils/ApiError.js';
+import { lookupTown } from '../data/ghanaLocations.js';
 
 let cache = null;
 
@@ -107,10 +108,16 @@ function validate(next) {
       cardTitleSizePx: Math.round(clampNumber(catalog.cardTitleSizePx, 10, 18, d.catalog.cardTitleSizePx)),
     },
     deliveryZones: (next.store.deliveryZones || [])
-      .map((z) => ({ city: String(z.city || '').trim(), mode: z.mode === 'free' ? 'free' : 'paid' }))
-      .filter((z) => z.city)
-      .slice(0, 80),
+      .map((z) => {
+        const city = String(z.city || '').trim();
+        const mode = z.mode === 'free' ? 'free' : z.mode === 'off' ? 'off' : 'paid';
+        const region = String(z.region || '').trim() || lookupTown(city) || '';
+        return { region, city, mode };
+      })
+      .filter((z) => z.city && z.mode !== 'off')
+      .slice(0, 500),
   };
+  delete next.store.locations;
   next.branding.siteName = next.branding.siteName?.trim() || DEFAULT_SETTINGS.branding.siteName;
   next.content.announcements = (next.content.announcements || []).filter((a) => a.text?.trim()).slice(0, 5);
   next.content.faqs = (next.content.faqs || []).filter((f) => f.question?.trim());
@@ -150,9 +157,9 @@ export function computeDeliveryFee(settings, subtotal) {
  * `free` cities follow the free-delivery threshold. `paid` cities always pay the fee.
  * With no zones configured, every city is eligible (legacy behaviour).
  */
-export function resolveDelivery(settings, subtotal, city) {
+export function resolveDelivery(settings, subtotal, city, region) {
   const { freeDeliveryThreshold, deliveryFee, deliveryZones = [] } = settings.store;
-  const zones = deliveryZones.filter((z) => z.city);
+  const zones = deliveryZones.filter((z) => z.city && z.mode !== 'off');
   const feeForOpen = () => {
     if (subtotal <= 0) return 0;
     return freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : deliveryFee;
@@ -163,7 +170,13 @@ export function resolveDelivery(settings, subtotal, city) {
   }
 
   const key = String(city || '').trim().toLowerCase();
-  const zone = zones.find((z) => z.city.trim().toLowerCase() === key);
+  const regionKey = String(region || '').trim().toLowerCase();
+  let matches = zones.filter((z) => z.city.trim().toLowerCase() === key);
+  if (regionKey) {
+    const regional = matches.filter((z) => String(z.region || '').trim().toLowerCase() === regionKey);
+    if (regional.length) matches = regional;
+  }
+  const zone = matches[0];
   if (!zone) {
     return {
       available: false,

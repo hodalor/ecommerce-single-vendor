@@ -75,7 +75,7 @@ export async function quote(req, res) {
   } catch {
     // Quotes are best-effort; the order endpoint gives the precise error.
   }
-  const delivery = resolveDelivery(settings, subtotal, req.body.city);
+  const delivery = resolveDelivery(settings, subtotal, req.body.city, req.body.region);
   res.json({
     subtotal,
     deliveryFee: delivery.available ? delivery.deliveryFee : 0,
@@ -98,7 +98,7 @@ export async function createOrder(req, res) {
   const online = isOnlineMethod(paymentMethod);
   const items = await buildItems(lines);
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const delivery = resolveDelivery(settings, subtotal, shippingAddress?.city);
+  const delivery = resolveDelivery(settings, subtotal, shippingAddress?.city, shippingAddress?.region);
   if (!delivery.available) throw ApiError.badRequest(delivery.reason);
   const deliveryFee = delivery.deliveryFee;
 

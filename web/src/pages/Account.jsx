@@ -4,10 +4,38 @@ import { ChevronRight, LogOut, Package } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatDate, formatPrice, ORDER_STATUS_LABELS, FALLBACK_IMG } from '../lib/format';
+import { useSettings } from '../context/SettingsContext';
+import LocationFields from '../components/LocationFields';
 
 export default function Account() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
+  const { settings } = useSettings();
+  const saved = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0] || {};
+  const [address, setAddress] = useState({
+    region: saved.region || user.region || '',
+    city: saved.city || user.city || '',
+    street: saved.street || '',
+    landmark: saved.landmark || '',
+    phone: saved.phone || user.phone || '',
+  });
+  const [savedNote, setSavedNote] = useState('');
   const [orders, setOrders] = useState(null);
+
+  const saveAddress = async (e) => {
+    e.preventDefault();
+    setSavedNote('');
+    try {
+      await updateProfile({
+        region: address.region,
+        city: address.city,
+        phone: address.phone || user.phone,
+        addresses: [{ ...address, fullName: user.name, isDefault: true, label: 'Home' }],
+      });
+      setSavedNote('Delivery address saved.');
+    } catch (err) {
+      setSavedNote(err.message);
+    }
+  };
 
   useEffect(() => {
     api('/orders/mine', { params: { limit: 50 } })
@@ -25,6 +53,32 @@ export default function Account() {
       </aside>
 
       <section className="account-main">
+        <h1>Delivery address</h1>
+        <form className="card form-grid" onSubmit={saveAddress} style={{ marginBottom: 28 }}>
+          <LocationFields
+            locations={settings.store.locations || []}
+            zones={settings.store.deliveryZones || []}
+            region={address.region}
+            city={address.city}
+            onChange={(patch) => setAddress({ ...address, ...patch })}
+          />
+          <label className="field">
+            <span>Phone</span>
+            <input value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} />
+          </label>
+          <label className="field span-2">
+            <span>Street address <em>(optional)</em></span>
+            <input value={address.street} placeholder="House number, street or GhanaPost GPS" onChange={(e) => setAddress({ ...address, street: e.target.value })} />
+          </label>
+          <label className="field span-2">
+            <span>Landmark <em>(optional)</em></span>
+            <input value={address.landmark} onChange={(e) => setAddress({ ...address, landmark: e.target.value })} />
+          </label>
+          <div className="span-2">
+            <button className="btn btn-primary">Save address</button>
+            {savedNote && <p className="muted small">{savedNote}</p>}
+          </div>
+        </form>
         <h1>My orders</h1>
         {orders === null ? (
           <div className="skeleton block" />

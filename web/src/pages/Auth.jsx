@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldCheck, Truck, BadgeCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import LocationFields from '../components/LocationFields';
 
 function AuthShell({ title, subtitle, children }) {
   return (
@@ -78,9 +79,10 @@ export function Register() {
   const { register } = useAuth();
   const { settings } = useSettings();
   const zones = settings.store.deliveryZones || [];
+  const locations = settings.store.locations || [];
   const redirect = useRedirect();
   const location = useLocation();
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', city: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', region: '', city: '', street: '', landmark: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -114,20 +116,20 @@ export function Register() {
           <span>Phone number</span>
           <input type="tel" autoComplete="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
         </label>
+        <LocationFields
+          locations={locations}
+          zones={zones}
+          region={form.region}
+          city={form.city}
+          onChange={(patch) => setForm({ ...form, ...patch })}
+        />
         <label className="field">
-          <span>City</span>
-          {zones.length ? (
-            <select required value={form.city} onChange={set('city')}>
-              <option value="">Select a city we deliver to</option>
-              {zones.map((z) => (
-                <option key={z.city} value={z.city}>
-                  {z.city} · {z.mode === 'free' ? 'Free delivery eligible' : 'Paid delivery'}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input required placeholder="Your city" value={form.city} onChange={set('city')} />
-          )}
+          <span>Street address <em>(optional)</em></span>
+          <input placeholder="House number, street or GhanaPost GPS" value={form.street} onChange={set('street')} />
+        </label>
+        <label className="field">
+          <span>Landmark <em>(optional)</em></span>
+          <input placeholder="You can add this later in your profile" value={form.landmark} onChange={set('landmark')} />
         </label>
         <label className="field">
           <span>Password</span>

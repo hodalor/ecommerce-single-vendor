@@ -31,7 +31,11 @@ const channelSchema = new Schema(
   { _id: false }
 );
 const zoneSchema = new Schema(
-  { city: String, mode: { type: String, enum: ['free', 'paid'], default: 'paid' } },
+  {
+    region: String,
+    city: String,
+    mode: { type: String, enum: ['free', 'paid', 'off'], default: 'paid' },
+  },
   { _id: false }
 );
 const brandSchema = new Schema({ name: String, logo: String, link: String }, { _id: false });

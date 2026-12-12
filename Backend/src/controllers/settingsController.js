@@ -1,4 +1,5 @@
 import { getSettings, updateSettings } from '../services/settings.js';
+import { GHANA_LOCATIONS } from '../data/ghanaLocations.js';
 import { storageDriver } from '../services/storage.js';
 import { env } from '../config/env.js';
 
@@ -20,6 +21,7 @@ export async function publicSettings(_req, res) {
         flashDeal: s.store.flashDeal,
         catalog: s.store.catalog,
         deliveryZones: s.store.deliveryZones || [],
+        locations: GHANA_LOCATIONS,
       },
       apps: s.apps,
       payments: {
@@ -32,6 +34,7 @@ export async function publicSettings(_req, res) {
 export async function adminSettings(_req, res) {
   res.json({
     settings: await getSettings(),
+    locations: GHANA_LOCATIONS,
     integrations: {
       storage: storageDriver,
       paystackConfigured: Boolean(env.paystack.secretKey),

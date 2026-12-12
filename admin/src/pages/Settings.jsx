@@ -32,6 +32,7 @@ export default function Settings() {
   const [notice, setNotice] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [locations, setLocations] = useState([]);
 
   const load = () => {
     setLoading(true);
@@ -41,6 +42,7 @@ export default function Settings() {
         setSaved(d.settings);
         setDraft(structuredClone(d.settings));
         setIntegrations(d.integrations || {});
+        setLocations(d.locations || []);
       })
       .catch((err) => setLoadError(err.message || 'Could not load settings'))
       .finally(() => setLoading(false));
@@ -110,7 +112,7 @@ export default function Settings() {
           />
         )}
         {tab === 'branding' && <BrandingTab value={draft.branding} onChange={(v) => update('branding', v)} />}
-        {tab === 'store' && <StoreTab value={draft.store} onChange={(v) => update('store', v)} />}
+        {tab === 'store' && <StoreTab value={draft.store} locations={locations} onChange={(v) => update('store', v)} />}
         {tab === 'payments' && (
           <PaymentsTab value={draft.payments} onChange={(v) => update('payments', v)} integrations={integrations} />
         )}
@@ -468,10 +470,32 @@ function BrandingTab({ value, onChange }) {
   );
 }
 
-function StoreTab({ value, onChange }) {
+function StoreTab({ value, onChange, locations = [] }) {
   const num = (v) => (v === '' ? '' : Math.max(0, Number(v)));
   const zones = value.deliveryZones || [];
-  const zonesList = useList(zones, (v) => onChange({ ...value, deliveryZones: v }));
+  const [region, setRegion] = useState(locations[0]?.region || 'Volta');
+  const [query, setQuery] = useState('');
+  const [custom, setCustom] = useState('');
+  const activeRegion = locations.some((g) => g.region === region) ? region : (locations[0]?.region || '');
+  const catalogTowns = locations.find((g) => g.region === activeRegion)?.towns || [];
+  const extra = zones
+    .filter((z) => z.region === activeRegion && z.city && !catalogTowns.some((t) => t.toLowerCase() === z.city.toLowerCase()))
+    .map((z) => z.city);
+  const towns = [...catalogTowns, ...extra].filter((t) => t.toLowerCase().includes(query.trim().toLowerCase()));
+  const modeOf = (city) => {
+    const hit = zones.find((z) => z.city?.toLowerCase() === city.toLowerCase() && (!z.region || z.region === activeRegion));
+    return hit?.mode === 'free' || hit?.mode === 'paid' ? hit.mode : 'off';
+  };
+  const setMode = (city, mode) => {
+    const rest = zones.filter((z) => !(z.city?.toLowerCase() === city.toLowerCase() && (!z.region || z.region === activeRegion)));
+    onChange({ ...value, deliveryZones: mode === 'off' ? rest : [...rest, { region: activeRegion, city, mode }] });
+  };
+  const addCustom = () => {
+    const city = custom.trim();
+    if (!city || !activeRegion) return;
+    setMode(city, 'paid');
+    setCustom('');
+  };
   return (
     <div className="stack">
       <section className="panel">
@@ -482,27 +506,40 @@ function StoreTab({ value, onChange }) {
         </div>
         <div className="panel-head">
           <div>
-            <h3>Cities we deliver to</h3>
+            <h3>Regions, cities and towns</h3>
             <p className="muted small">
-              Free cities get free delivery once the order reaches the amount above. Paid cities always pay the delivery fee.
-              Cities not on this list cannot register or check out. Leave the list empty to deliver everywhere.
+              All 16 regions are listed with their towns. Choose free delivery, paid delivery, or do not deliver.
+              Customers whose town is missing can choose Other and type it. A typed town gets delivery only after you set it here.
             </p>
           </div>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => zonesList.add({ city: '', mode: 'paid' })}>
-            <Plus size={15} /> Add city
-          </button>
         </div>
-        {zones.map((z, i) => (
-          <div key={i} className="zone-row">
-            <input value={z.city} placeholder="e.g. Hohoe" onChange={(e) => zonesList.set(i, { city: e.target.value })} />
-            <select value={z.mode || 'paid'} onChange={(e) => zonesList.set(i, { mode: e.target.value })}>
-              <option value="free">Qualifies for free delivery</option>
-              <option value="paid">Paid delivery only</option>
+        <div className="form-row">
+          <Field label="Region">
+            <select value={activeRegion} onChange={(e) => { setRegion(e.target.value); setQuery(''); }}>
+              {locations.map((g) => <option key={g.region}>{g.region}</option>)}
             </select>
-            <ListControls index={i} length={zones.length} onMove={zonesList.move} onRemove={zonesList.remove} />
-          </div>
-        ))}
-        {zones.length === 0 && <p className="muted small">No cities yet — delivery is open to every location.</p>}
+          </Field>
+          <Field label="Find a town">
+            <input value={query} placeholder="Search this region" onChange={(e) => setQuery(e.target.value)} />
+          </Field>
+        </div>
+        <div className="town-list">
+          {towns.map((city) => (
+            <div key={city} className="zone-row">
+              <span>{city}</span>
+              <select value={modeOf(city)} onChange={(e) => setMode(city, e.target.value)}>
+                <option value="off">Do not deliver</option>
+                <option value="free">Qualifies for free delivery</option>
+                <option value="paid">Paid delivery only</option>
+              </select>
+            </div>
+          ))}
+          {towns.length === 0 && <p className="muted small">No towns match that search.</p>}
+        </div>
+        <div className="zone-row" style={{ marginTop: 12 }}>
+          <input value={custom} placeholder="Add a missing town in this region" onChange={(e) => setCustom(e.target.value)} />
+          <button type="button" className="btn btn-outline btn-sm" onClick={addCustom}><Plus size={15} /> Add as paid</button>
+        </div>
         <h3 className="mt">Online payments</h3>
         <Field label="Time allowed to complete payment (minutes)" hint="(5–1440)">
           <input type="number" min="5" max="1440" {...bind(value, onChange, 'paymentWindowMinutes', num)} />

@@ -98,6 +98,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ]),
             ),
+            const SizedBox(height: 16),
+            _AddressCard(user: user),
             const SizedBox(height: 24),
             const Text('My orders', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
@@ -160,6 +162,139 @@ class _AccountScreenState extends State<AccountScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AddressCard extends StatefulWidget {
+  final User user;
+  const _AddressCard({required this.user});
+
+  @override
+  State<_AddressCard> createState() => _AddressCardState();
+}
+
+class _AddressCardState extends State<_AddressCard> {
+  late String _region;
+  late String? _town;
+  late final TextEditingController _city;
+  late final TextEditingController _street;
+  late final TextEditingController _landmark;
+  String? _note;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = widget.user.addresses.cast<Map<String, dynamic>>().where((a) => a['isDefault'] == true);
+    final address = saved.isNotEmpty ? saved.first : (widget.user.addresses.isNotEmpty ? widget.user.addresses.first : <String, dynamic>{});
+    _region = '${address['region'] ?? ''}';
+    final city = '${address['city'] ?? ''}';
+    _city = TextEditingController(text: city);
+    _street = TextEditingController(text: '${address['street'] ?? ''}');
+    _landmark = TextEditingController(text: '${address['landmark'] ?? ''}');
+    final locations = context.read<SettingsState>().settings.locations;
+    final towns = _towns(locations, _region);
+    _town = towns.contains(city) ? city : (city.isEmpty ? null : '__other__');
+  }
+
+  List<String> _towns(List<Map<String, dynamic>> locations, String region) {
+    final group = locations.where((g) => g['region'] == region);
+    if (group.isEmpty) return const [];
+    return ((group.first['towns'] ?? []) as List).map((t) => '$t').toList();
+  }
+
+  @override
+  void dispose() {
+    _city.dispose();
+    _street.dispose();
+    _landmark.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final city = _town == '__other__' ? _city.text.trim() : (_town ?? '');
+    if (_region.isEmpty || city.isEmpty) {
+      setState(() => _note = 'Choose a region and town.');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await Api.instance.saveProfile({
+        'region': _region,
+        'city': city,
+        'addresses': [
+          {
+            'fullName': widget.user.name,
+            'phone': widget.user.phone,
+            'region': _region,
+            'city': city,
+            'street': _street.text.trim(),
+            'landmark': _landmark.text.trim(),
+            'isDefault': true,
+          }
+        ],
+      });
+      if (!mounted) return;
+      await context.read<AuthState>().refresh();
+      setState(() => _note = 'Delivery address saved.');
+    } catch (e) {
+      setState(() => _note = '$e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locations = context.watch<SettingsState>().settings.locations;
+    final towns = _towns(locations, _region);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Delivery address', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('Optional street details. Checkout loads this and you can change it there.', style: TextStyle(color: AppColors.text2, fontSize: 13)),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _region,
+          decoration: const InputDecoration(labelText: 'Region'),
+          items: [
+            const DropdownMenuItem(value: '', child: Text('Select a region')),
+            ...locations.map((g) => DropdownMenuItem(value: '${g['region']}', child: Text('${g['region']}'))),
+          ],
+          onChanged: (v) => setState(() {
+            _region = v ?? '';
+            _town = null;
+          }),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _town ?? '',
+          decoration: const InputDecoration(labelText: 'Town'),
+          items: [
+            const DropdownMenuItem(value: '', child: Text('Select a town')),
+            ...towns.map((t) => DropdownMenuItem(value: t, child: Text(t))),
+            const DropdownMenuItem(value: '__other__', child: Text('Other — my town is not listed')),
+          ],
+          onChanged: (v) => setState(() => _town = (v == null || v.isEmpty) ? null : v),
+        ),
+        if (_town == '__other__') ...[
+          const SizedBox(height: 12),
+          TextFormField(controller: _city, decoration: const InputDecoration(labelText: 'Type your town')),
+        ],
+        const SizedBox(height: 12),
+        TextFormField(controller: _street, decoration: const InputDecoration(labelText: 'Street address (optional)')),
+        const SizedBox(height: 12),
+        TextFormField(controller: _landmark, decoration: const InputDecoration(labelText: 'Landmark (optional)')),
+        if (_note != null) ...[
+          const SizedBox(height: 8),
+          Text(_note!, style: const TextStyle(fontSize: 13)),
+        ],
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save address')),
+      ]),
     );
   }
 }

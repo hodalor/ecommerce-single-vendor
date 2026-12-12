@@ -7,11 +7,6 @@ import '../services/api.dart';
 import '../state/app_state.dart';
 import 'order_detail_screen.dart';
 
-const ghanaRegions = [
-  'Greater Accra', 'Ashanti', 'Central', 'Eastern', 'Western', 'Western North', 'Volta', 'Oti',
-  'Northern', 'Savannah', 'North East', 'Upper East', 'Upper West', 'Bono', 'Bono East', 'Ahafo',
-];
-
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -22,13 +17,14 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _form = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _c;
-  String _region = 'Greater Accra';
-  String? _zoneCity;
+  String _region = '';
+  String? _town;
   String _payment = 'cash_on_delivery';
   Map<String, dynamic>? _quote;
   bool _submitting = false;
   List<Map<String, String>> _methods = const [];
   List<Map<String, String>> _zones = const [];
+  List<Map<String, dynamic>> _locations = const [];
 
   @override
   void initState() {
@@ -42,6 +38,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ];
     _payment = _methods.first['key']!;
     _zones = settings.deliveryZones;
+    _locations = settings.locations;
     final saved = user.addresses.isNotEmpty
         ? user.addresses.firstWhere((a) => a['isDefault'] == true, orElse: () => user.addresses.first)
         : <String, dynamic>{};
@@ -53,15 +50,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'landmark': TextEditingController(text: saved['landmark'] ?? ''),
       'notes': TextEditingController(),
     };
-    if (ghanaRegions.contains(saved['region'])) _region = saved['region'];
+    _region = '${saved['region'] ?? ''}';
     final savedCity = '${saved['city'] ?? ''}';
-    if (_zones.any((z) => z['city'] == savedCity)) _zoneCity = savedCity;
+    final towns = _townsFor(_region);
+    if (towns.contains(savedCity)) {
+      _town = savedCity;
+    } else if (savedCity.isNotEmpty) {
+      _town = '__other__';
+    }
     _refreshQuote();
   }
 
+  List<String> _townsFor(String region) {
+    final group = _locations.cast<Map<String, dynamic>>().where((g) => g['region'] == region);
+    if (group.isEmpty) return const [];
+    return ((group.first['towns'] ?? []) as List).map((t) => '$t').toList();
+  }
+
+  String get _deliveryCity => _town == '__other__' ? _c['city']!.text.trim() : (_town ?? '');
+
   void _refreshQuote() {
-    final city = _zones.isNotEmpty ? _zoneCity : _c['city']?.text;
-    Api.instance.quote(context.read<CartState>().items, city: city).then((q) {
+    final city = _deliveryCity;
+    Api.instance.quote(context.read<CartState>().items, city: city, region: _region).then((q) {
       if (mounted) setState(() => _quote = q);
     }).catchError((_) {});
   }
@@ -84,7 +94,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'fullName': _c['fullName']!.text.trim(),
       'phone': _c['phone']!.text.trim(),
       'region': _region,
-      'city': (_zones.isNotEmpty ? _zoneCity : _c['city']!.text).toString().trim(),
+      'city': _deliveryCity,
       'street': _c['street']!.text.trim(),
       'landmark': _c['landmark']!.text.trim(),
     };
@@ -95,9 +105,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         paymentMethod: _payment,
         notes: _c['notes']!.text.trim(),
       );
-      if (auth.user!.addresses.isEmpty) {
-        Api.instance.saveAddresses([{...address, 'isDefault': true}]).then((_) => auth.refresh()).catchError((_) {});
-      }
+      Api.instance.saveProfile({
+        'region': _region,
+        'city': _deliveryCity,
+        'addresses': [{...address, 'isDefault': true}],
+      }).then((_) => auth.refresh()).catchError((_) {});
       cart.clear();
       if (!mounted) return;
       final payUrl = result.authorizationUrl;
@@ -123,7 +135,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final cart = context.watch<CartState>();
     final subtotal = (_quote?['subtotal'] as num?)?.toDouble() ?? cart.subtotal;
-    final blocked = _zones.isNotEmpty && _quote?['deliveryAvailable'] == false;
+    final blocked = _zones.isNotEmpty && _deliveryCity.isNotEmpty && _quote?['deliveryAvailable'] == false;
     final delivery = blocked ? 0.0 : ((_quote?['deliveryFee'] as num?)?.toDouble() ?? 0);
     final total = subtotal + delivery;
 
@@ -140,29 +152,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               DropdownButtonFormField<String>(
                 initialValue: _region,
                 decoration: const InputDecoration(labelText: 'Region'),
-                items: ghanaRegions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-                onChanged: (v) => setState(() => _region = v!),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Select a region')),
+                  ..._locations.map((g) => DropdownMenuItem(value: '${g['region']}', child: Text('${g['region']}'))),
+                ],
+                onChanged: (v) {
+                  _region = v ?? '';
+                  _town = null;
+                  setState(() {});
+                  _refreshQuote();
+                },
+                validator: (v) => (v == null || v.isEmpty) ? 'Choose your region' : null,
               ),
-              if (_zones.isEmpty)
-                _field('city', 'City / Town', onChanged: (_) => _refreshQuote())
-              else
-                DropdownButtonFormField<String>(
-                  initialValue: _zoneCity ?? '',
-                  decoration: const InputDecoration(labelText: 'City we deliver to'),
-                  items: [
-                    const DropdownMenuItem(value: '', child: Text('Select a city')),
-                    ..._zones.map((z) => DropdownMenuItem(
-                          value: z['city'],
-                          child: Text('${z['city']} · ${z['mode'] == 'free' ? 'Free delivery' : 'Paid delivery'}'),
-                        )),
-                  ],
-                  onChanged: (v) {
-                    _zoneCity = (v == null || v.isEmpty) ? null : v;
-                    setState(() {});
-                    _refreshQuote();
-                  },
-                  validator: (v) => (v == null || v.isEmpty) ? 'Choose a city we deliver to' : null,
-                ),
+              DropdownButtonFormField<String>(
+                initialValue: _town ?? '',
+                decoration: const InputDecoration(labelText: 'Town'),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Select a town')),
+                  ..._townsFor(_region).map((t) => DropdownMenuItem(value: t, child: Text(t))),
+                  const DropdownMenuItem(value: '__other__', child: Text('Other — my town is not listed')),
+                ],
+                onChanged: (v) {
+                  _town = (v == null || v.isEmpty) ? null : v;
+                  setState(() {});
+                  _refreshQuote();
+                },
+                validator: (v) => (v == null || v.isEmpty) ? 'Choose your town' : null,
+              ),
+              if (_town == '__other__') _field('city', 'Type your town', onChanged: (_) => _refreshQuote()),
               _field('street', 'Street address or GhanaPost GPS'),
               _field('landmark', 'Landmark (optional)', required: false),
             ]),

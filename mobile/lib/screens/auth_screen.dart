@@ -19,15 +19,18 @@ class _AuthScreenState extends State<AuthScreen> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _city = TextEditingController();
+  final _street = TextEditingController();
+  final _landmark = TextEditingController();
   final _password = TextEditingController();
-  String? _zone;
+  String? _region;
+  String? _town;
   late bool _register = widget.startOnRegister;
   bool _loading = false, _obscure = true;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _phone, _city, _password]) {
+    for (final c in [_name, _email, _phone, _city, _street, _landmark, _password]) {
       c.dispose();
     }
     super.dispose();
@@ -42,14 +45,16 @@ class _AuthScreenState extends State<AuthScreen> {
     final auth = context.read<AuthState>();
     try {
       if (_register) {
-        final zones = context.read<SettingsState>().settings.deliveryZones;
-        final city = zones.isNotEmpty ? (_zone ?? '') : _city.text.trim();
+        final city = _town == '__other__' ? _city.text.trim() : (_town ?? '');
         await auth.register({
           'name': _name.text.trim(),
           'email': _email.text.trim(),
           'phone': _phone.text.trim(),
           'password': _password.text,
-          if (city.isNotEmpty) 'city': city,
+          'region': _region ?? '',
+          'city': city,
+          'street': _street.text.trim(),
+          'landmark': _landmark.text.trim(),
         });
       } else {
         await auth.login(_email.text.trim(), _password.text);
@@ -112,28 +117,56 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 14),
                 Builder(builder: (context) {
-                  final zones = context.watch<SettingsState>().settings.deliveryZones;
-                  if (zones.isEmpty) {
-                    return TextFormField(
-                      controller: _city,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(labelText: 'City', prefixIcon: Icon(Icons.location_city_outlined)),
-                      validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your city' : null,
-                    );
-                  }
-                  return DropdownButtonFormField<String>(
-                    initialValue: _zone ?? '',
-                    decoration: const InputDecoration(labelText: 'City we deliver to', prefixIcon: Icon(Icons.location_city_outlined)),
-                    items: [
-                      const DropdownMenuItem(value: '', child: Text('Select a city')),
-                      ...zones.map((z) => DropdownMenuItem(
-                            value: z['city'],
-                            child: Text('${z['city']} · ${z['mode'] == 'free' ? 'Free delivery' : 'Paid delivery'}'),
-                          )),
+                  final locations = context.watch<SettingsState>().settings.locations;
+                  final towns = ((locations.cast<Map<String, dynamic>>().where((g) => g['region'] == _region).firstOrNull?['towns']) as List?)
+                          ?.cast<String>() ??
+                      const <String>[];
+                  return Column(children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: _region ?? '',
+                      decoration: const InputDecoration(labelText: 'Region', prefixIcon: Icon(Icons.map_outlined)),
+                      items: [
+                        const DropdownMenuItem(value: '', child: Text('Select a region')),
+                        ...locations.map((g) => DropdownMenuItem(value: '${g['region']}', child: Text('${g['region']}'))),
+                      ],
+                      onChanged: (v) => setState(() {
+                        _region = (v == null || v.isEmpty) ? null : v;
+                        _town = null;
+                      }),
+                      validator: (v) => (v == null || v.isEmpty) ? 'Choose your region' : null,
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      initialValue: _town ?? '',
+                      decoration: const InputDecoration(labelText: 'Town', prefixIcon: Icon(Icons.location_city_outlined)),
+                      items: [
+                        const DropdownMenuItem(value: '', child: Text('Select a town')),
+                        ...towns.map((t) => DropdownMenuItem(value: t, child: Text(t))),
+                        const DropdownMenuItem(value: '__other__', child: Text('Other — my town is not listed')),
+                      ],
+                      onChanged: (v) => setState(() => _town = (v == null || v.isEmpty) ? null : v),
+                      validator: (v) => (v == null || v.isEmpty) ? 'Choose your town' : null,
+                    ),
+                    if (_town == '__other__') ...[
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _city,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Type your town'),
+                        validator: (v) => (v ?? '').trim().isEmpty ? 'Type your town' : null,
+                      ),
                     ],
-                    onChanged: (v) => setState(() => _zone = (v == null || v.isEmpty) ? null : v),
-                    validator: (v) => (v == null || v.isEmpty) ? 'Choose a city we deliver to' : null,
-                  );
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _street,
+                      decoration: const InputDecoration(labelText: 'Street address (optional)', prefixIcon: Icon(Icons.home_outlined)),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _landmark,
+                      decoration: const InputDecoration(labelText: 'Landmark (optional)'),
+                    ),
+                  ]);
                 }),
                 const SizedBox(height: 14),
               ],

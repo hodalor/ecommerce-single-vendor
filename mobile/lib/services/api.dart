@@ -124,13 +124,17 @@ class Api {
 
   Future<User> me() async => User.fromJson((await _request('GET', '/auth/me'))['user']);
 
+  Future<User> saveProfile(Map<String, dynamic> body) async =>
+      User.fromJson((await _request('PATCH', '/auth/me', body: body))['user']);
+
   Future<void> saveAddresses(List<Map<String, dynamic>> addresses) =>
       _request('PATCH', '/auth/me', body: {'addresses': addresses});
 
   // Orders
-  Future<Map<String, dynamic>> quote(List<CartItem> items, {String? city}) => _request('POST', '/orders/quote', body: {
+  Future<Map<String, dynamic>> quote(List<CartItem> items, {String? city, String? region}) => _request('POST', '/orders/quote', body: {
         'items': items.map((i) => i.toOrderLine()).toList(),
         if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
+        if (region != null && region.trim().isNotEmpty) 'region': region.trim(),
       });
 
   Future<({Order order, String? authorizationUrl})> placeOrder({

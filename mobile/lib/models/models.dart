@@ -291,6 +291,7 @@ class StoreSettings {
   final double cardImageHeightPx;
   final double cardTitleSizePx;
   final List<Map<String, String>> deliveryZones;
+  final List<Map<String, dynamic>> locations;
 
   StoreSettings({
     required this.siteName,
@@ -310,6 +311,7 @@ class StoreSettings {
     this.cardImageHeightPx = 148,
     this.cardTitleSizePx = 12.5,
     this.deliveryZones = const [],
+    this.locations = const [],
   }) : flashDeal = flashDeal ?? FlashDealSettings();
 
   factory StoreSettings.fromJson(Map<String, dynamic> j) {
@@ -350,8 +352,15 @@ class StoreSettings {
       cardImageHeightPx: _num(catalog['cardImageHeightPx'] ?? 148).clamp(100, 260),
       cardTitleSizePx: _num(catalog['cardTitleSizePx'] ?? 12.5).clamp(10, 16),
       deliveryZones: ((store['deliveryZones'] ?? []) as List)
-          .map((z) => {'city': '${z['city'] ?? ''}', 'mode': '${z['mode'] ?? 'paid'}'})
+          .map((z) => {'region': '${z['region'] ?? ''}', 'city': '${z['city'] ?? ''}', 'mode': '${z['mode'] ?? 'paid'}'})
           .where((z) => z['city']!.isNotEmpty)
+          .toList(),
+      locations: ((store['locations'] ?? []) as List)
+          .map((r) => {
+                'region': '${r['region'] ?? ''}',
+                'towns': ((r['towns'] ?? []) as List).map((t) => '$t').toList(),
+              })
+          .where((r) => (r['region'] as String).isNotEmpty)
           .toList(),
     );
   }
