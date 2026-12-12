@@ -7,9 +7,13 @@ export default function Shops() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(null);
   const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    api('/shops').then((d) => setShops(d.shops || [])).catch((e) => setError(e.message));
+    api('/shops')
+      .then((d) => setShops(d.shops || []))
+      .catch((e) => setError(e.message))
+      .finally(() => setReady(true));
   }, []);
 
   const list = useMemo(() => {
@@ -26,7 +30,7 @@ export default function Shops() {
         <span className="shops-mark" />
         <div>
           <h1>Our Shops</h1>
-          <p>{list.length} location{list.length === 1 ? '' : 's'} found</p>
+          <p>{`${list.length} ${list.length === 1 ? 'location' : 'locations'} found`}</p>
         </div>
       </header>
 
@@ -70,15 +74,22 @@ export default function Shops() {
                 <div className="shop-detail">
                   {shop.phone && <a href={`tel:${shop.phone.replace(/\s/g, '')}`}><Phone size={16} /> {shop.phone}</a>}
                   {shop.email && <a href={`mailto:${shop.email}`}><Mail size={16} /> {shop.email}</a>}
-                  {(shop.address || shop.city) && <p><MapPin size={16} /> {[shop.address, shop.city, shop.region].filter(Boolean).join(', ')}</p>}
+                  {(shop.address || shop.city) && <p><MapPin size={16} /> {placeLine(shop)}</p>}
                   {shop.mapsUrl && <a className="btn btn-primary" href={shop.mapsUrl} target="_blank" rel="noreferrer"><Navigation size={16} /> Open in Google Maps</a>}
                 </div>
               )}
             </div>
           );
         })}
-        {!list.length && !error && <p className="muted shops-empty">No branches match that search.</p>}
+        {!ready && !error && <p className="muted shops-empty">Loading branches…</p>}
+        {ready && !list.length && !error && <p className="muted shops-empty">No branches match that search.</p>}
       </div>
     </div>
   );
+}
+
+function placeLine(shop) {
+  const address = shop.address || '';
+  const city = shop.city && !address.toLowerCase().includes(shop.city.toLowerCase()) ? shop.city : '';
+  return [address, city, shop.region].filter(Boolean).join(', ');
 }
