@@ -111,9 +111,14 @@ export default function Shop() {
                 setFiltersOpen(false);
               }}
             >
-              <input type="number" min="0" placeholder="Min" value={price.min} onChange={(e) => setPrice({ ...price, min: e.target.value })} />
-              <span>–</span>
-              <input type="number" min="0" placeholder="Max" value={price.max} onChange={(e) => setPrice({ ...price, max: e.target.value })} />
+              <label>
+                <span>Min</span>
+                <input inputMode="numeric" placeholder="0" value={price.min} onChange={(e) => setPrice({ ...price, min: e.target.value.replace(/[^\d]/g, '') })} />
+              </label>
+              <label>
+                <span>Max</span>
+                <input inputMode="numeric" placeholder="Any" value={price.max} onChange={(e) => setPrice({ ...price, max: e.target.value.replace(/[^\d]/g, '') })} />
+              </label>
               <button className="btn btn-dark btn-sm">Go</button>
             </form>
           </div>
@@ -182,7 +187,7 @@ export default function Shop() {
               <Link to="/shop" className="btn btn-primary">Browse all products</Link>
             </div>
           ) : (
-            <div className="product-grid cols-3">
+            <div className="product-grid">
               {loading
                 ? Array.from({ length: 6 }, (_, i) => <ProductSkeleton key={i} />)
                 : data.products.map((p) => <ProductCard key={p._id} product={p} />)}

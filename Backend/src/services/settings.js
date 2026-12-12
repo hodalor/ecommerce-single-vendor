@@ -27,6 +27,7 @@ function normalize(doc) {
     branding: { ...d.branding, ...s.branding },
     content: {
       announcements: s.content?.announcements ?? d.content.announcements,
+      announcementIntervalMs: s.content?.announcementIntervalMs || d.content.announcementIntervalMs,
       hero: { ...d.content.hero, ...s.content?.hero },
       heroCarousel: {
         ...d.content.heroCarousel,
@@ -119,7 +120,8 @@ function validate(next) {
   };
   delete next.store.locations;
   next.branding.siteName = next.branding.siteName?.trim() || DEFAULT_SETTINGS.branding.siteName;
-  next.content.announcements = (next.content.announcements || []).filter((a) => a.text?.trim()).slice(0, 5);
+  next.content.announcementIntervalMs = Math.round(clampNumber(next.content.announcementIntervalMs, 2500, 20000, 4000));
+  next.content.announcements = (next.content.announcements || []).filter((a) => a.text?.trim()).slice(0, 12);
   next.content.faqs = (next.content.faqs || []).filter((f) => f.question?.trim());
   const carousel = { ...DEFAULT_SETTINGS.content.heroCarousel, ...next.content.heroCarousel };
   next.content.heroCarousel = {

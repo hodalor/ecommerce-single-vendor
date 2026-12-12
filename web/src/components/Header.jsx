@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package, Gift, Tag, Clock, Sparkles, MapPin, MessageCircle,
+  Search, ShoppingBag, User, Menu, X, Truck, ShieldCheck, Phone, LogOut, Package, Gift, Tag, Clock, Sparkles, MapPin, MessageCircle, Heart,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -49,6 +49,7 @@ export default function Header() {
   const [q, setQ] = useState(params.get('q') || '');
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [announceIndex, setAnnounceIndex] = useState(0);
 
   const contacts = contactNumbers(settings.content.footer);
   const phones = contacts.phones;
@@ -67,6 +68,17 @@ export default function Header() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (announcements.length < 2) return undefined;
+    const ms = settings.content.announcementIntervalMs || 4000;
+    const timer = setInterval(() => setAnnounceIndex((i) => (i + 1) % announcements.length), ms);
+    return () => clearInterval(timer);
+  }, [announcements.length, settings.content.announcementIntervalMs]);
+
+  const line = announcements[announceIndex % announcements.length];
+  const LineIcon = ICONS[line?.icon] || Truck;
+  const wished = user?.wishlist?.length || 0;
+
   const submit = (e) => {
     e.preventDefault();
     setMenuOpen(false);
@@ -77,16 +89,15 @@ export default function Header() {
     <>
       <div className="topbar">
         <div className="container topbar-inner">
-          <div className="topbar-msg">
-            {announcements.map((a, i) => {
-              const Icon = ICONS[a.icon] || Truck;
-              return (
-                <span key={i} className={i > 0 ? 'hide-sm' : undefined}>
-                  <Icon size={14} /> {a.text}
-                </span>
-              );
-            })}
-          </div>
+          <span className="ship-badge">
+            <Truck size={15} className="truck-drive" />
+            Free shipping
+          </span>
+          {line && (
+            <div className="topbar-rotator" aria-live="polite">
+              <span key={announceIndex}><LineIcon size={14} /> {line.text}</span>
+            </div>
+          )}
           {(phones.length > 0 || whatsapp) && (
             <div className="topbar-contacts">
               {phones.map((phone) => (
@@ -126,7 +137,20 @@ export default function Header() {
             <button type="submit" className="btn btn-primary btn-sm">Search</button>
           </form>
 
+          <nav className="header-nav">
+            <NavLink to="/" end>Home</NavLink>
+            <NavLink to="/about">About</NavLink>
+            <NavLink to="/shops">Shops</NavLink>
+          </nav>
+
           <nav className="header-actions">
+            <Link to={user ? '/wishlist' : '/login'} className="header-link" aria-label="Wishlist">
+              <span className="cart-icon">
+                <Heart size={20} />
+                {wished > 0 && <span className="badge">{wished}</span>}
+              </span>
+              <span className="hide-sm">Wishlist</span>
+            </Link>
             {user ? (
               <div className="dropdown">
                 <button className="header-link">
@@ -179,6 +203,10 @@ export default function Header() {
               <X size={22} />
             </button>
           </div>
+          <Link to="/" className="drawer-link" onClick={() => setMenuOpen(false)}>Home</Link>
+          <Link to="/about" className="drawer-link" onClick={() => setMenuOpen(false)}>About</Link>
+          <Link to="/shops" className="drawer-link" onClick={() => setMenuOpen(false)}>Shops</Link>
+          <Link to={user ? '/wishlist' : '/login'} className="drawer-link" onClick={() => setMenuOpen(false)}>Wishlist</Link>
           <p className="drawer-title">Shop by category</p>
           {categories.map((c) => (
             <Link key={c._id} to={`/c/${c.slug}`} className="drawer-link" onClick={() => setMenuOpen(false)}>

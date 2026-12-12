@@ -26,7 +26,11 @@ router.get('/shops', shops.listPublic);
 router.post('/auth/register', authLimiter, auth.register);
 router.post('/auth/login', authLimiter, auth.login);
 router.post('/auth/admin/login', authLimiter, auth.adminLogin);
+router.post('/auth/forgot-password', authLimiter, auth.forgotPassword);
+router.post('/auth/reset-password', authLimiter, auth.resetPassword);
 router.get('/auth/me', protect, auth.me);
+router.get('/auth/wishlist', protect, auth.listWishlist);
+router.post('/auth/wishlist/:productId', protect, auth.toggleWishlist);
 router.patch('/auth/me', protect, auth.updateMe);
 router.patch('/auth/me/password', protect, auth.changePassword);
 

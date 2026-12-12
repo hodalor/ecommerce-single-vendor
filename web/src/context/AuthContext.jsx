@@ -28,6 +28,10 @@ export function AuthProvider({ children }) {
       login: (email, password) => api('/auth/login', { method: 'POST', body: { email, password } }).then(handleAuth),
       register: (data) => api('/auth/register', { method: 'POST', body: data }).then(handleAuth),
       updateProfile: (data) => api('/auth/me', { method: 'PATCH', body: data }).then((d) => setUser(d.user)),
+      toggleWish: (productId) => api(`/auth/wishlist/${productId}`, { method: 'POST' }).then((d) => {
+        setUser(d.user);
+        return d.wished;
+      }),
       logout: () => {
         tokenStore.set(null);
         setUser(null);

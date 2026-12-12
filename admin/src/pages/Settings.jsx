@@ -182,9 +182,9 @@ function ContentTab({ value, onChange }) {
         <div className="panel-head">
           <div>
             <h3>Header announcements</h3>
-            <p className="muted small">The thin bar at the very top of the website. Keep each one short.</p>
+            <p className="muted small">These take turns in the green bar. Phone and WhatsApp stay on the right and do not rotate. Add as many short lines as you need.</p>
           </div>
-          <button type="button" className="btn btn-outline btn-sm" disabled={value.announcements.length >= 5} onClick={() => ann.add({ icon: 'tag', text: '' })}>
+          <button type="button" className="btn btn-outline btn-sm" disabled={value.announcements.length >= 12} onClick={() => ann.add({ icon: 'tag', text: '' })}>
             <Plus size={15} /> Add
           </button>
         </div>
@@ -197,7 +197,16 @@ function ContentTab({ value, onChange }) {
             <ListControls index={i} length={value.announcements.length} onMove={ann.move} onRemove={ann.remove} />
           </div>
         ))}
-        {value.announcements.length === 0 && <p className="muted small">No announcements. The top bar will be hidden.</p>}
+        {value.announcements.length === 0 && <p className="muted small">No announcements. The rotating line is hidden. Phone and WhatsApp still show.</p>}
+        <Field label="Seconds each message stays">
+          <input
+            type="number"
+            min="3"
+            max="20"
+            value={Math.round((value.announcementIntervalMs || 4000) / 1000)}
+            onChange={(e) => set('announcementIntervalMs', Math.min(20, Math.max(3, Number(e.target.value) || 4)) * 1000)}
+          />
+        </Field>
       </section>
 
       <section className="panel">

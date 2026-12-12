@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { api } from '../lib/api';
-import { PageHeader } from '../components/ui';
+import { Modal, PageHeader } from '../components/ui';
 
 const EMPTY = { name: '', email: '', password: '', role: 'orders', permissions: [], isActive: true };
 
@@ -12,6 +13,7 @@ export default function Staff() {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const load = () => api('/admin/staff').then((d) => {
     setStaff(d.staff);
@@ -34,6 +36,12 @@ export default function Staff() {
     }));
   };
 
+  const close = () => {
+    setOpen(false);
+    setEditing(null);
+    setForm({ ...EMPTY, permissions: roles.find((r) => r.key === 'orders')?.permissions || [] });
+  };
+
   const edit = (user) => {
     setEditing(user._id);
     setForm({
@@ -44,6 +52,7 @@ export default function Staff() {
       permissions: user.permissions || [],
       isActive: user.isActive !== false,
     });
+    setOpen(true);
   };
 
   const save = async (e) => {
@@ -55,8 +64,7 @@ export default function Staff() {
       if (form.password) body.password = form.password;
       if (editing) await api(`/admin/staff/${editing}`, { method: 'PATCH', body });
       else await api('/admin/staff', { method: 'POST', body: { ...body, email: form.email, password: form.password } });
-      setEditing(null);
-      setForm({ ...EMPTY, permissions: roles.find((r) => r.key === 'orders')?.permissions || [] });
+      close();
       await load();
     } catch (err) {
       setError(err.message);
@@ -77,10 +85,12 @@ export default function Staff() {
       <PageHeader
         title="Users"
         subtitle="Give each person only the parts of the store they work on."
+        actions={<button type="button" className="btn btn-primary" onClick={() => { close(); setOpen(true); }}><Plus size={16} /> Add user</button>}
       />
       {error && <div className="alert">{error}</div>}
-      <form className="panel form-card" onSubmit={save}>
-        <h3>{editing ? 'Edit user' : 'Add a user'}</h3>
+      {open && (
+      <Modal wide title={editing ? 'Edit user' : 'Add a user'} onClose={close}>
+      <form className="form-card" onSubmit={save}>
         <div className="form-grid">
           <label className="field">Name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
           <label className="field">Email<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required disabled={Boolean(editing)} /></label>
@@ -109,13 +119,11 @@ export default function Staff() {
         <label className="check"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Account is active</label>
         <div className="row-actions">
           <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save user' : 'Create user'}</button>
-          {editing && (
-            <button type="button" className="btn" onClick={() => { setEditing(null); setForm({ ...EMPTY, permissions: roles.find((r) => r.key === 'orders')?.permissions || [] }); }}>
-              Cancel
-            </button>
-          )}
+          <button type="button" className="btn" onClick={close}>Cancel</button>
         </div>
       </form>
+      </Modal>
+      )}
 
       <section className="panel" style={{ marginTop: 18 }}>
         <table className="table">

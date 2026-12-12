@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Navigation, Trash2 } from 'lucide-react';
+import { MapPin, Navigation, Plus, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
-import { PageHeader } from '../components/ui';
+import { Modal, PageHeader } from '../components/ui';
 
 const EMPTY = {
   name: '', address: '', phone: '', email: '', region: '', city: '',
@@ -15,6 +15,7 @@ export default function Shops() {
   const [error, setError] = useState('');
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const load = () => api('/admin/shops').then((d) => setShops(d.shops)).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
@@ -58,7 +59,13 @@ export default function Shops() {
       longitude: shop.longitude ?? '',
       enabled: shop.enabled !== false,
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setOpen(true);
+  };
+
+  const close = () => {
+    setOpen(false);
+    setEditing(null);
+    setForm(EMPTY);
   };
 
   const save = async (e) => {
@@ -69,8 +76,7 @@ export default function Shops() {
       const body = { ...form, latitude: form.latitude === '' ? null : Number(form.latitude), longitude: form.longitude === '' ? null : Number(form.longitude) };
       if (editing) await api(`/admin/shops/${editing}`, { method: 'PATCH', body });
       else await api('/admin/shops', { method: 'POST', body });
-      setForm(EMPTY);
-      setEditing(null);
+      close();
       await load();
     } catch (err) {
       setError(err.message);
@@ -93,10 +99,15 @@ export default function Shops() {
 
   return (
     <>
-      <PageHeader title="Our shops" subtitle="Branches customers can search, call, and open in Google Maps." />
+      <PageHeader
+        title="Our shops"
+        subtitle="Branches customers can search, call, and open in Google Maps."
+        actions={<button type="button" className="btn btn-primary" onClick={() => { setEditing(null); setForm(EMPTY); setOpen(true); }}><Plus size={16} /> Add branch</button>}
+      />
       {error && <div className="alert">{error}</div>}
-      <form className="panel form-card" onSubmit={save}>
-        <h3>{editing ? 'Edit branch' : 'Add a branch'}</h3>
+      {open && (
+      <Modal wide title={editing ? 'Edit branch' : 'Add a branch'} onClose={close}>
+      <form className="form-card" onSubmit={save}>
         <div className="form-grid">
           <label className="field">Branch name<input value={form.name} onChange={(e) => set('name', e.target.value)} required /></label>
           <label className="field">Telephone<input value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0240000000" /></label>
@@ -116,9 +127,11 @@ export default function Shops() {
         </div>
         <div className="row-actions">
           <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save branch' : 'Add branch'}</button>
-          {editing && <button type="button" className="btn" onClick={() => { setEditing(null); setForm(EMPTY); }}>Cancel</button>}
+          <button type="button" className="btn" onClick={close}>Cancel</button>
         </div>
       </form>
+      </Modal>
+      )}
 
       <section className="panel" style={{ marginTop: 18 }}>
         <table className="table">

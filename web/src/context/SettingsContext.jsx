@@ -8,6 +8,7 @@ const DEFAULTS = {
   branding: { siteName: 'EBK', tagline: 'Genuine tech, delivered', logoUrl: '' },
   content: {
     announcements: [],
+    announcementIntervalMs: 4000,
     hero: {
       eyebrow: 'New season, new tech',
       title: 'Premium tech.',
@@ -15,7 +16,7 @@ const DEFAULTS = {
       subtitle: 'Shop genuine phones, laptops and electronics from the brands you trust.',
     },
     heroCarousel: { heightPx: 420, intervalMs: 5000, banners: [] },
-    footer: { about: '', phone: '', email: '', address: '', hours: '', whatsapp: '' },
+    footer: { about: '', phone: '', email: '', address: '', hours: '', whatsapp: '', facebook: '', instagram: '', tiktok: '', x: '' },
     faqs: [],
     pages: [],
     brands: [],

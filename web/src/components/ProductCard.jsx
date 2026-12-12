@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom';
-import { ShoppingBag, Star } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, ShoppingBag, Star } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
 
 export function Rating({ value = 0, count }) {
@@ -15,11 +16,28 @@ export function Rating({ value = 0, count }) {
 
 export default function ProductCard({ product }) {
   const { add } = useCart();
+  const { user, toggleWish } = useAuth();
+  const navigate = useNavigate();
   const out = product.stock <= 0;
+  const wished = user?.wishlist?.some((id) => String(id) === String(product._id));
   const low = !out && product.stock <= (product.lowStockThreshold ?? 5);
 
   return (
     <article className="pcard">
+      <button
+        type="button"
+        className={`wish-btn ${wished ? 'on' : ''}`}
+        aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
+        onClick={async () => {
+          if (!user) {
+            navigate('/login', { state: { from: `/p/${product.slug}` } });
+            return;
+          }
+          await toggleWish(product._id);
+        }}
+      >
+        <Heart size={16} fill={wished ? 'currentColor' : 'none'} />
+      </button>
       <Link to={`/p/${product.slug}`} className="pcard-media">
         <img
           src={product.images?.[0] || FALLBACK_IMG}

@@ -48,6 +48,7 @@ export const DEFAULT_SETTINGS = {
       { icon: 'shield', text: '100% genuine products with warranty' },
       { icon: 'phone', text: 'Call to order: 030 000 0000' },
     ],
+    announcementIntervalMs: 4000,
     hero: {
       eyebrow: 'New season, new tech',
       title: 'Premium tech.',
@@ -133,6 +134,7 @@ const settingsSchema = new Schema(
     branding: { siteName: String, tagline: String, logoUrl: String },
     content: {
       announcements: [announcementSchema],
+      announcementIntervalMs: Number,
       hero: { eyebrow: String, title: String, highlight: String, subtitle: String },
       heroCarousel: {
         heightPx: Number,

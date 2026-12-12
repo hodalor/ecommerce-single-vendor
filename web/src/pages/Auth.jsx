@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../lib/api';
 import { ShieldCheck, Truck, BadgeCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -65,6 +66,7 @@ export function Login() {
           <span>Password</span>
           <input type="password" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </label>
+        <p className="auth-switch" style={{ marginTop: -4 }}><Link to="/forgot-password">Forgot password?</Link></p>
         {error && <div className="alert">{error}</div>}
         <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
       </form>
@@ -141,6 +143,99 @@ export function Register() {
       <p className="auth-switch">
         Already have an account? <Link to="/login" state={location.state}>Sign in</Link>
       </p>
+    </AuthShell>
+  );
+}
+
+export function ForgotPassword() {
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      const d = await api('/auth/forgot-password', { method: 'POST', body: { email } });
+      setMessage(d.message);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Reset your password" subtitle="We will email a 6-digit code and a link.">
+      {message ? (
+        <>
+          <p>{message}</p>
+          <Link className="btn btn-primary btn-lg btn-block" to={`/reset-password?email=${encodeURIComponent(email)}`}>Enter the code</Link>
+        </>
+      ) : (
+        <form onSubmit={submit} className="stack">
+          <label className="field">
+            <span>Email</span>
+            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          {error && <div className="alert">{error}</div>}
+          <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Sending…' : 'Send reset email'}</button>
+        </form>
+      )}
+      <p className="auth-switch"><Link to="/login">Back to sign in</Link></p>
+    </AuthShell>
+  );
+}
+
+export function ResetPassword() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const token = params.get('token') || '';
+  const [form, setForm] = useState({ email: params.get('email') || '', code: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      await api('/auth/reset-password', {
+        method: 'POST',
+        body: token ? { token, password: form.password } : { email: form.email, code: form.code, password: form.password },
+      });
+      navigate('/login', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Choose a new password" subtitle={token ? 'This link came from your email.' : 'Enter the 6-digit code from your email.'}>
+      <form onSubmit={submit} className="stack">
+        {!token && (
+          <>
+            <label className="field">
+              <span>Email</span>
+              <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>6-digit code</span>
+              <input inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} />
+            </label>
+          </>
+        )}
+        <label className="field">
+          <span>New password</span>
+          <input type="password" required minLength={6} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </label>
+        {error && <div className="alert">{error}</div>}
+        <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Saving…' : 'Update password'}</button>
+      </form>
     </AuthShell>
   );
 }
