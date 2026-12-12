@@ -61,6 +61,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <div className="sidebar-foot">
         <a className="nav-link storefront" href="http://localhost:5173" target="_blank" rel="noreferrer">
           <ExternalLink size={18} /> View storefront
         </a>
@@ -72,6 +73,7 @@ export default function Layout() {
             <span className="role-chip">{user.role}</span>
           </div>
           <button className="icon-btn" onClick={logout} title="Sign out"><LogOut size={18} /></button>
+        </div>
         </div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
