@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Truck, ShieldCheck, Headphones, BadgeCheck } from 'lucide-react';
+import { Truck, ShieldCheck, Headphones, BadgeCheck, Heart, Users, Zap, Store } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
 
@@ -12,6 +12,7 @@ export default function About() {
   const customers = Number(settings.stats?.customers) || 0;
   const year = Number(about.since);
   const years = Number.isFinite(year) && year > 1900 ? Math.max(1, new Date().getFullYear() - year) : null;
+  const valueIcons = [ShieldCheck, Users, Heart, Zap];
 
   return (
     <div className="about-page">
@@ -25,6 +26,10 @@ export default function About() {
             {categories.slice(0, 4).map((c) => (
               <Link key={c._id} to={`/c/${c.slug}`}>{c.name}</Link>
             ))}
+          </div>
+          <div className="about-cta">
+            <Link to="/shop" className="btn about-btn-solid">Explore products</Link>
+            <Link to="/shops" className="btn about-btn-ghost"><Store size={16} /> Our shops</Link>
           </div>
         </div>
       </section>
@@ -65,11 +70,13 @@ export default function About() {
       </section>
 
       <section className="container about-split">
-        <article className="card">
+        <article className="card about-mission">
+          <span className="about-icon"><BadgeCheck size={18} /></span>
           <h2>Our mission</h2>
           <p>{about.mission}</p>
         </article>
-        <article className="card">
+        <article className="card about-vision">
+          <span className="about-icon"><Zap size={18} /></span>
           <h2>Our vision</h2>
           <p>{about.vision}</p>
         </article>
@@ -79,12 +86,16 @@ export default function About() {
         <section className="container">
           <h2 className="about-heading">What we stand for</h2>
           <div className="about-values">
-            {about.values.map((item) => (
-              <article key={item.title} className="card">
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </article>
-            ))}
+            {about.values.map((item, i) => {
+              const Icon = valueIcons[i % valueIcons.length];
+              return (
+                <article key={item.title} className={`card about-value tone-${i % 4}`}>
+                  <span className="about-icon"><Icon size={18} /></span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
@@ -92,10 +103,10 @@ export default function About() {
       <section className="container about-why">
         <h2 className="about-heading">Why shop with us</h2>
         <div className="about-values">
-          <article className="card"><Truck size={20} /><h3>Delivery you can check</h3><p>Free or paid depends on your town, and you see that before you pay.</p></article>
-          <article className="card"><ShieldCheck size={20} /><h3>Genuine products</h3><p>Phones, laptops and electronics from authorised channels, with a warranty.</p></article>
-          <article className="card"><BadgeCheck size={20} /><h3>Pay the way you want</h3><p>Mobile money, card, or pay on delivery where that option is on.</p></article>
-          <article className="card"><Headphones size={20} /><h3>A person on the line</h3><p>{content.footer?.phone || 'Call the shop'} and we will help you track an order.</p></article>
+          <article className="card about-value tone-0"><span className="about-icon"><Truck size={18} /></span><h3>Delivery you can check</h3><p>Free or paid depends on your town, and you see that before you pay.</p></article>
+          <article className="card about-value tone-1"><span className="about-icon"><ShieldCheck size={18} /></span><h3>Genuine products</h3><p>Phones, laptops and electronics from authorised channels, with a warranty.</p></article>
+          <article className="card about-value tone-2"><span className="about-icon"><BadgeCheck size={18} /></span><h3>Pay the way you want</h3><p>Mobile money, card, or pay on delivery where that option is on.</p></article>
+          <article className="card about-value tone-3"><span className="about-icon"><Headphones size={18} /></span><h3>A person on the line</h3><p>{content.footer?.phone || 'Call the shop'} and we will help you track an order.</p></article>
         </div>
       </section>
 
