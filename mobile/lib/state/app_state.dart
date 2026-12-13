@@ -30,13 +30,14 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Map<String, dynamic>> startSignup(Map<String, dynamic> data) => Api.instance.startSignup(data);
+
+  Future<Map<String, dynamic>> confirmSignup(Map<String, dynamic> data) => Api.instance.confirmSignup(data);
+
+  Future<void> resendCode(Map<String, dynamic> data) => Api.instance.resendCode(data);
+
   Future<void> register(Map<String, dynamic> data) async {
     user = await Api.instance.register(data);
-    notifyListeners();
-  }
-
-  Future<void> verifyContact(Map<String, dynamic> body) async {
-    user = await Api.instance.verifyContact(body);
     notifyListeners();
   }
 

@@ -67,112 +67,95 @@ function checkCode(row, code) {
   return true;
 }
 
+export async function startSignup(req, res) {
+  const channel = req.body.channel === 'email' ? 'email' : 'phone';
+  if (channel === 'email') {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!email.includes('@')) throw ApiError.badRequest('Enter a valid email');
+    if (await User.findOne({ email })) throw new ApiError(409, 'An account with this email already exists');
+    await sendEmailCode(email);
+    return res.json({ needsVerification: true, channel, email, message: 'We sent a 6-digit code to your email.' });
+  }
+  const phone = normalizePhone(req.body.phone);
+  if (!phone) throw ApiError.badRequest('Enter a valid phone number');
+  if (await findByPhone(phone)) throw new ApiError(409, 'An account with this phone number already exists');
+  await sendVerifyCode(phone);
+  res.json({ needsVerification: true, channel, phone, message: 'We sent a 6-digit code to your phone.' });
+}
+
+export async function confirmSignup(req, res) {
+  const channel = req.body.channel === 'email' || (req.body.email && !req.body.phone) ? 'email' : 'phone';
+  const code = String(req.body.code || '').trim();
+  if (code.length !== 6) throw ApiError.badRequest('Enter the 6-digit code');
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const phone = normalizePhone(req.body.phone);
+  const row = channel === 'email'
+    ? await PhoneCode.findOne({ email, purpose: 'verify', expiresAt: { $gt: new Date() } })
+    : await PhoneCode.findOne({ phone, purpose: 'verify', expiresAt: { $gt: new Date() } });
+  if (!(await checkCode(row, code))) throw ApiError.badRequest('That code is not correct');
+  const signupToken = crypto.randomBytes(24).toString('hex');
+  row.signupTokenHash = hashCode(signupToken);
+  await row.save();
+  res.json({
+    signupToken,
+    channel,
+    ...(channel === 'email' ? { email } : { phone }),
+  });
+}
+
 export async function register(req, res) {
   const { name, password, city, region, street, landmark } = req.body;
-  const channel = req.body.channel === 'email' ? 'email' : 'phone';
   if (!name || !password) throw ApiError.badRequest('Name and password are required');
   if (password.length < 6) throw ApiError.badRequest('Password must be at least 6 characters');
-
   const picked = String(city || '').trim();
   const pickedRegion = String(region || '').trim() || lookupTown(picked) || '';
   if (!picked || !pickedRegion) throw ApiError.badRequest('Choose your region and town. If your town is not listed, choose Other and type it.');
 
+  const row = await PhoneCode.findOne({
+    signupTokenHash: hashCode(req.body.signupToken || ''),
+    purpose: 'verify',
+    expiresAt: { $gt: new Date() },
+  });
+  if (!row) throw ApiError.badRequest('Confirm your phone or email again before creating the account.');
+
   const address = {
     fullName: name,
+    phone: row.phone,
     region: pickedRegion,
     city: picked,
     street: String(street || '').trim(),
     landmark: String(landmark || '').trim(),
     isDefault: true,
   };
-  const base = { name, password, region: pickedRegion, city: picked, role: 'customer', addresses: [address] };
-
-  if (channel === 'email') {
-    const email = String(req.body.email || '').trim().toLowerCase();
-    if (!email.includes('@')) throw ApiError.badRequest('Enter a valid email');
-    const exists = await User.findOne({ email });
-    if (exists) throw new ApiError(409, 'An account with this email already exists');
-    const user = await User.create({ ...base, email, emailVerified: false });
-    try {
-      await sendEmailCode(email);
-    } catch (err) {
-      await User.deleteOne({ _id: user._id });
-      throw err;
-    }
-    return res.status(201).json({
-      needsVerification: true,
-      channel: 'email',
-      email,
-      message: 'We sent a 6-digit code to your email.',
-    });
-  }
-
-  const canonical = normalizePhone(req.body.phone);
-  if (!canonical) throw ApiError.badRequest('Enter a valid phone number');
-  const phoneTaken = await findByPhone(canonical);
-  if (phoneTaken) throw new ApiError(409, 'An account with this phone number already exists');
-  address.phone = canonical;
-  const user = await User.create({ ...base, phone: canonical, phoneVerified: false, addresses: [address] });
-  try {
-    await sendVerifyCode(canonical);
-  } catch (err) {
-    await User.deleteOne({ _id: user._id });
-    throw err;
-  }
-  res.status(201).json({
-    needsVerification: true,
-    channel: 'phone',
-    phone: canonical,
-    message: 'We sent a 6-digit code to your phone.',
+  const user = await User.create({
+    name,
+    password,
+    email: row.email || undefined,
+    emailVerified: Boolean(row.email),
+    phone: row.phone || undefined,
+    phoneVerified: Boolean(row.phone),
+    region: pickedRegion,
+    city: picked,
+    role: 'customer',
+    addresses: [address],
   });
-}
-
-export async function verifyContact(req, res) {
-  const channel = req.body.channel === 'email' || req.body.email ? 'email' : 'phone';
-  const code = String(req.body.code || '').trim();
-  if (code.length !== 6) throw ApiError.badRequest('Enter the 6-digit code');
-
-  if (channel === 'email') {
-    const email = String(req.body.email || '').trim().toLowerCase();
-    if (!email) throw ApiError.badRequest('Enter the email and the 6-digit code');
-    const row = await PhoneCode.findOne({ email, purpose: 'verify', expiresAt: { $gt: new Date() } });
-    if (!(await checkCode(row, code))) throw ApiError.badRequest('That code is not correct');
-    const user = await User.findOne({ email });
-    if (!user || !user.isActive) throw ApiError.badRequest('That code is not correct');
-    user.emailVerified = true;
-    user.lastLoginAt = new Date();
-    await user.save();
-    await PhoneCode.deleteMany({ email, purpose: 'verify' });
-    return res.json({ user: presentUser(user), token: signToken(user) });
-  }
-
-  const phone = normalizePhone(req.body.phone);
-  if (!phone) throw ApiError.badRequest('Enter the phone number and the 6-digit code');
-  const row = await PhoneCode.findOne({ phone, purpose: 'verify', expiresAt: { $gt: new Date() } });
-  if (!(await checkCode(row, code))) throw ApiError.badRequest('That code is not correct');
-  const user = await findByPhone(phone);
-  if (!user || !user.isActive) throw ApiError.badRequest('That code is not correct');
-  user.phoneVerified = true;
-  user.phone = phone;
+  await PhoneCode.deleteMany(row.email ? { email: row.email, purpose: 'verify' } : { phone: row.phone, purpose: 'verify' });
   user.lastLoginAt = new Date();
   await user.save();
-  await PhoneCode.deleteMany({ phone, purpose: 'verify' });
-  res.json({ user: presentUser(user), token: signToken(user) });
+  res.status(201).json({ user: presentUser(user), token: signToken(user) });
 }
 
 export async function resendContactCode(req, res) {
   const channel = req.body.channel === 'email' || req.body.email ? 'email' : 'phone';
   if (channel === 'email') {
     const email = String(req.body.email || '').trim().toLowerCase();
-    const user = email ? await User.findOne({ email }) : null;
-    if (user && user.emailVerified === false) await sendEmailCode(email);
-    return res.json({ message: 'If that email is waiting to be verified, we sent a new code.' });
+    if (email.includes('@') && !(await User.findOne({ email }))) await sendEmailCode(email);
+    return res.json({ message: 'If that email can be registered, we sent a new code.' });
   }
   const phone = normalizePhone(req.body.phone);
   if (!phone) throw ApiError.badRequest('Enter a valid phone number');
-  const user = await findByPhone(phone);
-  if (user && user.phoneVerified === false) await sendVerifyCode(phone);
-  res.json({ message: 'If that phone is waiting to be verified, we sent a new code.' });
+  if (!(await findByPhone(phone))) await sendVerifyCode(phone);
+  res.json({ message: 'If that phone can be registered, we sent a new code.' });
 }
 
 async function authenticate(email, password) {

@@ -122,20 +122,16 @@ class Api {
     return User.fromJson(d['user']);
   }
 
+  Future<Map<String, dynamic>> startSignup(Map<String, dynamic> body) =>
+      _request('POST', '/auth/register/start', body: body);
+
+  Future<Map<String, dynamic>> confirmSignup(Map<String, dynamic> body) =>
+      _request('POST', '/auth/register/confirm', body: body);
+
+  Future<void> resendCode(Map<String, dynamic> body) => _request('POST', '/auth/resend', body: body);
+
   Future<User> register(Map<String, dynamic> body) async {
     final d = await _request('POST', '/auth/register', body: body);
-    if (d['needsVerification'] == true) {
-      throw NeedsVerification(
-        channel: '${d['channel'] ?? 'phone'}',
-        target: '${d['phone'] ?? d['email'] ?? ''}',
-      );
-    }
-    await setToken(d['token']);
-    return User.fromJson(d['user']);
-  }
-
-  Future<User> verifyContact(Map<String, dynamic> body) async {
-    final d = await _request('POST', '/auth/verify', body: body);
     await setToken(d['token']);
     return User.fromJson(d['user']);
   }

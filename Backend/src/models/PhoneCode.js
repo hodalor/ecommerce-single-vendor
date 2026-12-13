@@ -6,6 +6,7 @@ const schema = new mongoose.Schema(
     email: { type: String, lowercase: true, trim: true, index: true },
     purpose: { type: String, enum: ['verify'], required: true },
     codeHash: { type: String, required: true },
+    signupTokenHash: { type: String },
     expiresAt: { type: Date, required: true },
     attempts: { type: Number, default: 0 },
   },

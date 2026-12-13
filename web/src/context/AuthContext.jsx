@@ -26,8 +26,9 @@ export function AuthProvider({ children }) {
       user,
       ready,
       login: (email, password) => api('/auth/login', { method: 'POST', body: { email, password } }).then(handleAuth),
-      register: (data) => api('/auth/register', { method: 'POST', body: data }).then((d) => (d.token ? handleAuth(d) : d)),
-      verifyContact: (body) => api('/auth/verify', { method: 'POST', body }).then(handleAuth),
+      startSignup: (body) => api('/auth/register/start', { method: 'POST', body }),
+      confirmSignup: (body) => api('/auth/register/confirm', { method: 'POST', body }),
+      register: (data) => api('/auth/register', { method: 'POST', body: data }).then(handleAuth),
       resendContact: (body) => api('/auth/resend', { method: 'POST', body }),
       updateProfile: (data) => api('/auth/me', { method: 'PATCH', body: data }).then((d) => setUser(d.user)),
       toggleWish: (productId) => api(`/auth/wishlist/${productId}`, { method: 'POST' }).then((d) => {
