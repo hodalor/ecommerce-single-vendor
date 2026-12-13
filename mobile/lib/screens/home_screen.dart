@@ -118,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = context.watch<SettingsState>().settings;
     final logo = settings.logoUrl;
     return SafeArea(
+      top: false,
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
@@ -151,16 +152,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            if (settings.announcements.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  settings.announcements.first['text']!,
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.brandDark, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
             const SizedBox(height: 16),
             TextField(
               textInputAction: TextInputAction.search,

@@ -48,7 +48,7 @@ export default function Account() {
       <aside className="account-side card">
         <div className="avatar">{user.name[0]}</div>
         <strong>{user.name}</strong>
-        <span className="muted small">{user.email}</span>
+        <span className="muted small">{user.email || user.phone}</span>
         <button className="btn btn-outline btn-sm btn-block" onClick={logout}><LogOut size={15} /> Sign out</button>
       </aside>
 

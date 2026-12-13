@@ -379,7 +379,7 @@ class User {
   factory User.fromJson(Map<String, dynamic> j) => User(
         id: j['_id'],
         name: j['name'],
-        email: j['email'],
+        email: '${j['email'] ?? ''}',
         phone: j['phone'],
         addresses: List<Map<String, dynamic>>.from(j['addresses'] ?? []),
       );

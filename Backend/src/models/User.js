@@ -18,7 +18,8 @@ const addressSchema = new mongoose.Schema(
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    email: { type: String, lowercase: true, trim: true },
+    emailVerified: { type: Boolean, default: false },
     phone: { type: String, trim: true, index: true },
     phoneVerified: { type: Boolean, default: false },
     region: { type: String, trim: true },
@@ -36,6 +37,11 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: Date,
   },
   { timestamps: true }
+);
+
+userSchema.index(
+  { email: 1 },
+  { unique: true, partialFilterExpression: { email: { $type: 'string' } } }
 );
 
 userSchema.pre('save', async function () {

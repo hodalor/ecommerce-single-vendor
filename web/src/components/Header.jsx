@@ -75,16 +75,19 @@ export default function Header() {
 
   return (
     <>
+      <div className="site-head">
       <div className="topbar">
         <div className="container topbar-inner">
-          <span className="truck-lane" aria-hidden="true">
-            <Truck size={16} className="truck-drive" />
-          </span>
-          {line && (
-            <div className="topbar-rotator" aria-live="polite">
-              <span key={`${announceIndex}-${line.text}`}>{line.text}</span>
-            </div>
-          )}
+          <div className="topbar-announce">
+            <span className="truck-lane" aria-hidden="true">
+              <Truck size={16} className="truck-drive" />
+            </span>
+            {line && (
+              <div className="topbar-rotator" aria-live="polite">
+                <span key={`${announceIndex}-${line.text}`}>{line.text}</span>
+              </div>
+            )}
+          </div>
           {(phones.length > 0 || whatsapp) && (
             <div className="topbar-contacts">
               {phones.map((phone) => (
@@ -94,7 +97,9 @@ export default function Header() {
               ))}
               {whatsapp && (
                 <a className="contact-pill wa" href={whatsappHref(whatsapp)} target="_blank" rel="noreferrer">
-                  <MessageCircle size={13} /> WhatsApp
+                  <MessageCircle size={13} />
+                  <span className="wa-label">WhatsApp</span>
+                  <span className="wa-number">{whatsapp}</span>
                 </a>
               )}
             </div>
@@ -181,6 +186,7 @@ export default function Header() {
           </div>
         </div>
       </header>
+      </div>
 
       <div className={`drawer ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}>
         <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>

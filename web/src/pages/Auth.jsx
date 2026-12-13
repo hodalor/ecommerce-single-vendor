@@ -78,14 +78,15 @@ export function Login() {
 }
 
 export function Register() {
-  const { register, verifyPhone, resendPhone } = useAuth();
+  const { register, verifyContact, resendContact } = useAuth();
   const { settings } = useSettings();
   const zones = settings.store.deliveryZones || [];
   const locations = settings.store.locations || [];
   const redirect = useRedirect();
   const location = useLocation();
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', region: '', city: '', street: '', landmark: '' });
-  const [pendingPhone, setPendingPhone] = useState('');
+  const [channel, setChannel] = useState('phone');
+  const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -96,8 +97,13 @@ export function Register() {
     setError('');
     setLoading(true);
     try {
-      const result = await register(form);
-      if (result?.needsVerification) setPendingPhone(result.phone);
+      const result = await register({
+        ...form,
+        channel,
+        email: channel === 'email' ? form.email : undefined,
+        phone: channel === 'phone' ? form.phone : undefined,
+      });
+      if (result?.needsVerification) setPending({ channel: result.channel, target: result.phone || result.email });
       else redirect();
     } catch (err) {
       setError(err.message);
@@ -111,7 +117,9 @@ export function Register() {
     setError('');
     setLoading(true);
     try {
-      await verifyPhone(pendingPhone, code);
+      await verifyContact(pending.channel === 'email'
+        ? { channel: 'email', email: pending.target, code }
+        : { channel: 'phone', phone: pending.target, code });
       redirect();
     } catch (err) {
       setError(err.message);
@@ -121,16 +129,16 @@ export function Register() {
   };
 
   return (
-    <AuthShell title={pendingPhone ? 'Check your phone' : 'Create your account'} subtitle={pendingPhone ? `Enter the 6-digit code sent to ${pendingPhone}.` : 'It takes less than a minute.'}>
-      {pendingPhone ? (
+    <AuthShell title={pending ? (pending.channel === 'email' ? 'Check your email' : 'Check your phone') : 'Create your account'} subtitle={pending ? `Enter the 6-digit code sent to ${pending.target}.` : 'Use your phone number. It only takes a minute.'}>
+      {pending ? (
         <form onSubmit={confirm} className="stack">
           <label className="field">
             <span>6-digit code</span>
             <input inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           </label>
           {error && <div className="alert">{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Checking…' : 'Verify phone'}</button>
-          <button type="button" className="btn btn-outline btn-block" disabled={loading} onClick={() => resendPhone(pendingPhone).catch((err) => setError(err.message))}>Send the code again</button>
+          <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Checking…' : pending.channel === 'email' ? 'Verify email' : 'Verify phone'}</button>
+          <button type="button" className="btn btn-outline btn-block" disabled={loading} onClick={() => resendContact(pending.channel === 'email' ? { channel: 'email', email: pending.target } : { channel: 'phone', phone: pending.target }).catch((err) => setError(err.message))}>Send the code again</button>
         </form>
       ) : (
       <form onSubmit={submit} className="stack">
@@ -138,14 +146,20 @@ export function Register() {
           <span>Full name</span>
           <input required autoComplete="name" value={form.name} onChange={set('name')} />
         </label>
-        <label className="field">
-          <span>Email</span>
-          <input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
-        </label>
-        <label className="field">
-          <span>Phone number</span>
-          <input type="tel" required autoComplete="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
-        </label>
+        {channel === 'phone' ? (
+          <label className="field">
+            <span>Phone number</span>
+            <input type="tel" required autoComplete="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
+          </label>
+        ) : (
+          <label className="field">
+            <span>Email</span>
+            <input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
+          </label>
+        )}
+        <button type="button" className="link-btn" onClick={() => setChannel(channel === 'phone' ? 'email' : 'phone')}>
+          {channel === 'phone' ? 'Register with email instead' : 'Register with phone instead'}
+        </button>
         <LocationFields
           locations={locations}
           zones={zones}

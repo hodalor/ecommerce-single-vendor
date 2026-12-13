@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 
 const schema = new mongoose.Schema(
   {
-    phone: { type: String, required: true, index: true },
+    phone: { type: String, index: true },
+    email: { type: String, lowercase: true, trim: true, index: true },
     purpose: { type: String, enum: ['verify'], required: true },
     codeHash: { type: String, required: true },
     expiresAt: { type: Date, required: true },

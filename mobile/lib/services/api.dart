@@ -14,9 +14,10 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-class NeedsPhoneVerification implements Exception {
-  final String phone;
-  NeedsPhoneVerification(this.phone);
+class NeedsVerification implements Exception {
+  final String channel;
+  final String target;
+  NeedsVerification({required this.channel, required this.target});
 }
 
 class Api {
@@ -124,14 +125,17 @@ class Api {
   Future<User> register(Map<String, dynamic> body) async {
     final d = await _request('POST', '/auth/register', body: body);
     if (d['needsVerification'] == true) {
-      throw NeedsPhoneVerification('${d['phone']}');
+      throw NeedsVerification(
+        channel: '${d['channel'] ?? 'phone'}',
+        target: '${d['phone'] ?? d['email'] ?? ''}',
+      );
     }
     await setToken(d['token']);
     return User.fromJson(d['user']);
   }
 
-  Future<User> verifyPhone(String phone, String code) async {
-    final d = await _request('POST', '/auth/verify-phone', body: {'phone': phone, 'code': code});
+  Future<User> verifyContact(Map<String, dynamic> body) async {
+    final d = await _request('POST', '/auth/verify', body: body);
     await setToken(d['token']);
     return User.fromJson(d['user']);
   }

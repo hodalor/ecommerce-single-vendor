@@ -35,8 +35,8 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> verifyPhone(String phone, String code) async {
-    user = await Api.instance.verifyPhone(phone, code);
+  Future<void> verifyContact(Map<String, dynamic> body) async {
+    user = await Api.instance.verifyContact(body);
     notifyListeners();
   }
 

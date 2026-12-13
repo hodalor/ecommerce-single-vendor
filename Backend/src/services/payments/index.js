@@ -28,7 +28,7 @@ export async function startPayment(order, user) {
   const reference = `${order.orderNumber}-${crypto.randomBytes(3).toString('hex')}`.toUpperCase();
   const { authorizationUrl } = await provider.initialize({
     order,
-    email: user.email,
+    email: user.email || `${String(user.phone || 'customer').replace(/\D/g, '')}@customer.ebk`,
     reference,
     callbackUrl: `${env.webUrl}/payment/callback`,
   });

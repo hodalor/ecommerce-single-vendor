@@ -21,8 +21,12 @@ async function findByPhone(raw) {
   return User.findOne({ phone: { $in: values } });
 }
 
+function freshCode() {
+  return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+}
+
 async function sendVerifyCode(phone) {
-  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const code = freshCode();
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
   await PhoneCode.deleteMany({ phone, purpose: 'verify' });
   await PhoneCode.create({ phone, purpose: 'verify', codeHash: hashCode(code), expiresAt });
@@ -38,42 +42,77 @@ async function sendVerifyCode(phone) {
   }
 }
 
+async function sendEmailCode(email) {
+  const code = freshCode();
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  await PhoneCode.deleteMany({ email, purpose: 'verify' });
+  await PhoneCode.create({ email, purpose: 'verify', codeHash: hashCode(code), expiresAt });
+  await sendMail({
+    to: email,
+    subject: 'Your EBK verification code',
+    text: `Your EBK verification code is ${code}. It expires in 15 minutes.`,
+    html: `<p>Your EBK verification code is <strong style="font-size:20px;letter-spacing:4px">${code}</strong>.</p><p>It expires in 15 minutes.</p>`,
+  });
+}
+
+function checkCode(row, code) {
+  if (!row || row.codeHash !== hashCode(code)) {
+    if (row) {
+      row.attempts += 1;
+      if (row.attempts >= 5) return row.deleteOne().then(() => false);
+      return row.save().then(() => false);
+    }
+    return false;
+  }
+  return true;
+}
+
 export async function register(req, res) {
-  const { name, email, password, phone, city, region, street, landmark } = req.body;
-  if (!name || !email || !password) throw ApiError.badRequest('Name, email and password are required');
+  const { name, password, city, region, street, landmark } = req.body;
+  const channel = req.body.channel === 'email' ? 'email' : 'phone';
+  if (!name || !password) throw ApiError.badRequest('Name and password are required');
   if (password.length < 6) throw ApiError.badRequest('Password must be at least 6 characters');
-  const canonical = normalizePhone(phone);
-  if (!canonical) throw ApiError.badRequest('Enter a valid phone number');
 
   const picked = String(city || '').trim();
   const pickedRegion = String(region || '').trim() || lookupTown(picked) || '';
   if (!picked || !pickedRegion) throw ApiError.badRequest('Choose your region and town. If your town is not listed, choose Other and type it.');
 
-  const exists = await User.findOne({ email: email.toLowerCase() });
-  if (exists) throw new ApiError(409, 'An account with this email already exists');
-  const phoneTaken = await findByPhone(canonical);
-  if (phoneTaken) throw new ApiError(409, 'An account with this phone number already exists');
-
   const address = {
     fullName: name,
-    phone: canonical,
     region: pickedRegion,
     city: picked,
     street: String(street || '').trim(),
     landmark: String(landmark || '').trim(),
     isDefault: true,
   };
-  const user = await User.create({
-    name,
-    email,
-    password,
-    phone: canonical,
-    phoneVerified: false,
-    region: pickedRegion,
-    city: picked,
-    role: 'customer',
-    addresses: [address],
-  });
+  const base = { name, password, region: pickedRegion, city: picked, role: 'customer', addresses: [address] };
+
+  if (channel === 'email') {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!email.includes('@')) throw ApiError.badRequest('Enter a valid email');
+    const exists = await User.findOne({ email });
+    if (exists) throw new ApiError(409, 'An account with this email already exists');
+    const user = await User.create({ ...base, email, emailVerified: false });
+    try {
+      await sendEmailCode(email);
+    } catch (err) {
+      await User.deleteOne({ _id: user._id });
+      throw err;
+    }
+    return res.status(201).json({
+      needsVerification: true,
+      channel: 'email',
+      email,
+      message: 'We sent a 6-digit code to your email.',
+    });
+  }
+
+  const canonical = normalizePhone(req.body.phone);
+  if (!canonical) throw ApiError.badRequest('Enter a valid phone number');
+  const phoneTaken = await findByPhone(canonical);
+  if (phoneTaken) throw new ApiError(409, 'An account with this phone number already exists');
+  address.phone = canonical;
+  const user = await User.create({ ...base, phone: canonical, phoneVerified: false, addresses: [address] });
   try {
     await sendVerifyCode(canonical);
   } catch (err) {
@@ -82,24 +121,35 @@ export async function register(req, res) {
   }
   res.status(201).json({
     needsVerification: true,
+    channel: 'phone',
     phone: canonical,
     message: 'We sent a 6-digit code to your phone.',
   });
 }
 
-export async function verifyPhone(req, res) {
-  const phone = normalizePhone(req.body.phone);
+export async function verifyContact(req, res) {
+  const channel = req.body.channel === 'email' || req.body.email ? 'email' : 'phone';
   const code = String(req.body.code || '').trim();
-  if (!phone || code.length !== 6) throw ApiError.badRequest('Enter the phone number and the 6-digit code');
-  const row = await PhoneCode.findOne({ phone, purpose: 'verify', expiresAt: { $gt: new Date() } });
-  if (!row || row.codeHash !== hashCode(code)) {
-    if (row) {
-      row.attempts += 1;
-      if (row.attempts >= 5) await row.deleteOne();
-      else await row.save();
-    }
-    throw ApiError.badRequest('That code is not correct');
+  if (code.length !== 6) throw ApiError.badRequest('Enter the 6-digit code');
+
+  if (channel === 'email') {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!email) throw ApiError.badRequest('Enter the email and the 6-digit code');
+    const row = await PhoneCode.findOne({ email, purpose: 'verify', expiresAt: { $gt: new Date() } });
+    if (!(await checkCode(row, code))) throw ApiError.badRequest('That code is not correct');
+    const user = await User.findOne({ email });
+    if (!user || !user.isActive) throw ApiError.badRequest('That code is not correct');
+    user.emailVerified = true;
+    user.lastLoginAt = new Date();
+    await user.save();
+    await PhoneCode.deleteMany({ email, purpose: 'verify' });
+    return res.json({ user: presentUser(user), token: signToken(user) });
   }
+
+  const phone = normalizePhone(req.body.phone);
+  if (!phone) throw ApiError.badRequest('Enter the phone number and the 6-digit code');
+  const row = await PhoneCode.findOne({ phone, purpose: 'verify', expiresAt: { $gt: new Date() } });
+  if (!(await checkCode(row, code))) throw ApiError.badRequest('That code is not correct');
   const user = await findByPhone(phone);
   if (!user || !user.isActive) throw ApiError.badRequest('That code is not correct');
   user.phoneVerified = true;
@@ -110,7 +160,14 @@ export async function verifyPhone(req, res) {
   res.json({ user: presentUser(user), token: signToken(user) });
 }
 
-export async function resendPhoneCode(req, res) {
+export async function resendContactCode(req, res) {
+  const channel = req.body.channel === 'email' || req.body.email ? 'email' : 'phone';
+  if (channel === 'email') {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const user = email ? await User.findOne({ email }) : null;
+    if (user && user.emailVerified === false) await sendEmailCode(email);
+    return res.json({ message: 'If that email is waiting to be verified, we sent a new code.' });
+  }
   const phone = normalizePhone(req.body.phone);
   if (!phone) throw ApiError.badRequest('Enter a valid phone number');
   const user = await findByPhone(phone);
@@ -126,8 +183,11 @@ async function authenticate(email, password) {
     : await findByPhone(raw).then(async (found) => (found ? User.findById(found._id).select('+password') : null));
   if (!user || !(await user.comparePassword(password))) throw ApiError.unauthorized('Invalid email or password');
   if (!user.isActive) throw ApiError.forbidden('This account has been disabled');
-  if (user.role === 'customer' && user.phoneVerified === false) {
+  if (user.role === 'customer' && user.phone && user.phoneVerified === false && !user.email) {
     throw ApiError.forbidden('Verify your phone number before signing in');
+  }
+  if (user.role === 'customer' && user.email && user.emailVerified === false && !user.phone) {
+    throw ApiError.forbidden('Verify your email before signing in');
   }
   user.lastLoginAt = new Date();
   await user.save();
@@ -166,7 +226,7 @@ export async function changePassword(req, res) {
   res.json({ message: 'Password updated' });
 }
 
-const RESET_OK = 'If that account is registered, we sent a 6-digit code to the phone number.';
+const RESET_OK = 'If that account is registered, we sent a 6-digit code.';
 
 export async function forgotPassword(req, res) {
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -180,9 +240,10 @@ export async function forgotPassword(req, res) {
     const token = crypto.randomBytes(24).toString('hex');
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     const smsPhone = normalizePhone(user.phone);
-    await PasswordReset.deleteMany({ email: user.email });
+    if (user.email) await PasswordReset.deleteMany({ email: user.email });
+    else if (smsPhone) await PasswordReset.deleteMany({ phone: smsPhone });
     await PasswordReset.create({
-      email: user.email,
+      email: user.email || undefined,
       phone: smsPhone || undefined,
       codeHash: hashCode(code),
       tokenHash: hashCode(token),
@@ -199,6 +260,7 @@ export async function forgotPassword(req, res) {
         console.error('[sms] password reset failed:', err.message);
       }
     }
+    if (user.email) {
     const link = `${env.webUrl}/reset-password?token=${token}`;
     await sendMail({
       to: user.email,
@@ -206,6 +268,7 @@ export async function forgotPassword(req, res) {
       text: `Your EBK password reset code is ${code}. It expires in 15 minutes.\n\nOr open this link to choose a new password:\n${link}`,
       html: `<p>Your EBK password reset code is <strong style="font-size:20px;letter-spacing:4px">${code}</strong>.</p><p>It expires in 15 minutes.</p><p><a href="${link}">Choose a new password</a></p>`,
     });
+    }
   }
   res.json({ message: RESET_OK });
 }
@@ -233,7 +296,8 @@ export async function resetPassword(req, res) {
     }
   }
   if (!reset) throw ApiError.badRequest('This reset has expired. Request a new code.');
-  const user = await User.findOne({ email: reset.email }).select('+password');
+  const found = reset.phone ? await findByPhone(reset.phone) : await User.findOne({ email: reset.email });
+  const user = found ? await User.findById(found._id).select('+password') : null;
   if (!user) throw ApiError.badRequest('This reset has expired. Request a new code.');
   user.password = password;
   await user.save();

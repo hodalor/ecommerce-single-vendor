@@ -26,7 +26,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final _code = TextEditingController();
   String? _region;
   String? _town;
-  String? _pendingPhone;
+  String? _pendingTarget;
+  String _pendingChannel = 'phone';
+  bool _useEmail = false;
   late bool _register = widget.startOnRegister;
   bool _loading = false, _obscure = true;
   String? _error;
@@ -41,7 +43,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _verify() async {
     final code = _code.text.trim();
-    if (code.length != 6 || _pendingPhone == null) {
+    if (code.length != 6 || _pendingTarget == null) {
       setState(() => _error = 'Enter the 6-digit code');
       return;
     }
@@ -50,7 +52,9 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
     });
     try {
-      await context.read<AuthState>().verifyPhone(_pendingPhone!, code);
+      await context.read<AuthState>().verifyContact(_pendingChannel == 'email'
+          ? {'channel': 'email', 'email': _pendingTarget, 'code': code}
+          : {'channel': 'phone', 'phone': _pendingTarget, 'code': code});
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       setState(() => _error = e.toString());
@@ -60,7 +64,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
-    if (_pendingPhone != null) return _verify();
+    if (_pendingTarget != null) return _verify();
     if (!_form.currentState!.validate()) return;
     setState(() {
       _loading = true;
@@ -72,20 +76,24 @@ class _AuthScreenState extends State<AuthScreen> {
         final city = _town == '__other__' ? _city.text.trim() : (_town ?? '');
         await auth.register({
           'name': _name.text.trim(),
-          'email': _email.text.trim(),
-          'phone': _phone.text.trim(),
           'password': _password.text,
           'region': _region ?? '',
           'city': city,
           'street': _street.text.trim(),
           'landmark': _landmark.text.trim(),
+          'channel': _useEmail ? 'email' : 'phone',
+          if (_useEmail) 'email': _email.text.trim(),
+          if (!_useEmail) 'phone': _phone.text.trim(),
         });
       } else {
         await auth.login(_email.text.trim(), _password.text);
       }
       if (mounted) Navigator.of(context).pop(true);
-    } on NeedsPhoneVerification catch (e) {
-      setState(() => _pendingPhone = e.phone);
+    } on NeedsVerification catch (e) {
+      setState(() {
+        _pendingChannel = e.channel;
+        _pendingTarget = e.target;
+      });
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -107,18 +115,22 @@ class _AuthScreenState extends State<AuthScreen> {
               Center(child: ClipOval(child: Image.asset('assets/images/logo.png', width: 76, height: 76))),
               const SizedBox(height: 20),
               Text(
-                _pendingPhone != null ? 'Check your phone' : (_register ? 'Create your account' : 'Welcome back'),
+                _pendingTarget != null
+                    ? (_pendingChannel == 'email' ? 'Check your email' : 'Check your phone')
+                    : (_register ? 'Create your account' : 'Welcome back'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.6),
               ),
               const SizedBox(height: 6),
               Text(
-                _pendingPhone != null ? 'Enter the 6-digit code we texted you.' : (_register ? 'Track orders and check out faster.' : 'Sign in to continue to EBK.'),
+                _pendingTarget != null
+                    ? 'Enter the 6-digit code sent to $_pendingTarget.'
+                    : (_register ? 'Use your phone number. It only takes a minute.' : 'Sign in to continue to EBK.'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.text2),
               ),
               const SizedBox(height: 28),
-              if (_pendingPhone != null)
+              if (_pendingTarget != null)
                 TextFormField(
                   controller: _code,
                   keyboardType: TextInputType.number,
@@ -135,26 +147,41 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 14),
               ],
-              TextFormField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autocorrect: false,
-                decoration: InputDecoration(labelText: _register ? 'Email' : 'Email or phone', prefixIcon: const Icon(Icons.mail_outline_rounded)),
-                validator: (v) {
-                  final value = (v ?? '').trim();
-                  if (_register) return value.contains('@') ? null : 'Enter a valid email';
-                  return value.isEmpty ? 'Enter your email or phone' : null;
-                },
-              ),
-              const SizedBox(height: 14),
-              if (_register) ...[
+              if (!_register)
+                TextFormField(
+                  controller: _email,
+                  autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'Email or phone', prefixIcon: Icon(Icons.person_outline_rounded)),
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your email or phone' : null,
+                )
+              else if (_useEmail)
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+                  validator: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email',
+                )
+              else
                 TextFormField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(labelText: 'Phone number', prefixIcon: Icon(Icons.phone_outlined)),
                   validator: (v) => (v ?? '').trim().length < 9 ? 'Enter your phone number' : null,
                 ),
-                const SizedBox(height: 14),
+              if (_register)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _useEmail = !_useEmail;
+                      _error = null;
+                    }),
+                    child: Text(_useEmail ? 'Register with phone instead' : 'Register with email instead'),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              if (_register) ...[
                 Builder(builder: (context) {
                   final locations = context.watch<SettingsState>().settings.locations;
                   final towns = ((locations.cast<Map<String, dynamic>>().where((g) => g['region'] == _region).firstOrNull?['towns']) as List?)
@@ -209,7 +236,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 }),
                 const SizedBox(height: 14),
               ],
-              if (_pendingPhone == null)
+              if (_pendingTarget == null)
               TextFormField(
                 controller: _password,
                 obscureText: _obscure,
@@ -238,10 +265,10 @@ class _AuthScreenState extends State<AuthScreen> {
                 onPressed: _loading ? null : _submit,
                 child: _loading
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : Text(_pendingPhone != null ? 'Verify phone' : (_register ? 'Create account' : 'Sign in')),
+                    : Text(_pendingTarget != null ? (_pendingChannel == 'email' ? 'Verify email' : 'Verify phone') : (_register ? 'Create account' : 'Sign in')),
               ),
               const SizedBox(height: 14),
-              if (_pendingPhone == null)
+              if (_pendingTarget == null)
               TextButton(
                 onPressed: () => setState(() {
                   _register = !_register;

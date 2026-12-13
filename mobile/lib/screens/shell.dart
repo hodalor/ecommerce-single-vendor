@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import 'account_screen.dart';
 import 'cart_screen.dart';
 import 'categories_screen.dart';
+import '../widgets/contact_bar.dart';
 import 'home_screen.dart';
 
 class Shell extends StatefulWidget {
@@ -26,9 +27,16 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final count = context.watch<CartState>().count;
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: const [HomeScreen(), CategoriesScreen(), CartScreen(), AccountScreen()],
+      body: Column(
+        children: [
+          const ContactBar(),
+          Expanded(
+            child: IndexedStack(
+              index: _index,
+              children: const [HomeScreen(), CategoriesScreen(), CartScreen(), AccountScreen()],
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6EAF1)))),

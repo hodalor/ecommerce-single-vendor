@@ -25,8 +25,10 @@ router.get('/shops', shops.listPublic);
 
 // Auth
 router.post('/auth/register', authLimiter, auth.register);
-router.post('/auth/verify-phone', authLimiter, auth.verifyPhone);
-router.post('/auth/resend-phone', authLimiter, auth.resendPhoneCode);
+router.post('/auth/verify', authLimiter, auth.verifyContact);
+router.post('/auth/verify-phone', authLimiter, auth.verifyContact);
+router.post('/auth/resend', authLimiter, auth.resendContactCode);
+router.post('/auth/resend-phone', authLimiter, auth.resendContactCode);
 router.post('/auth/login', authLimiter, auth.login);
 router.post('/auth/admin/login', authLimiter, auth.adminLogin);
 router.post('/auth/forgot-password', authLimiter, auth.forgotPassword);
