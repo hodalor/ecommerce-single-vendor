@@ -19,6 +19,14 @@ app.use(
     // Mobile apps and payment webhooks send no Origin header, so requests without one are allowed.
     origin: (origin, cb) => {
       if (!origin || env.clientOrigins.length === 0 || env.clientOrigins.includes(origin)) return cb(null, true);
+      if (env.nodeEnv !== 'production') {
+        try {
+          const host = new URL(origin).hostname;
+          if (host === 'localhost' || host === '127.0.0.1') return cb(null, true);
+        } catch {
+          /* ignore malformed origins */
+        }
+      }
       cb(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,

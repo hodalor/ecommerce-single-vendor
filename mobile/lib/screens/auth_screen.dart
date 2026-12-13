@@ -136,7 +136,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     ? 'Enter the 6-digit code sent to $_pendingTarget.'
                     : _register && _step == 2
                         ? 'Tell us where to deliver and choose a password.'
-                        : (_register ? 'Use your phone number. It only takes a minute.' : 'Sign in to continue to EBK.'),
+                        : (_register
+                            ? (_useEmail ? 'Use your email. It only takes a minute.' : 'Use your phone number. It only takes a minute.')
+                            : 'Sign in to continue to EBK.'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.text2),
               ),

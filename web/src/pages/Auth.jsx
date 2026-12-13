@@ -141,7 +141,7 @@ export function Register() {
   };
 
   const titles = {
-    contact: ['Create your account', 'Use your phone number. It only takes a minute.'],
+    contact: ['Create your account', channel === 'email' ? 'Use your email. It only takes a minute.' : 'Use your phone number. It only takes a minute.'],
     code: [pending?.channel === 'email' ? 'Check your email' : 'Check your phone', `Enter the 6-digit code sent to ${pending?.target}.`],
     profile: ['Finish your account', 'Tell us where to deliver and choose a password.'],
   };
