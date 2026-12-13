@@ -12,6 +12,7 @@ import * as payments from '../controllers/paymentController.js';
 import { uploadImages, uploadMiddleware } from '../controllers/uploadController.js';
 import * as shops from '../controllers/shopController.js';
 import * as staff from '../controllers/staffController.js';
+import * as sms from '../controllers/smsController.js';
 
 const router = Router();
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
@@ -24,6 +25,8 @@ router.get('/shops', shops.listPublic);
 
 // Auth
 router.post('/auth/register', authLimiter, auth.register);
+router.post('/auth/verify-phone', authLimiter, auth.verifyPhone);
+router.post('/auth/resend-phone', authLimiter, auth.resendPhoneCode);
 router.post('/auth/login', authLimiter, auth.login);
 router.post('/auth/admin/login', authLimiter, auth.adminLogin);
 router.post('/auth/forgot-password', authLimiter, auth.forgotPassword);
@@ -91,6 +94,7 @@ a.get('/expenses', allow('finance.view', 'finance.manage'), admin.listExpenses);
 a.post('/expenses', allow('finance.manage'), admin.createExpense);
 a.patch('/expenses/:id', allow('finance.manage'), admin.updateExpense);
 a.delete('/expenses/:id', allow('finance.manage'), admin.deleteExpense);
+a.post('/messages', allow('promotions.manage'), sms.sendPromotion);
 a.get('/customers', allow('customers.view', 'customers.manage'), admin.listCustomers);
 a.post('/customers/:id/toggle', allow('customers.manage'), admin.toggleCustomer);
 router.use('/admin', a);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
+import '../services/api.dart';
 import '../state/app_state.dart';
 
 /// Pops with `true` once the user is signed in.
@@ -22,21 +23,44 @@ class _AuthScreenState extends State<AuthScreen> {
   final _street = TextEditingController();
   final _landmark = TextEditingController();
   final _password = TextEditingController();
+  final _code = TextEditingController();
   String? _region;
   String? _town;
+  String? _pendingPhone;
   late bool _register = widget.startOnRegister;
   bool _loading = false, _obscure = true;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _phone, _city, _street, _landmark, _password]) {
+    for (final c in [_name, _email, _phone, _city, _street, _landmark, _password, _code]) {
       c.dispose();
     }
     super.dispose();
   }
 
+  Future<void> _verify() async {
+    final code = _code.text.trim();
+    if (code.length != 6 || _pendingPhone == null) {
+      setState(() => _error = 'Enter the 6-digit code');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await context.read<AuthState>().verifyPhone(_pendingPhone!, code);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _submit() async {
+    if (_pendingPhone != null) return _verify();
     if (!_form.currentState!.validate()) return;
     setState(() {
       _loading = true;
@@ -60,6 +84,8 @@ class _AuthScreenState extends State<AuthScreen> {
         await auth.login(_email.text.trim(), _password.text);
       }
       if (mounted) Navigator.of(context).pop(true);
+    } on NeedsPhoneVerification catch (e) {
+      setState(() => _pendingPhone = e.phone);
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -81,17 +107,25 @@ class _AuthScreenState extends State<AuthScreen> {
               Center(child: ClipOval(child: Image.asset('assets/images/logo.png', width: 76, height: 76))),
               const SizedBox(height: 20),
               Text(
-                _register ? 'Create your account' : 'Welcome back',
+                _pendingPhone != null ? 'Check your phone' : (_register ? 'Create your account' : 'Welcome back'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.6),
               ),
               const SizedBox(height: 6),
               Text(
-                _register ? 'Track orders and check out faster.' : 'Sign in to continue to EBK.',
+                _pendingPhone != null ? 'Enter the 6-digit code we texted you.' : (_register ? 'Track orders and check out faster.' : 'Sign in to continue to EBK.'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.text2),
               ),
               const SizedBox(height: 28),
+              if (_pendingPhone != null)
+                TextFormField(
+                  controller: _code,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: '6-digit code', prefixIcon: Icon(Icons.sms_outlined)),
+                  onFieldSubmitted: (_) => _verify(),
+                )
+              else ...[
               if (_register) ...[
                 TextFormField(
                   controller: _name,
@@ -105,8 +139,12 @@ class _AuthScreenState extends State<AuthScreen> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
-                decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
-                validator: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email',
+                decoration: InputDecoration(labelText: _register ? 'Email' : 'Email or phone', prefixIcon: const Icon(Icons.mail_outline_rounded)),
+                validator: (v) {
+                  final value = (v ?? '').trim();
+                  if (_register) return value.contains('@') ? null : 'Enter a valid email';
+                  return value.isEmpty ? 'Enter your email or phone' : null;
+                },
               ),
               const SizedBox(height: 14),
               if (_register) ...[
@@ -114,6 +152,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(labelText: 'Phone number', prefixIcon: Icon(Icons.phone_outlined)),
+                  validator: (v) => (v ?? '').trim().length < 9 ? 'Enter your phone number' : null,
                 ),
                 const SizedBox(height: 14),
                 Builder(builder: (context) {
@@ -170,6 +209,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 }),
                 const SizedBox(height: 14),
               ],
+              if (_pendingPhone == null)
               TextFormField(
                 controller: _password,
                 obscureText: _obscure,
@@ -184,6 +224,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 validator: (v) => (v ?? '').length < 6 ? 'At least 6 characters' : null,
                 onFieldSubmitted: (_) => _submit(),
               ),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 14),
                 Container(
@@ -197,9 +238,10 @@ class _AuthScreenState extends State<AuthScreen> {
                 onPressed: _loading ? null : _submit,
                 child: _loading
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : Text(_register ? 'Create account' : 'Sign in'),
+                    : Text(_pendingPhone != null ? 'Verify phone' : (_register ? 'Create account' : 'Sign in')),
               ),
               const SizedBox(height: 14),
+              if (_pendingPhone == null)
               TextButton(
                 onPressed: () => setState(() {
                   _register = !_register;

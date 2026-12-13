@@ -37,4 +37,9 @@ export const env = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.MAIL_FROM || process.env.SMTP_USER || 'EBK <noreply@ebk.com>',
   },
+  sms: {
+    apiKey: process.env.TELECONIC_API_KEY || '',
+    senderId: (process.env.TELECONIC_SENDER_ID || '').trim().slice(0, 11),
+    baseUrl: (process.env.TELECONIC_BASE_URL || 'https://sms.teleconic.com/api/v1').replace(/\/$/, ''),
+  },
 };

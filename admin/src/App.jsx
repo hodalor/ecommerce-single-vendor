@@ -15,6 +15,7 @@ import PromotionDetail from './pages/PromotionDetail';
 import Settings from './pages/Settings';
 import Shops from './pages/Shops';
 import Staff from './pages/Staff';
+import Messages from './pages/Messages';
 
 const ACCESS = [
   ['/', ['dashboard.overview', 'dashboard.finance']],
@@ -22,6 +23,7 @@ const ACCESS = [
   ['/products', ['products.view', 'products.manage']],
   ['/categories', ['categories.manage']],
   ['/promotions', ['promotions.manage']],
+  ['/messages', ['promotions.manage']],
   ['/customers', ['customers.view', 'customers.manage']],
   ['/finance', ['finance.view', 'finance.manage']],
   ['/shops', ['shops.manage']],
@@ -62,6 +64,7 @@ export default function App() {
         <Route path="products/:id" element={<Need any={['products.view', 'products.manage']}><ProductForm /></Need>} />
         <Route path="categories" element={<Need any={['categories.manage']}><Categories /></Need>} />
         <Route path="promotions" element={<Need any={['promotions.manage']}><Promotions /></Need>} />
+        <Route path="messages" element={<Need any={['promotions.manage']}><Messages /></Need>} />
         <Route path="promotions/:id" element={<Need any={['promotions.manage']}><PromotionDetail /></Need>} />
         <Route path="orders" element={<Need any={['orders.view', 'orders.manage']}><Orders /></Need>} />
         <Route path="orders/:id" element={<Need any={['orders.view', 'orders.manage']}><OrderDetail /></Need>} />

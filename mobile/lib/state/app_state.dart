@@ -35,6 +35,11 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> verifyPhone(String phone, String code) async {
+    user = await Api.instance.verifyPhone(phone, code);
+    notifyListeners();
+  }
+
   Future<void> refresh() async {
     user = await Api.instance.me();
     notifyListeners();

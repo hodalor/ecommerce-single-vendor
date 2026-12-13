@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Package, FolderTree, ShoppingCart, Users, Wallet, LogOut, Menu, ExternalLink, Gift, Settings, MapPin, UserCog,
+  LayoutDashboard, Package, FolderTree, ShoppingCart, Users, Wallet, LogOut, Menu, ExternalLink, Gift, Settings, MapPin, UserCog, MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/products', label: 'Products', icon: Package, any: ['products.view', 'products.manage'] },
   { to: '/categories', label: 'Categories', icon: FolderTree, any: ['categories.manage'] },
   { to: '/promotions', label: 'Promotions', icon: Gift, any: ['promotions.manage'] },
+  { to: '/messages', label: 'Messages', icon: MessageSquare, any: ['promotions.manage'] },
   { to: '/customers', label: 'Customers', icon: Users, any: ['customers.view', 'customers.manage'] },
   { to: '/finance', label: 'Finance', icon: Wallet, any: ['finance.view', 'finance.manage'] },
   { to: '/shops', label: 'Shops', icon: MapPin, any: ['shops.manage'] },

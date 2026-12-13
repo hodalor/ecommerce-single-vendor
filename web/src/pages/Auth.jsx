@@ -59,8 +59,8 @@ export function Login() {
     <AuthShell title="Welcome back" subtitle="Sign in to continue to your account.">
       <form onSubmit={submit} className="stack">
         <label className="field">
-          <span>Email</span>
-          <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <span>Email or phone</span>
+          <input required autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </label>
         <label className="field">
           <span>Password</span>
@@ -78,13 +78,15 @@ export function Login() {
 }
 
 export function Register() {
-  const { register } = useAuth();
+  const { register, verifyPhone, resendPhone } = useAuth();
   const { settings } = useSettings();
   const zones = settings.store.deliveryZones || [];
   const locations = settings.store.locations || [];
   const redirect = useRedirect();
   const location = useLocation();
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', region: '', city: '', street: '', landmark: '' });
+  const [pendingPhone, setPendingPhone] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -94,7 +96,22 @@ export function Register() {
     setError('');
     setLoading(true);
     try {
-      await register(form);
+      const result = await register(form);
+      if (result?.needsVerification) setPendingPhone(result.phone);
+      else redirect();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const confirm = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await verifyPhone(pendingPhone, code);
       redirect();
     } catch (err) {
       setError(err.message);
@@ -104,7 +121,18 @@ export function Register() {
   };
 
   return (
-    <AuthShell title="Create your account" subtitle="It takes less than a minute.">
+    <AuthShell title={pendingPhone ? 'Check your phone' : 'Create your account'} subtitle={pendingPhone ? `Enter the 6-digit code sent to ${pendingPhone}.` : 'It takes less than a minute.'}>
+      {pendingPhone ? (
+        <form onSubmit={confirm} className="stack">
+          <label className="field">
+            <span>6-digit code</span>
+            <input inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+          </label>
+          {error && <div className="alert">{error}</div>}
+          <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Checking…' : 'Verify phone'}</button>
+          <button type="button" className="btn btn-outline btn-block" disabled={loading} onClick={() => resendPhone(pendingPhone).catch((err) => setError(err.message))}>Send the code again</button>
+        </form>
+      ) : (
       <form onSubmit={submit} className="stack">
         <label className="field">
           <span>Full name</span>
@@ -116,7 +144,7 @@ export function Register() {
         </label>
         <label className="field">
           <span>Phone number</span>
-          <input type="tel" autoComplete="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
+          <input type="tel" required autoComplete="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
         </label>
         <LocationFields
           locations={locations}
@@ -140,6 +168,7 @@ export function Register() {
         {error && <div className="alert">{error}</div>}
         <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Creating account…' : 'Create account'}</button>
       </form>
+      )}
       <p className="auth-switch">
         Already have an account? <Link to="/login" state={location.state}>Sign in</Link>
       </p>
@@ -148,17 +177,19 @@ export function Register() {
 }
 
 export function ForgotPassword() {
-  const [email, setEmail] = useState('');
+  const [account, setAccount] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const byPhone = account.trim() && !account.includes('@');
 
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
-      const d = await api('/auth/forgot-password', { method: 'POST', body: { email } });
+      const body = byPhone ? { phone: account.trim() } : { email: account.trim() };
+      const d = await api('/auth/forgot-password', { method: 'POST', body });
       setMessage(d.message);
     } catch (err) {
       setError(err.message);
@@ -167,21 +198,25 @@ export function ForgotPassword() {
     }
   };
 
+  const next = byPhone
+    ? `/reset-password?phone=${encodeURIComponent(account.trim())}`
+    : `/reset-password?email=${encodeURIComponent(account.trim())}`;
+
   return (
-    <AuthShell title="Reset your password" subtitle="We will email a 6-digit code and a link.">
+    <AuthShell title="Reset your password" subtitle="We will text a 6-digit code to the phone on the account.">
       {message ? (
         <>
           <p>{message}</p>
-          <Link className="btn btn-primary btn-lg btn-block" to={`/reset-password?email=${encodeURIComponent(email)}`}>Enter the code</Link>
+          <Link className="btn btn-primary btn-lg btn-block" to={next}>Enter the code</Link>
         </>
       ) : (
         <form onSubmit={submit} className="stack">
           <label className="field">
-            <span>Email</span>
-            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <span>Email or phone</span>
+            <input required autoComplete="username" value={account} onChange={(e) => setAccount(e.target.value)} />
           </label>
           {error && <div className="alert">{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Sending…' : 'Send reset email'}</button>
+          <button className="btn btn-primary btn-lg btn-block" disabled={loading}>{loading ? 'Sending…' : 'Send code'}</button>
         </form>
       )}
       <p className="auth-switch"><Link to="/login">Back to sign in</Link></p>
@@ -193,7 +228,7 @@ export function ResetPassword() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get('token') || '';
-  const [form, setForm] = useState({ email: params.get('email') || '', code: '', password: '' });
+  const [form, setForm] = useState({ email: params.get('email') || '', phone: params.get('phone') || '', code: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -204,7 +239,9 @@ export function ResetPassword() {
     try {
       await api('/auth/reset-password', {
         method: 'POST',
-        body: token ? { token, password: form.password } : { email: form.email, code: form.code, password: form.password },
+        body: token
+          ? { token, password: form.password }
+          : { email: form.email, phone: form.phone, code: form.code, password: form.password },
       });
       navigate('/login', { replace: true });
     } catch (err) {
@@ -215,13 +252,13 @@ export function ResetPassword() {
   };
 
   return (
-    <AuthShell title="Choose a new password" subtitle={token ? 'This link came from your email.' : 'Enter the 6-digit code from your email.'}>
+    <AuthShell title="Choose a new password" subtitle={token ? 'This link came from your email.' : 'Enter the 6-digit code from your phone.'}>
       <form onSubmit={submit} className="stack">
         {!token && (
           <>
             <label className="field">
-              <span>Email</span>
-              <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <span>{form.phone ? 'Phone' : 'Email'}</span>
+              <input required value={form.phone || form.email} onChange={(e) => setForm(form.phone ? { ...form, phone: e.target.value } : { ...form, email: e.target.value })} />
             </label>
             <label className="field">
               <span>6-digit code</span>

@@ -5,6 +5,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { getSettings } from '../settings.js';
 import { adjustComboSold, releaseOrderStock, requirementsFromItems, reserveStock } from '../inventory.js';
 import { paystack } from './paystack.js';
+import { sendSms } from '../sms.js';
 
 // To add a channel (e.g. MTN MoMo direct): implement { initialize, verify } in a sibling file,
 // register it here, and mark it `implemented: true` in DEFAULT_SETTINGS.payments.channels.
@@ -75,6 +76,14 @@ export async function markOrderPaid(order, { amount, gatewayChannel, provider })
     }
   }
   await order.save();
+  if (order.paymentStatus === 'paid') {
+    const total = Number(order.total || 0).toFixed(2);
+    sendSms({
+      to: order.shippingAddress?.phone,
+      message: `EBK: payment received for order ${order.orderNumber}. Total GHS ${total}. We will update you as it moves.`,
+      reference: `paid-${order._id}`,
+    }).catch((err) => console.error('[sms] payment notice failed:', err.message));
+  }
   return order;
 }
 
