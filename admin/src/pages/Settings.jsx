@@ -171,6 +171,12 @@ function useList(list, onChange) {
 
 function ContentTab({ value, onChange }) {
   const set = (k, v) => onChange({ ...value, [k]: v });
+  const about = value.aboutPage || {};
+  const patchAbout = (patch) => set('aboutPage', { ...about, ...patch });
+  const patchCards = (key, index, patch) => {
+    const cards = (about[key] || []).map((item, i) => (i === index ? { ...item, ...patch } : item));
+    patchAbout({ [key]: cards });
+  };
   const ann = useList(value.announcements, (v) => set('announcements', v));
   const faqs = useList(value.faqs, (v) => set('faqs', v));
   const pages = useList(value.pages, (v) => set('pages', v));
@@ -245,29 +251,48 @@ function ContentTab({ value, onChange }) {
 
       <section className="panel">
         <h3>About page</h3>
-        <p className="muted small">Mission, vision and values on the About page. The customer total is counted from registered accounts, and brand logos come from the brand list on the Homepage tab.</p>
+        <p className="muted small">Every heading and paragraph on the About page. Customer count, years, and brand logos stay live. The line under the welcome uses the tagline on the Branding tab. The address line uses the address in Footer above.</p>
         <div className="form-row">
-          <Field label="Welcome line"><input value={value.aboutPage?.welcome || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, welcome: e.target.value })} /></Field>
-          <Field label="Year established"><input value={value.aboutPage?.since || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, since: e.target.value })} /></Field>
+          <Field label="Welcome line"><input value={about.welcome || ''} onChange={(e) => patchAbout({ welcome: e.target.value })} /></Field>
+          <Field label="Year established"><input value={about.since || ''} onChange={(e) => patchAbout({ since: e.target.value })} /></Field>
         </div>
-        <Field label="Mission"><textarea rows={3} value={value.aboutPage?.mission || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, mission: e.target.value })} /></Field>
-        <Field label="Vision"><textarea rows={3} value={value.aboutPage?.vision || ''} onChange={(e) => set('aboutPage', { ...value.aboutPage, vision: e.target.value })} /></Field>
-        {(value.aboutPage?.values || []).map((item, i) => (
-          <div key={i} className="form-row">
+        <div className="form-row">
+          <Field label="Shop button"><input value={about.shopLabel || ''} onChange={(e) => patchAbout({ shopLabel: e.target.value })} /></Field>
+          <Field label="Shops button"><input value={about.shopsLabel || ''} onChange={(e) => patchAbout({ shopsLabel: e.target.value })} /></Field>
+        </div>
+        <Field label="What we sell heading"><input value={about.storyTitle || ''} onChange={(e) => patchAbout({ storyTitle: e.target.value })} /></Field>
+        <Field label="What we sell" hint="This is the paragraph on the About page. Until you change it, it shows the footer About the store text.">
+          <textarea rows={4} value={about.story || value.footer?.about || ''} onChange={(e) => patchAbout({ story: e.target.value })} />
+        </Field>
+        <div className="form-row">
+          <Field label="Mission heading"><input value={about.missionTitle || ''} onChange={(e) => patchAbout({ missionTitle: e.target.value })} /></Field>
+          <Field label="Vision heading"><input value={about.visionTitle || ''} onChange={(e) => patchAbout({ visionTitle: e.target.value })} /></Field>
+        </div>
+        <Field label="Mission"><textarea rows={3} value={about.mission || ''} onChange={(e) => patchAbout({ mission: e.target.value })} /></Field>
+        <Field label="Vision"><textarea rows={3} value={about.vision || ''} onChange={(e) => patchAbout({ vision: e.target.value })} /></Field>
+        <Field label="Values heading"><input value={about.valuesTitle || ''} onChange={(e) => patchAbout({ valuesTitle: e.target.value })} /></Field>
+        {(about.values || []).map((item, i) => (
+          <div key={`value-${i}`} className="form-row">
             <Field label={`Value ${i + 1}`}>
-              <input value={item.title} onChange={(e) => {
-                const values = value.aboutPage.values.map((v, j) => (j === i ? { ...v, title: e.target.value } : v));
-                set('aboutPage', { ...value.aboutPage, values });
-              }} />
+              <input value={item.title} onChange={(e) => patchCards('values', i, { title: e.target.value })} />
             </Field>
             <Field label="What it means">
-              <input value={item.text} onChange={(e) => {
-                const values = value.aboutPage.values.map((v, j) => (j === i ? { ...v, text: e.target.value } : v));
-                set('aboutPage', { ...value.aboutPage, values });
-              }} />
+              <input value={item.text} onChange={(e) => patchCards('values', i, { text: e.target.value })} />
             </Field>
           </div>
         ))}
+        <Field label="Why shop with us heading"><input value={about.reasonsTitle || ''} onChange={(e) => patchAbout({ reasonsTitle: e.target.value })} /></Field>
+        {(about.reasons || []).map((item, i) => (
+          <div key={`reason-${i}`} className="form-row">
+            <Field label={`Reason ${i + 1}`}>
+              <input value={item.title} onChange={(e) => patchCards('reasons', i, { title: e.target.value })} />
+            </Field>
+            <Field label="Text">
+              <input value={item.text} onChange={(e) => patchCards('reasons', i, { text: e.target.value })} />
+            </Field>
+          </div>
+        ))}
+        <Field label="Brands heading"><input value={about.brandsTitle || ''} onChange={(e) => patchAbout({ brandsTitle: e.target.value })} /></Field>
       </section>
 
       <section className="panel">

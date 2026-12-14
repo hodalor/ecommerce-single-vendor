@@ -74,6 +74,7 @@ a.delete('/shops/:id', allow('shops.manage'), shops.deleteShop);
 a.get('/staff', allow('staff.manage'), staff.listStaff);
 a.post('/staff', allow('staff.manage'), staff.createStaff);
 a.patch('/staff/:id', allow('staff.manage'), staff.updateStaff);
+a.delete('/staff/:id', allow('staff.manage'), staff.deleteStaff);
 a.post('/categories', allow('categories.manage'), categories.createCategory);
 a.patch('/categories/:id', allow('categories.manage'), categories.updateCategory);
 a.delete('/categories/:id', allow('categories.manage'), categories.deleteCategory);
@@ -101,6 +102,7 @@ a.delete('/expenses/:id', allow('finance.manage'), admin.deleteExpense);
 a.post('/messages', allow('promotions.manage'), sms.sendPromotion);
 a.get('/customers', allow('customers.view', 'customers.manage'), admin.listCustomers);
 a.post('/customers/:id/toggle', allow('customers.manage'), admin.toggleCustomer);
+a.delete('/customers/:id', allow('customers.manage'), admin.deleteCustomer);
 router.use('/admin', a);
 
 export default router;

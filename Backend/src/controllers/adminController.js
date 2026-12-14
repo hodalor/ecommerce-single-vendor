@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import Expense, { EXPENSE_CATEGORIES } from '../models/Expense.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
 import { can } from '../config/access.js';
+import { deleteAccount } from '../services/accountDeletion.js';
 
 function rangeFromQuery(query) {
   const days = Math.min(365, Math.max(1, parseInt(query.days, 10) || 30));
@@ -261,6 +262,13 @@ export async function listCustomers(req, res) {
     page,
     pages: Math.ceil(total / limit),
   });
+}
+
+export async function deleteCustomer(req, res) {
+  const user = await User.findOne({ _id: req.params.id, role: 'customer' });
+  if (!user) throw ApiError.notFound('Customer not found');
+  await deleteAccount({ user, remark: req.body.remark, deletedBy: req.user._id });
+  res.json({ message: 'Account deleted' });
 }
 
 export async function toggleCustomer(req, res) {

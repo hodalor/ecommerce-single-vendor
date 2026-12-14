@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { PERMISSIONS, ROLES, STAFF_ROLES, presentUser } from '../config/access.js';
+import { deleteAccount } from '../services/accountDeletion.js';
 
 function catalog() {
   return {
@@ -62,6 +63,13 @@ export async function updateStaff(req, res) {
   }
   await user.save();
   res.json({ user: presentUser(user) });
+}
+
+export async function deleteStaff(req, res) {
+  const user = await User.findOne({ _id: req.params.id, role: { $in: STAFF_ROLES } });
+  if (!user) throw ApiError.notFound('Staff member not found');
+  await deleteAccount({ user, remark: req.body.remark, deletedBy: req.user._id });
+  res.json({ message: 'Account deleted' });
 }
 
 function sanitize(list) {

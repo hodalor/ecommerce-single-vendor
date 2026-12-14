@@ -28,8 +28,8 @@ export default function About() {
             ))}
           </div>
           <div className="about-cta">
-            <Link to="/shop" className="btn about-btn-solid">Explore products</Link>
-            <Link to="/shops" className="btn about-btn-ghost"><Store size={16} /> Our shops</Link>
+            <Link to="/shop" className="btn about-btn-solid">{about.shopLabel || 'Explore products'}</Link>
+            <Link to="/shops" className="btn about-btn-ghost"><Store size={16} /> {about.shopsLabel || 'Our shops'}</Link>
           </div>
         </div>
       </section>
@@ -55,8 +55,8 @@ export default function About() {
 
       <section className="container about-story">
         <div>
-          <h2>What we sell</h2>
-          <p>{content.footer?.about}</p>
+          <h2>{about.storyTitle || 'What we sell'}</h2>
+          <p>{about.story || content.footer?.about}</p>
           {content.footer?.address && <p className="muted">{content.footer.address}{about.since ? ` · Established ${about.since}` : ''}</p>}
         </div>
         <div className="about-cats">
@@ -72,19 +72,19 @@ export default function About() {
       <section className="container about-split">
         <article className="card about-mission">
           <span className="about-icon"><BadgeCheck size={18} /></span>
-          <h2>Our mission</h2>
+          <h2>{about.missionTitle || 'Our mission'}</h2>
           <p>{about.mission}</p>
         </article>
         <article className="card about-vision">
           <span className="about-icon"><Zap size={18} /></span>
-          <h2>Our vision</h2>
+          <h2>{about.visionTitle || 'Our vision'}</h2>
           <p>{about.vision}</p>
         </article>
       </section>
 
       {about.values?.length > 0 && (
         <section className="container">
-          <h2 className="about-heading">What we stand for</h2>
+          <h2 className="about-heading">{about.valuesTitle || 'What we stand for'}</h2>
           <div className="about-values">
             {about.values.map((item, i) => {
               const Icon = valueIcons[i % valueIcons.length];
@@ -100,18 +100,26 @@ export default function About() {
         </section>
       )}
 
-      <section className="container about-why">
-        <h2 className="about-heading">Why shop with us</h2>
-        <div className="about-values">
-          <article className="card about-value tone-0"><span className="about-icon"><Truck size={18} /></span><h3>Delivery you can check</h3><p>Free or paid depends on your town, and you see that before you pay.</p></article>
-          <article className="card about-value tone-1"><span className="about-icon"><ShieldCheck size={18} /></span><h3>Genuine products</h3><p>Phones, laptops and electronics from authorised channels, with a warranty.</p></article>
-          <article className="card about-value tone-2"><span className="about-icon"><BadgeCheck size={18} /></span><h3>Pay the way you want</h3><p>Mobile money, card, or pay on delivery where that option is on.</p></article>
-          <article className="card about-value tone-3"><span className="about-icon"><Headphones size={18} /></span><h3>A person on the line</h3><p>{content.footer?.phone || 'Call the shop'} and we will help you track an order.</p></article>
-        </div>
-      </section>
+      {(about.reasons || []).length > 0 && (
+        <section className="container about-why">
+          <h2 className="about-heading">{about.reasonsTitle || 'Why shop with us'}</h2>
+          <div className="about-values">
+            {about.reasons.map((item, i) => {
+              const Icon = [Truck, ShieldCheck, BadgeCheck, Headphones][i % 4];
+              return (
+                <article key={item.title} className={`card about-value tone-${i % 4}`}>
+                  <span className="about-icon"><Icon size={18} /></span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="container about-brands">
-        <h2 className="about-heading">Brands we carry</h2>
+        <h2 className="about-heading">{about.brandsTitle || 'Brands we carry'}</h2>
         {brands.length === 0 ? (
           <p className="muted">Brand logos added in the admin appear here.</p>
         ) : (

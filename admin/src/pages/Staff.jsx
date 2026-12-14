@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { api } from '../lib/api';
 import { Modal, PageHeader } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 
 const EMPTY = { name: '', email: '', password: '', role: 'orders', permissions: [], isActive: true };
 
@@ -14,6 +15,9 @@ export default function Staff() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
+  const [removing, setRemoving] = useState(null);
+  const [remark, setRemark] = useState('');
+  const { user: me } = useAuth();
 
   const load = () => api('/admin/staff').then((d) => {
     setStaff(d.staff);
@@ -73,6 +77,22 @@ export default function Staff() {
     }
   };
 
+  const remove = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await api(`/admin/staff/${removing._id}`, { method: 'DELETE', body: { remark } });
+      setRemoving(null);
+      setRemark('');
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const groups = catalog.reduce((acc, item) => {
     acc[item.group] = acc[item.group] || [];
     acc[item.group].push(item);
@@ -87,7 +107,22 @@ export default function Staff() {
         subtitle="Give each person only the parts of the store they work on."
         actions={<button type="button" className="btn btn-primary" onClick={() => { close(); setOpen(true); }}><Plus size={16} /> Add user</button>}
       />
-      {error && <div className="alert">{error}</div>}
+      {error && !removing && <div className="alert">{error}</div>}
+      {removing && (
+        <Modal title={`Delete ${removing.name}`} onClose={() => { setRemoving(null); setRemark(''); setError(''); }}>
+          <form className="form-card" onSubmit={remove}>
+            <p className="muted small">This removes the account. Past orders stay on the order list. Add a remark so there is a record of why.</p>
+            <label className="field">Remark
+              <textarea rows={3} required minLength={3} maxLength={500} value={remark} onChange={(e) => setRemark(e.target.value)} placeholder="Why is this account being deleted?" />
+            </label>
+            {error && <div className="alert">{error}</div>}
+            <div className="row-actions">
+              <button className="btn btn-outline danger" disabled={saving || remark.trim().length < 3}>{saving ? 'Deleting…' : 'Delete account'}</button>
+              <button type="button" className="btn" onClick={() => { setRemoving(null); setRemark(''); setError(''); }}>Cancel</button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {open && (
       <Modal wide title={editing ? 'Edit user' : 'Add a user'} onClose={close}>
       <form className="form-card" onSubmit={save}>
@@ -135,7 +170,12 @@ export default function Staff() {
                 <td>{user.email}</td>
                 <td>{roles.find((r) => r.key === user.role)?.label || user.role}</td>
                 <td className="muted small">{(user.permissions || []).length} permissions</td>
-                <td className="right"><button type="button" className="btn btn-sm" onClick={() => edit(user)}>Edit</button></td>
+                <td className="right">
+                  <button type="button" className="btn btn-sm" onClick={() => edit(user)}>Edit</button>
+                  {me?._id !== user._id && (
+                    <button type="button" className="btn btn-sm btn-outline danger" style={{ marginLeft: 8 }} onClick={() => { setError(''); setRemark(''); setRemoving(user); }}>Delete</button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
