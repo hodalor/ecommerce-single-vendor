@@ -6,9 +6,11 @@ export function deliveryMode(zones, region, city) {
   const key = String(city || '').trim().toLowerCase();
   const regionKey = String(region || '').trim().toLowerCase();
   if (!key) return null;
-  const matches = (zones || []).filter((z) => z.city?.trim().toLowerCase() === key && z.mode !== 'off');
+  const matches = (zones || []).filter((z) => z.city?.trim().toLowerCase() === key);
   const regional = matches.filter((z) => !z.region || z.region.trim().toLowerCase() === regionKey);
-  return (regional[0] || matches[0] || null)?.mode || null;
+  const mode = (regional[0] || matches[0])?.mode;
+  if (mode === 'off' || mode === 'free') return mode;
+  return 'paid';
 }
 
 export default function LocationFields({ locations = [], zones = [], region, city, onChange }) {
@@ -62,8 +64,8 @@ export default function LocationFields({ locations = [], zones = [], region, cit
         </label>
       )}
       {city && mode === 'free' && <p className="muted small span-2">This town qualifies for free delivery once your order reaches the free-delivery amount.</p>}
-      {city && mode === 'paid' && <p className="muted small span-2">This town has paid delivery.</p>}
-      {city && !mode && zones.length > 0 && <p className="muted small span-2">We do not deliver to this town yet. You can still save it and we will tell you at checkout.</p>}
+      {city && mode === 'paid' && <p className="muted small span-2">Paid delivery applies to this town.</p>}
+      {city && mode === 'off' && <p className="muted small span-2" style={{ color: 'var(--danger)' }}>We do not deliver to this town.</p>}
     </>
   );
 }

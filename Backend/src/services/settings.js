@@ -120,8 +120,8 @@ function validate(next) {
         const region = String(z.region || '').trim() || lookupTown(city) || '';
         return { region, city, mode };
       })
-      .filter((z) => z.city && z.mode !== 'off')
-      .slice(0, 500),
+      .filter((z) => z.city && ['free', 'paid', 'off'].includes(z.mode))
+      .slice(0, 2000),
   };
   delete next.store.locations;
   next.branding.siteName = next.branding.siteName?.trim() || DEFAULT_SETTINGS.branding.siteName;
@@ -171,46 +171,37 @@ export function computeDeliveryFee(settings, subtotal) {
 }
 
 /**
- * When delivery zones are set, only those cities can receive an order.
- * `free` cities follow the free-delivery threshold. `paid` cities always pay the fee.
- * With no zones configured, every city is eligible (legacy behaviour).
+ * Every town is delivered to, and delivery is paid, unless an admin has tagged it.
+ * `off` towns cannot be ordered. `free` towns follow the free-delivery threshold.
+ * A town with no tag, including one the customer typed, stays paid.
  */
 export function resolveDelivery(settings, subtotal, city, region) {
   const { freeDeliveryThreshold, deliveryFee, deliveryZones = [] } = settings.store;
-  const zones = deliveryZones.filter((z) => z.city && z.mode !== 'off');
-  const feeForOpen = () => {
-    if (subtotal <= 0) return 0;
-    return freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : deliveryFee;
-  };
-
-  if (!zones.length) {
-    return { available: true, deliveryFee: feeForOpen(), mode: 'open', city: city || '' };
-  }
-
+  const paidFee = subtotal <= 0 ? 0 : deliveryFee;
   const key = String(city || '').trim().toLowerCase();
   const regionKey = String(region || '').trim().toLowerCase();
-  let matches = zones.filter((z) => z.city.trim().toLowerCase() === key);
+
+  let matches = (deliveryZones || []).filter((z) => z.city && z.city.trim().toLowerCase() === key);
   if (regionKey) {
-    const regional = matches.filter((z) => String(z.region || '').trim().toLowerCase() === regionKey);
+    const regional = matches.filter((z) => !z.region || String(z.region).trim().toLowerCase() === regionKey);
     if (regional.length) matches = regional;
   }
   const zone = matches[0];
-  if (!zone) {
+
+  if (zone?.mode === 'off') {
     return {
       available: false,
       deliveryFee: 0,
-      mode: null,
+      mode: 'off',
       city: city || '',
-      reason: 'We do not deliver to this city. Choose a city we deliver to.',
+      reason: 'We do not deliver to this town.',
     };
   }
 
-  if (subtotal <= 0) return { available: true, deliveryFee: 0, mode: zone.mode, city: zone.city };
-  if (zone.mode === 'paid') return { available: true, deliveryFee, mode: 'paid', city: zone.city };
-  return {
-    available: true,
-    deliveryFee: freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : deliveryFee,
-    mode: 'free',
-    city: zone.city,
-  };
+  if (zone?.mode === 'free') {
+    const fee = subtotal <= 0 || (freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold) ? 0 : deliveryFee;
+    return { available: true, deliveryFee: fee, mode: 'free', city: zone.city || city || '' };
+  }
+
+  return { available: true, deliveryFee: paidFee, mode: 'paid', city: city || '' };
 }

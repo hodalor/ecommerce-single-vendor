@@ -6,12 +6,11 @@ import { formatPrice, FALLBACK_IMG } from '../lib/format';
 
 export default function Cart() {
   const { items, subtotal, setQuantity, remove, count } = useCart();
-  const { settings, deliveryFeeFor } = useSettings();
+  const { settings } = useSettings();
   const navigate = useNavigate();
   const zones = settings.store.deliveryZones || [];
   const threshold = settings.store.freeDeliveryThreshold;
-  const delivery = zones.length ? null : deliveryFeeFor(subtotal);
-  const progress = threshold > 0 ? Math.min(100, (subtotal / threshold) * 100) : 100;
+  const hasFreeTowns = zones.some((z) => z.mode === 'free');
 
   if (!items.length) {
     return (
@@ -71,25 +70,16 @@ export default function Cart() {
 
         <aside className="summary card">
           <h3>Order summary</h3>
-          {zones.length ? (
-            <div className="ship-progress">
-              <Truck size={16} />
-              <span>Delivery is available in selected cities. The fee is confirmed at checkout.</span>
-            </div>
-          ) : (
-            <div className="ship-progress">
-              <Truck size={16} />
-              <span>
-                {delivery === 0
-                  ? 'You qualify for free delivery'
-                  : <>Add <strong>{formatPrice(threshold - subtotal)}</strong> more for free delivery</>}
-              </span>
-              <div className="bar"><i style={{ width: `${progress}%` }} /></div>
-            </div>
-          )}
+          <div className="ship-progress">
+            <Truck size={16} />
+            <span>
+              We deliver to every town unless it is marked unavailable. The fee is confirmed at checkout.
+              {hasFreeTowns && threshold > 0 && <> Selected towns get free delivery above <strong>{formatPrice(threshold)}</strong>.</>}
+            </span>
+          </div>
           <div className="row"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
-          <div className="row"><span>Delivery</span><span>{zones.length ? 'At checkout' : delivery ? formatPrice(delivery) : 'Free'}</span></div>
-          <div className="row total"><span>Total</span><span>{formatPrice(subtotal + (delivery || 0))}</span></div>
+          <div className="row"><span>Delivery</span><span>At checkout</span></div>
+          <div className="row total"><span>Total</span><span>{formatPrice(subtotal)}</span></div>
           <button className="btn btn-primary btn-lg btn-block" onClick={() => navigate('/checkout')}>
             Checkout <ArrowRight size={18} />
           </button>

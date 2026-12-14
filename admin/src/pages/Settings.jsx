@@ -512,6 +512,7 @@ function StoreTab({ value, onChange, locations = [] }) {
   const [region, setRegion] = useState(locations[0]?.region || 'Volta');
   const [query, setQuery] = useState('');
   const [custom, setCustom] = useState('');
+  const [customMode, setCustomMode] = useState('free');
   const activeRegion = locations.some((g) => g.region === region) ? region : (locations[0]?.region || '');
   const catalogTowns = locations.find((g) => g.region === activeRegion)?.towns || [];
   const extra = zones
@@ -520,16 +521,19 @@ function StoreTab({ value, onChange, locations = [] }) {
   const towns = [...catalogTowns, ...extra].filter((t) => t.toLowerCase().includes(query.trim().toLowerCase()));
   const modeOf = (city) => {
     const hit = zones.find((z) => z.city?.toLowerCase() === city.toLowerCase() && (!z.region || z.region === activeRegion));
-    return hit?.mode === 'free' || hit?.mode === 'paid' ? hit.mode : 'off';
+    return hit?.mode === 'free' || hit?.mode === 'off' ? hit.mode : 'paid';
   };
   const setMode = (city, mode) => {
     const rest = zones.filter((z) => !(z.city?.toLowerCase() === city.toLowerCase() && (!z.region || z.region === activeRegion)));
-    onChange({ ...value, deliveryZones: mode === 'off' ? rest : [...rest, { region: activeRegion, city, mode }] });
+    onChange({
+      ...value,
+      deliveryZones: mode === 'paid' ? rest : [...rest, { region: activeRegion, city, mode }],
+    });
   };
   const addCustom = () => {
     const city = custom.trim();
     if (!city || !activeRegion) return;
-    setMode(city, 'paid');
+    setMode(city, customMode);
     setCustom('');
   };
   return (
@@ -544,8 +548,8 @@ function StoreTab({ value, onChange, locations = [] }) {
           <div>
             <h3>Regions, cities and towns</h3>
             <p className="muted small">
-              All 16 regions are listed with their towns. Choose free delivery, paid delivery, or do not deliver.
-              Customers whose town is missing can choose Other and type it. A typed town gets delivery only after you set it here.
+              Every town is delivered to, and delivery is paid, until you change it.
+              Mark a town for free delivery, or turn delivery off. Customers can choose Other and type a town that is not listed. A typed town stays paid unless you add it here.
             </p>
           </div>
         </div>
@@ -564,9 +568,9 @@ function StoreTab({ value, onChange, locations = [] }) {
             <div key={city} className="zone-row">
               <span>{city}</span>
               <select value={modeOf(city)} onChange={(e) => setMode(city, e.target.value)}>
-                <option value="off">Do not deliver</option>
+                <option value="paid">Paid delivery</option>
                 <option value="free">Qualifies for free delivery</option>
-                <option value="paid">Paid delivery only</option>
+                <option value="off">Do not deliver</option>
               </select>
             </div>
           ))}
@@ -574,7 +578,11 @@ function StoreTab({ value, onChange, locations = [] }) {
         </div>
         <div className="zone-row" style={{ marginTop: 12 }}>
           <input value={custom} placeholder="Add a missing town in this region" onChange={(e) => setCustom(e.target.value)} />
-          <button type="button" className="btn btn-outline btn-sm" onClick={addCustom}><Plus size={15} /> Add as paid</button>
+          <select value={customMode} onChange={(e) => setCustomMode(e.target.value)}>
+            <option value="free">Qualifies for free delivery</option>
+            <option value="off">Do not deliver</option>
+          </select>
+          <button type="button" className="btn btn-outline btn-sm" onClick={addCustom}><Plus size={15} /> Add town</button>
         </div>
         <h3 className="mt">Online payments</h3>
         <Field label="Time allowed to complete payment (minutes)" hint="(5–1440)">

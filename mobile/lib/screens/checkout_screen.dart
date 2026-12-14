@@ -19,11 +19,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   late final Map<String, TextEditingController> _c;
   String _region = '';
   String? _town;
+  String _receiverRegion = '';
+  String? _receiverTown;
+  bool _forSomeoneElse = false;
   String _payment = 'cash_on_delivery';
   Map<String, dynamic>? _quote;
   bool _submitting = false;
   List<Map<String, String>> _methods = const [];
-  List<Map<String, String>> _zones = const [];
   List<Map<String, dynamic>> _locations = const [];
 
   @override
@@ -37,7 +39,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             {'key': 'cash_on_delivery', 'label': 'Pay on delivery', 'description': 'Cash or MoMo when it arrives'},
           ];
     _payment = _methods.first['key']!;
-    _zones = settings.deliveryZones;
     _locations = settings.locations;
     final saved = user.addresses.isNotEmpty
         ? user.addresses.firstWhere((a) => a['isDefault'] == true, orElse: () => user.addresses.first)
@@ -49,6 +50,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'street': TextEditingController(text: saved['street'] ?? ''),
       'landmark': TextEditingController(text: saved['landmark'] ?? ''),
       'notes': TextEditingController(),
+      'receiverName': TextEditingController(),
+      'receiverPhone': TextEditingController(),
+      'receiverCity': TextEditingController(),
+      'receiverStreet': TextEditingController(),
+      'receiverLandmark': TextEditingController(),
     };
     _region = '${saved['region'] ?? ''}';
     final savedCity = '${saved['city'] ?? ''}';
@@ -69,9 +75,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String get _deliveryCity => _town == '__other__' ? _c['city']!.text.trim() : (_town ?? '');
 
+  String get _receiverCity => _receiverTown == '__other__' ? _c['receiverCity']!.text.trim() : (_receiverTown ?? '');
+
+  String get _activeRegion => _forSomeoneElse ? _receiverRegion : _region;
+
+  String get _activeCity => _forSomeoneElse ? _receiverCity : _deliveryCity;
+
+  String get _addressLine {
+    final street = (_forSomeoneElse ? _c['receiverStreet'] : _c['street'])!.text.trim();
+    final landmark = (_forSomeoneElse ? _c['receiverLandmark'] : _c['landmark'])!.text.trim();
+    return [street, _activeCity, _activeRegion, landmark].where((part) => part.isNotEmpty).join(', ');
+  }
+
   void _refreshQuote() {
-    final city = _deliveryCity;
-    Api.instance.quote(context.read<CartState>().items, city: city, region: _region).then((q) {
+    final city = _activeCity;
+    Api.instance.quote(context.read<CartState>().items, city: city, region: _activeRegion).then((q) {
       if (mounted) setState(() => _quote = q);
     }).catchError((_) {});
   }
@@ -86,18 +104,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _place() async {
     if (!_form.currentState!.validate()) return;
-    if (_zones.isNotEmpty && _quote?['deliveryAvailable'] == false) return;
+    if (_quote?['deliveryAvailable'] == false) return;
     final cart = context.read<CartState>();
     final auth = context.read<AuthState>();
     setState(() => _submitting = true);
-    final address = {
-      'fullName': _c['fullName']!.text.trim(),
-      'phone': _c['phone']!.text.trim(),
-      'region': _region,
-      'city': _deliveryCity,
-      'street': _c['street']!.text.trim(),
-      'landmark': _c['landmark']!.text.trim(),
-    };
+    final address = _forSomeoneElse
+        ? {
+            'fullName': _c['receiverName']!.text.trim(),
+            'phone': _c['receiverPhone']!.text.trim(),
+            'region': _receiverRegion,
+            'city': _receiverCity,
+            'street': _c['receiverStreet']!.text.trim(),
+            'landmark': _c['receiverLandmark']!.text.trim(),
+          }
+        : {
+            'fullName': _c['fullName']!.text.trim(),
+            'phone': _c['phone']!.text.trim(),
+            'region': _region,
+            'city': _deliveryCity,
+            'street': _c['street']!.text.trim(),
+            'landmark': _c['landmark']!.text.trim(),
+          };
     try {
       final result = await Api.instance.placeOrder(
         items: cart.items,
@@ -105,11 +132,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         paymentMethod: _payment,
         notes: _c['notes']!.text.trim(),
       );
-      Api.instance.saveProfile({
-        'region': _region,
-        'city': _deliveryCity,
-        'addresses': [{...address, 'isDefault': true}],
-      }).then((_) => auth.refresh()).catchError((_) {});
+      if (!_forSomeoneElse) {
+        Api.instance.saveProfile({
+          'region': _region,
+          'city': _deliveryCity,
+          'addresses': [{...address, 'isDefault': true}],
+        }).then((_) => auth.refresh()).catchError((_) {});
+      }
       cart.clear();
       if (!mounted) return;
       final payUrl = result.authorizationUrl;
@@ -135,7 +164,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final cart = context.watch<CartState>();
     final subtotal = (_quote?['subtotal'] as num?)?.toDouble() ?? cart.subtotal;
-    final blocked = _zones.isNotEmpty && _deliveryCity.isNotEmpty && _quote?['deliveryAvailable'] == false;
+    final blocked = _activeCity.isNotEmpty && _quote?['deliveryAvailable'] == false;
     final delivery = blocked ? 0.0 : ((_quote?['deliveryFee'] as num?)?.toDouble() ?? 0);
     final total = subtotal + delivery;
 
@@ -149,39 +178,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _card('Delivery details', Icons.location_on_outlined, [
               _field('fullName', 'Full name'),
               _field('phone', 'Phone number', keyboard: TextInputType.phone),
-              DropdownButtonFormField<String>(
-                initialValue: _region,
-                decoration: const InputDecoration(labelText: 'Region'),
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('Select a region')),
-                  ..._locations.map((g) => DropdownMenuItem(value: '${g['region']}', child: Text('${g['region']}'))),
-                ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Checkout for another person', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Deliver to a different region, town, and address.'),
+                value: _forSomeoneElse,
                 onChanged: (v) {
-                  _region = v ?? '';
-                  _town = null;
-                  setState(() {});
+                  setState(() => _forSomeoneElse = v);
                   _refreshQuote();
                 },
-                validator: (v) => (v == null || v.isEmpty) ? 'Choose your region' : null,
               ),
-              DropdownButtonFormField<String>(
-                initialValue: _town ?? '',
-                decoration: const InputDecoration(labelText: 'Town'),
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('Select a town')),
-                  ..._townsFor(_region).map((t) => DropdownMenuItem(value: t, child: Text(t))),
-                  const DropdownMenuItem(value: '__other__', child: Text('Other — my town is not listed')),
-                ],
-                onChanged: (v) {
-                  _town = (v == null || v.isEmpty) ? null : v;
-                  setState(() {});
-                  _refreshQuote();
-                },
-                validator: (v) => (v == null || v.isEmpty) ? 'Choose your town' : null,
-              ),
-              if (_town == '__other__') _field('city', 'Type your town', onChanged: (_) => _refreshQuote()),
-              _field('street', 'Street address or GhanaPost GPS'),
-              _field('landmark', 'Landmark (optional)', required: false),
+              if (!_forSomeoneElse) ..._locationFields(forReceiver: false),
+              if (_forSomeoneElse) ...[
+                _field('receiverName', 'Recipient name'),
+                _field('receiverPhone', 'Recipient phone', keyboard: TextInputType.phone),
+                ..._locationFields(forReceiver: true),
+              ],
+              if (_addressLine.isNotEmpty)
+                Text('Delivery address: $_addressLine', style: const TextStyle(color: AppColors.text2, fontWeight: FontWeight.w600)),
             ]),
             const SizedBox(height: 14),
             _card('Payment method', Icons.account_balance_wallet_outlined, [
@@ -226,6 +240,59 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _locationFields({required bool forReceiver}) {
+    final region = forReceiver ? _receiverRegion : _region;
+    final town = forReceiver ? _receiverTown : _town;
+    final cityKey = forReceiver ? 'receiverCity' : 'city';
+    final streetKey = forReceiver ? 'receiverStreet' : 'street';
+    final landmarkKey = forReceiver ? 'receiverLandmark' : 'landmark';
+    return [
+      DropdownButtonFormField<String>(
+        initialValue: region,
+        decoration: const InputDecoration(labelText: 'Region'),
+        items: [
+          const DropdownMenuItem(value: '', child: Text('Select a region')),
+          ..._locations.map((g) => DropdownMenuItem(value: '${g['region']}', child: Text('${g['region']}'))),
+        ],
+        onChanged: (v) {
+          if (forReceiver) {
+            _receiverRegion = v ?? '';
+            _receiverTown = null;
+          } else {
+            _region = v ?? '';
+            _town = null;
+          }
+          setState(() {});
+          _refreshQuote();
+        },
+        validator: (v) => (v == null || v.isEmpty) ? 'Choose your region' : null,
+      ),
+      DropdownButtonFormField<String>(
+        initialValue: town ?? '',
+        decoration: const InputDecoration(labelText: 'Town'),
+        items: [
+          const DropdownMenuItem(value: '', child: Text('Select a town')),
+          ..._townsFor(region).map((t) => DropdownMenuItem(value: t, child: Text(t))),
+          const DropdownMenuItem(value: '__other__', child: Text('Other — my town is not listed')),
+        ],
+        onChanged: (v) {
+          final next = (v == null || v.isEmpty) ? null : v;
+          if (forReceiver) {
+            _receiverTown = next;
+          } else {
+            _town = next;
+          }
+          setState(() {});
+          _refreshQuote();
+        },
+        validator: (v) => (v == null || v.isEmpty) ? 'Choose your town' : null,
+      ),
+      if (town == '__other__') _field(cityKey, 'Type your town', onChanged: (_) => _refreshQuote()),
+      _field(streetKey, 'Address'),
+      _field(landmarkKey, 'Landmark (optional)', required: false),
+    ];
   }
 
   Widget _card(String title, IconData icon, List<Widget> children) => Container(

@@ -34,6 +34,8 @@ export default function Checkout() {
     street: saved?.street || '',
     landmark: saved?.landmark || '',
   });
+  const [forSomeoneElse, setForSomeoneElse] = useState(false);
+  const [recipient, setRecipient] = useState({ fullName: '', phone: '', region: '', city: '', street: '', landmark: '' });
   const [paymentMethod, setPaymentMethod] = useState(methods[0]?.key || 'cash_on_delivery');
   const [notes, setNotes] = useState('');
   const [quote, setQuote] = useState(null);
@@ -48,10 +50,11 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!items.length) return;
-    api('/orders/quote', { method: 'POST', body: { items: items.map(toOrderLine), city: form.city, region: form.region } })
+    const place = forSomeoneElse ? recipient : form;
+    api('/orders/quote', { method: 'POST', body: { items: items.map(toOrderLine), city: place.city, region: place.region } })
       .then(setQuote)
       .catch(() => {});
-  }, [items, form.city, form.region]);
+  }, [items, form.city, form.region, forSomeoneElse, recipient.city, recipient.region]);
 
   if (!items.length && !submitting) return <Navigate to="/cart" replace />;
   if (settings.apps?.maintenanceMode) {
@@ -65,8 +68,11 @@ export default function Checkout() {
   }
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const blocked = zones.length > 0 && quote?.deliveryAvailable === false;
+  const setRecipientField = (k) => (e) => setRecipient({ ...recipient, [k]: e.target.value });
+  const shipping = forSomeoneElse ? recipient : form;
+  const blocked = quote?.deliveryAvailable === false;
   const delivery = blocked ? 0 : (quote?.deliveryFee ?? 0);
+  const addressLine = [shipping.street, shipping.city, shipping.region, shipping.landmark].map((part) => String(part || '').trim()).filter(Boolean).join(', ');
   const total = (quote?.subtotal ?? subtotal) + delivery;
   const online = paymentMethod === 'mobile_money' || paymentMethod === 'card';
 
@@ -79,17 +85,19 @@ export default function Checkout() {
         method: 'POST',
         body: {
           items: items.map(toOrderLine),
-          shippingAddress: form,
+          shippingAddress: shipping,
           paymentMethod,
           notes,
           channel: 'web',
         },
       });
-      updateProfile({
-        region: form.region,
-        city: form.city,
-        addresses: [{ ...form, isDefault: true, label: 'Home' }],
-      }).catch(() => {});
+      if (!forSomeoneElse) {
+        updateProfile({
+          region: form.region,
+          city: form.city,
+          addresses: [{ ...form, isDefault: true, label: 'Home' }],
+        }).catch(() => {});
+      }
       clear();
       if (payment?.authorizationUrl) {
         window.location.assign(payment.authorizationUrl);
@@ -118,21 +126,57 @@ export default function Checkout() {
                 <span>Phone number</span>
                 <input required type="tel" placeholder="024 000 0000" value={form.phone} onChange={set('phone')} />
               </label>
-              <LocationFields
-                locations={locations}
-                zones={zones}
-                region={form.region}
-                city={form.city}
-                onChange={(patch) => setForm({ ...form, ...patch })}
-              />
-              <label className="field span-2">
-                <span>Street address / GhanaPost GPS</span>
-                <input required placeholder="House number, street or GA-123-4567" value={form.street} onChange={set('street')} />
+              {!forSomeoneElse && (
+                <>
+                  <LocationFields
+                    locations={locations}
+                    zones={zones}
+                    region={form.region}
+                    city={form.city}
+                    onChange={(patch) => setForm({ ...form, ...patch })}
+                  />
+                  <label className="field span-2">
+                    <span>Street address / GhanaPost GPS</span>
+                    <input required placeholder="House number, street or GA-123-4567" value={form.street} onChange={set('street')} />
+                  </label>
+                  <label className="field span-2">
+                    <span>Landmark <em>(optional)</em></span>
+                    <input placeholder="Near…" value={form.landmark} onChange={set('landmark')} />
+                  </label>
+                </>
+              )}
+              <label className="check span-2">
+                <input type="checkbox" checked={forSomeoneElse} onChange={(e) => setForSomeoneElse(e.target.checked)} />
+                Checkout for another person
               </label>
-              <label className="field span-2">
-                <span>Landmark <em>(optional)</em></span>
-                <input placeholder="Near…" value={form.landmark} onChange={set('landmark')} />
-              </label>
+              {forSomeoneElse && (
+                <>
+                  <label className="field">
+                    <span>Recipient name</span>
+                    <input required value={recipient.fullName} onChange={setRecipientField('fullName')} />
+                  </label>
+                  <label className="field">
+                    <span>Recipient phone</span>
+                    <input required type="tel" placeholder="024 000 0000" value={recipient.phone} onChange={setRecipientField('phone')} />
+                  </label>
+                  <LocationFields
+                    locations={locations}
+                    zones={zones}
+                    region={recipient.region}
+                    city={recipient.city}
+                    onChange={(patch) => setRecipient({ ...recipient, ...patch })}
+                  />
+                  <label className="field span-2">
+                    <span>Address</span>
+                    <input required placeholder="House number, street or GhanaPost GPS" value={recipient.street} onChange={setRecipientField('street')} />
+                  </label>
+                  <label className="field span-2">
+                    <span>Landmark <em>(optional)</em></span>
+                    <input placeholder="Near…" value={recipient.landmark} onChange={setRecipientField('landmark')} />
+                  </label>
+                </>
+              )}
+              {addressLine && <p className="muted small span-2">Delivery address: {addressLine}</p>}
             </div>
           </section>
 
@@ -187,7 +231,7 @@ export default function Checkout() {
           <div className="row total"><span>Total</span><span>{formatPrice(total)}</span></div>
           {blocked && <div className="alert">{quote.deliveryReason}</div>}
           {error && <div className="alert">{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length || blocked || !form.city || !form.region}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length || blocked || !shipping.city || !shipping.region}>
             {submitting
               ? online ? 'Redirecting to Paystack…' : 'Placing order…'
               : online

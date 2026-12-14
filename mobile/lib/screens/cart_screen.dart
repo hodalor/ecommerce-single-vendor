@@ -18,9 +18,8 @@ class CartScreen extends StatelessWidget {
     final settings = context.watch<SettingsState>().settings;
     final subtotal = cart.subtotal;
     final zones = settings.deliveryZones;
-    final delivery = zones.isEmpty ? settings.deliveryFeeFor(subtotal) : null;
     final threshold = settings.freeDeliveryThreshold;
-    final progress = threshold > 0 ? (subtotal / threshold).clamp(0.0, 1.0) : 1.0;
+    final hasFreeTowns = zones.any((z) => z['mode'] == 'free');
 
     return Scaffold(
       appBar: AppBar(title: Text('My cart${cart.count > 0 ? ' (${cart.count})' : ''}')),
@@ -51,26 +50,13 @@ class CartScreen extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            zones.isNotEmpty
-                                ? 'Delivery is available in selected cities. The fee is confirmed at checkout.'
-                                : delivery == 0
-                                    ? 'You qualify for free delivery'
-                                    : 'Add ${formatPrice(threshold - subtotal)} more for free delivery',
+                            hasFreeTowns && threshold > 0
+                                ? 'We deliver to every town unless it is marked unavailable. Selected towns get free delivery above ${formatPrice(threshold)}. The fee is confirmed at checkout.'
+                                : 'We deliver to every town unless it is marked unavailable. The fee is confirmed at checkout.',
                             style: const TextStyle(color: AppColors.brandDark, fontSize: 13, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ]),
-                      if (zones.isEmpty) ...[
-                        const SizedBox(height: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 6,
-                            backgroundColor: AppColors.brand.withValues(alpha: 0.15),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -152,9 +138,9 @@ class CartScreen extends StatelessWidget {
                 children: [
                   _row('Subtotal', formatPrice(subtotal)),
                   const SizedBox(height: 6),
-                  _row('Delivery', zones.isNotEmpty ? 'At checkout' : (delivery == 0 ? 'Free' : formatPrice(delivery))),
+                  _row('Delivery', 'At checkout'),
                   const Divider(height: 24),
-                  _row('Total', formatPrice(subtotal + (delivery ?? 0)), bold: true),
+                  _row('Total', formatPrice(subtotal), bold: true),
                   const SizedBox(height: 14),
                   FilledButton(
                     onPressed: () async {
