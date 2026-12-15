@@ -92,14 +92,15 @@ export default function Header() {
             <div className="topbar-contacts">
               {phones.map((phone) => (
                 <a key={phone} className="contact-pill" href={dialHref(phone)}>
-                  <Phone size={13} /> {phone}
+                  <span className="contact-ring" aria-hidden="true"><Phone size={13} /></span>
+                  <span className="contact-live">{phone}</span>
                 </a>
               ))}
               {whatsapp && (
                 <a className="contact-pill wa" href={whatsappHref(whatsapp)} target="_blank" rel="noreferrer">
-                  <MessageCircle size={13} />
-                  <span className="wa-label">WhatsApp</span>
-                  <span className="wa-number">{whatsapp}</span>
+                  <span className="contact-ring" aria-hidden="true"><MessageCircle size={13} /></span>
+                  <span className="wa-label contact-live">WhatsApp</span>
+                  <span className="wa-number contact-live">{whatsapp}</span>
                 </a>
               )}
             </div>
