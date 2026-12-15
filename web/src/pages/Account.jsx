@@ -50,6 +50,7 @@ export default function Account() {
         <strong>{user.name}</strong>
         <span className="muted small">{user.email || user.phone}</span>
         <button className="btn btn-outline btn-sm btn-block" onClick={logout}><LogOut size={15} /> Sign out</button>
+        <Link to="/delete" className="link-btn" style={{ marginTop: 10 }}>Delete account</Link>
       </aside>
 
       <section className="account-main">

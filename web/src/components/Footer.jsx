@@ -36,8 +36,9 @@ export default function Footer() {
           <Link to="/account">Track my order</Link>
           <Link to="/shops">Our shops</Link>
           {content.pages?.map((p) => (
-            <Link key={p.slug} to={`/pages/${p.slug}`}>{p.title}</Link>
+            <Link key={p.slug} to={p.slug === 'privacy' ? '/privacy' : p.slug === 'terms' ? '/terms' : `/pages/${p.slug}`}>{p.title}</Link>
           ))}
+          <Link to="/delete">Delete account</Link>
           {content.faqs?.length > 0 && <Link to="/faq">FAQs</Link>}
         </div>
         <div>
@@ -51,8 +52,11 @@ export default function Footer() {
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} {branding.siteName}. All rights reserved.</span>
         <span>
-          {content.pages?.find((p) => p.slug === 'privacy') && <Link to="/pages/privacy">Privacy</Link>}
-          {content.pages?.find((p) => p.slug === 'terms') && <> · <Link to="/pages/terms">Terms</Link></>}
+          <Link to="/privacy">Privacy</Link>
+          {' · '}
+          <Link to="/terms">Terms</Link>
+          {' · '}
+          <Link to="/delete">Delete account</Link>
         </span>
       </div>
     </footer>

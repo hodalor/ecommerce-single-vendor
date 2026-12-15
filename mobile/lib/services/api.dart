@@ -136,6 +136,9 @@ class Api {
     return User.fromJson(d['user']);
   }
 
+  Future<void> deleteAccount({required String password, String remark = ''}) =>
+      _request('DELETE', '/auth/me', body: {'password': password, if (remark.trim().isNotEmpty) 'remark': remark.trim()});
+
   Future<User> me() async => User.fromJson((await _request('GET', '/auth/me'))['user']);
 
   Future<User> saveProfile(Map<String, dynamic> body) async =>

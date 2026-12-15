@@ -14,7 +14,7 @@ import Wishlist from './pages/Wishlist';
 import Account from './pages/Account';
 import OrderDetail from './pages/OrderDetail';
 import PaymentCallback from './pages/PaymentCallback';
-import { FaqPage, PolicyPage } from './pages/ContentPage';
+import { FaqPage, PolicyPage, DeleteAccountPage } from './pages/ContentPage';
 import Shops from './pages/Shops';
 import NotFound from './pages/NotFound';
 import { useAuth } from './context/AuthContext';
@@ -73,6 +73,10 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/faq" element={<FaqPage />} />
+          <Route path="/privacy" element={<PolicyPage slug="privacy" />} />
+          <Route path="/terms" element={<PolicyPage slug="terms" />} />
+          <Route path="/t&c" element={<PolicyPage slug="terms" />} />
+          <Route path="/delete" element={<DeleteAccountPage />} />
           <Route path="/pages/:slug" element={<PolicyPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -9,6 +9,7 @@ import { isStaff, presentUser } from '../config/access.js';
 import PhoneCode from '../models/PhoneCode.js';
 import { sendMail } from '../services/mailer.js';
 import { normalizePhone, phoneLookup, sendSms } from '../services/sms.js';
+import { deleteAccount } from '../services/accountDeletion.js';
 import { env } from '../config/env.js';
 
 function hashCode(value) {
@@ -197,6 +198,15 @@ export async function updateMe(req, res) {
   for (const key of allowed) if (req.body[key] !== undefined) req.user[key] = req.body[key];
   await req.user.save();
   res.json({ user: presentUser(req.user) });
+}
+
+export async function deleteMe(req, res) {
+  const user = await User.findById(req.user._id).select('+password');
+  if (!user || !user.isActive) throw ApiError.unauthorized();
+  if (!(await user.comparePassword(req.body.password || ''))) throw ApiError.badRequest('Password is incorrect');
+  const remark = String(req.body.remark || 'Deleted by the account holder').trim();
+  await deleteAccount({ user, remark, deletedBy: user._id, allowSelf: true });
+  res.json({ message: 'Your account has been deleted' });
 }
 
 export async function changePassword(req, res) {

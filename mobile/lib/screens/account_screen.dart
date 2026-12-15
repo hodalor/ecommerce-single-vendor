@@ -22,6 +22,47 @@ class _AccountScreenState extends State<AccountScreen> {
 
   void _loadOrders() => setState(() => _orders = Api.instance.myOrders());
 
+  Future<void> _confirmDelete(BuildContext context) async {
+    final password = TextEditingController();
+    final remark = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete account'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('This removes your login, saved addresses and wishlist. Orders already placed are kept so a delivery can be finished.'),
+            const SizedBox(height: 12),
+            TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+            const SizedBox(height: 8),
+            TextField(controller: remark, decoration: const InputDecoration(labelText: 'Remark (optional)')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    final pass = password.text;
+    final note = remark.text;
+    password.dispose();
+    remark.dispose();
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await Api.instance.deleteAccount(password: pass, remark: note);
+      if (!context.mounted) return;
+      await context.read<AuthState>().logout();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your account has been deleted')));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthState>();
@@ -100,6 +141,14 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             const SizedBox(height: 16),
             _AddressCard(user: user),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => _confirmDelete(context),
+                child: const Text('Delete account', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700)),
+              ),
+            ),
             const SizedBox(height: 24),
             const Text('My orders', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),

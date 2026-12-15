@@ -40,6 +40,7 @@ router.get('/auth/wishlist', protect, auth.listWishlist);
 router.post('/auth/wishlist/:productId', protect, auth.toggleWishlist);
 router.patch('/auth/me', protect, auth.updateMe);
 router.patch('/auth/me/password', protect, auth.changePassword);
+router.delete('/auth/me', protect, auth.deleteMe);
 
 // Catalog (public)
 router.get('/categories', optionalAuth, categories.listCategories);
