@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Package, FolderTree, ShoppingCart, Users, Wallet, LogOut, Menu, ExternalLink, Gift, Settings, MapPin, UserCog, MessageSquare,
+  LayoutDashboard, Package, FolderTree, ShoppingCart, Users, Wallet, LogOut, Menu, ExternalLink, Gift, Settings, MapPin, UserCog, MessageSquare, Headset,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import NoticeBell from './NoticeBell';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, any: ['dashboard.overview', 'dashboard.finance'] },
@@ -12,6 +13,7 @@ const NAV = [
   { to: '/categories', label: 'Categories', icon: FolderTree, any: ['categories.manage'] },
   { to: '/promotions', label: 'Promotions', icon: Gift, any: ['promotions.manage'] },
   { to: '/messages', label: 'Messages', icon: MessageSquare, any: ['promotions.manage'] },
+  { to: '/support', label: 'Support', icon: Headset, any: ['support.inbox', 'support.manage'] },
   { to: '/customers', label: 'Customers', icon: Users, any: ['customers.view', 'customers.manage'] },
   { to: '/finance', label: 'Finance', icon: Wallet, any: ['finance.view', 'finance.manage'] },
   { to: '/shops', label: 'Shops', icon: MapPin, any: ['shops.manage'] },
@@ -85,6 +87,7 @@ export default function Layout() {
           <button className="icon-btn mobile-only" onClick={() => setOpen(true)}><Menu size={20} /></button>
           <span className="topbar-title">{current?.label || 'EBK'}</span>
           <span className="topbar-date">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <NoticeBell />
         </header>
         <main className="page">
           <Outlet />

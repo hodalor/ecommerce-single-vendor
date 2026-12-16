@@ -17,6 +17,7 @@ import PaymentCallback from './pages/PaymentCallback';
 import { FaqPage, PolicyPage, DeleteAccountPage } from './pages/ContentPage';
 import Shops from './pages/Shops';
 import NotFound from './pages/NotFound';
+import SupportWidget from './components/SupportWidget';
 import { useAuth } from './context/AuthContext';
 import { useSettings } from './context/SettingsContext';
 
@@ -83,6 +84,7 @@ export default function App() {
       </main>
       <Footer />
       <Toast />
+      <SupportWidget />
       {settings.apps?.maintenanceMode && pathname !== '/checkout' && (
         <div className="maintenance-banner">{settings.apps.maintenanceMessage}</div>
       )}

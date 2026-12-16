@@ -253,13 +253,14 @@ class HeroBanner {
 class FlashDealSettings {
   final bool enabled, showCountdown;
   final String title, subtitle, mode;
-  final DateTime? endsAt;
+  final DateTime? startsAt, endsAt;
   FlashDealSettings({
     this.enabled = true,
     this.showCountdown = true,
     this.title = 'Flash deals',
     this.subtitle = 'Limited stock at these prices',
     this.mode = 'end_of_day',
+    this.startsAt,
     this.endsAt,
   });
   factory FlashDealSettings.fromJson(Map<String, dynamic>? j) {
@@ -270,8 +271,34 @@ class FlashDealSettings {
       title: '${m['title'] ?? 'Flash deals'}',
       subtitle: '${m['subtitle'] ?? 'Limited stock at these prices'}',
       mode: '${m['mode'] ?? 'end_of_day'}',
+      startsAt: m['startsAt'] != null ? DateTime.tryParse('${m['startsAt']}') : null,
       endsAt: m['endsAt'] != null ? DateTime.tryParse('${m['endsAt']}') : null,
     );
+  }
+
+  ({String label, Duration left, bool show}) countdown([DateTime? now]) {
+    final n = now ?? DateTime.now();
+    final manual = mode == 'fixed' || startsAt != null || endsAt != null;
+    DateTime? target;
+    var label = 'Ends in';
+    var ended = false;
+    if (manual) {
+      if (startsAt != null && n.isBefore(startsAt!)) {
+        target = startsAt;
+        label = 'Starts in';
+      } else if (endsAt != null && n.isBefore(endsAt!)) {
+        target = endsAt;
+        label = 'Ends in';
+      } else if (endsAt != null && !n.isBefore(endsAt!)) {
+        ended = true;
+        target = endsAt;
+        label = 'Ended';
+      }
+    }
+    target ??= DateTime(n.year, n.month, n.day, 23, 59, 59);
+    final left = target.difference(n);
+    final safe = left.isNegative ? Duration.zero : left;
+    return (label: label, left: safe, show: showCountdown && !ended);
   }
 }
 

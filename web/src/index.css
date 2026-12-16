@@ -424,6 +424,11 @@ p { margin: 0; line-height: 1.6; }
 .status-shipped { background: #f0ebff; color: #5b3cc4; }
 .status-delivered { background: #e7f8ee; color: #0e7a3d; }
 .status-cancelled { background: #fdecec; color: #b42318; }
+.status-open { background: #fff6e5; color: #b4610a; }
+.status-assigned, .status-in_progress { background: var(--brand-50); color: var(--brand-700); }
+.status-waiting { background: #f0ebff; color: #5b3cc4; }
+.status-resolved { background: #e7f8ee; color: #0e7a3d; }
+.status-closed { background: var(--line-2); color: var(--text-2); }
 
 /* ---------- Shop ---------- */
 .shop-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
@@ -759,3 +764,28 @@ p { margin: 0; line-height: 1.6; }
   .about-intro h1 { font-size: 30px; }
   .about-stats, .about-story, .about-split, .about-values { grid-template-columns: 1fr 1fr; }
 }
+
+.field-error { color: var(--danger); font-size: 13px; margin: 0; }
+.help-widget { position: fixed; right: 18px; bottom: 22px; z-index: 70; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.help-fab { display: flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer; }
+.help-fab-icon { width: 56px; height: 56px; border-radius: 50%; background: #146c43; color: #fff; display: grid; place-items: center; box-shadow: 0 10px 24px -8px rgba(20, 108, 67, 0.7); }
+.help-fab-label { background: #146c43; color: #fff; font-size: 13px; font-weight: 800; padding: 8px 12px; border-radius: 12px; box-shadow: 0 8px 18px -10px rgba(20, 108, 67, 0.8); }
+.help-panel { width: min(360px, calc(100vw - 24px)); background: #fff; border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden; border: 1px solid var(--line); }
+.help-head { display: flex; align-items: center; gap: 10px; padding: 14px; }
+.help-head p { margin: 0; font-size: 12px; color: var(--text-2); }
+.help-avatar { width: 36px; height: 36px; border-radius: 12px; background: #146c43; color: #fff; display: grid; place-items: center; }
+.help-menu, .help-chat, .help-ticket { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 14px; }
+.help-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px; border-radius: 16px; background: #f4fbf7; border: 1px solid #d8eee3; }
+.help-row strong { display: block; font-size: 14px; }
+.help-row span { font-size: 12px; color: var(--text-2); }
+.help-ico { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: #146c43; background: #fff; }
+.help-ico.wa { background: #e9f9ef; color: #25d366; }
+.help-ico.call { background: #eef4ff; color: var(--brand); }
+.help-log { max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.help-bubble { max-width: 85%; padding: 8px 10px; border-radius: 12px; background: var(--bg); }
+.help-bubble.me { margin-left: auto; background: #e7f8ee; }
+.help-bubble p { margin: 0; font-size: 14px; }
+.help-meta, .help-compose, .help-ticket { display: flex; gap: 8px; }
+.help-ticket { flex-direction: column; }
+.help-meta input, .help-compose input, .help-ticket input, .help-ticket textarea { flex: 1; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; }
+.help-compose button { height: 42px; width: 42px; padding: 0; }

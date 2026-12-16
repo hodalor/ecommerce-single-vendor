@@ -206,4 +206,60 @@ class Api {
 
   Future<Order> cancelOrder(String id) async =>
       Order.fromJson((await _request('POST', '/orders/$id/cancel', body: {}))['order']);
+
+  Future<String> supportSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    var id = prefs.getString('ebk_support_session');
+    if (id == null || id.isEmpty) {
+      id = '${DateTime.now().microsecondsSinceEpoch}';
+      await prefs.setString('ebk_support_session', id);
+    }
+    return id;
+  }
+
+  Future<Map<String, dynamic>> startChat({required String body, String? name, String? phone}) async {
+    final sessionId = await supportSession();
+    return _request('POST', '/support/chats', body: {
+      'body': body,
+      'sessionId': sessionId,
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+    });
+  }
+
+  Future<Map<String, dynamic>> replySupport(String id, {required String body, String? name}) async {
+    final sessionId = await supportSession();
+    return _request('POST', '/support/threads/$id/messages', body: {
+      'body': body,
+      'sessionId': sessionId,
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+    });
+  }
+
+  Future<Map<String, dynamic>> supportThread(String id) async {
+    final sessionId = await supportSession();
+    return _request('GET', '/support/threads/$id', query: {'sessionId': sessionId, 'mark': 'customer'});
+  }
+
+  Future<Map<String, dynamic>> createTicket({
+    required String subject,
+    required String body,
+    String? name,
+    String? phone,
+  }) async {
+    final sessionId = await supportSession();
+    return _request('POST', '/support/tickets', body: {
+      'subject': subject,
+      'body': body,
+      'sessionId': sessionId,
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> myTickets() async {
+    final sessionId = await supportSession();
+    final d = await _request('GET', '/support/threads', query: {'kind': 'ticket', 'sessionId': sessionId});
+    return ((d['threads'] as List?) ?? []).map((t) => Map<String, dynamic>.from(t as Map)).toList();
+  }
 }

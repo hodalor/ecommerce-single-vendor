@@ -14,6 +14,8 @@ export const PERMISSIONS = [
   { key: 'shops.manage', label: 'Manage shop branches', group: 'Shops' },
   { key: 'settings.manage', label: 'Change store settings', group: 'Settings' },
   { key: 'staff.manage', label: 'Create staff and set what they can do', group: 'Staff' },
+  { key: 'support.inbox', label: 'View live chat and tickets', group: 'Support' },
+  { key: 'support.manage', label: 'Assign tickets and change status', group: 'Support' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -32,7 +34,7 @@ export const ROLES = {
   orders: {
     label: 'Orders',
     description: 'Works the order queue and sees order counts on the dashboard.',
-    permissions: ['dashboard.overview', 'orders.view', 'orders.manage'],
+    permissions: ['dashboard.overview', 'orders.view', 'orders.manage', 'support.inbox'],
   },
   catalog: {
     label: 'Catalog',
@@ -47,7 +49,7 @@ export const ROLES = {
   support: {
     label: 'Support',
     description: 'Looks up customers and orders, and keeps shop details current.',
-    permissions: ['orders.view', 'customers.view', 'shops.manage'],
+    permissions: ['orders.view', 'customers.view', 'shops.manage', 'support.inbox', 'support.manage'],
   },
 };
 

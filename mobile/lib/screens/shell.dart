@@ -7,6 +7,7 @@ import 'account_screen.dart';
 import 'cart_screen.dart';
 import 'categories_screen.dart';
 import '../widgets/contact_bar.dart';
+import '../widgets/support_sheet.dart';
 import 'home_screen.dart';
 import 'shops_screen.dart';
 
@@ -40,6 +41,7 @@ class _ShellState extends State<Shell> {
           ),
         ],
       ),
+      floatingActionButton: const SupportFab(),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6EAF1)))),
         child: NavigationBar(

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Headset, ShieldCheck, Truck, Zap } from 'lucide-react';
 import { api } from '../lib/api';
@@ -9,27 +9,15 @@ import ComboCard from '../components/ComboCard';
 import CategoryIcon from '../components/CategoryIcon';
 import HeroCarousel from '../components/HeroCarousel';
 import { formatPrice, FALLBACK_IMG, mediaUrl } from '../lib/format';
+import { flashTiming } from '../lib/flashDeal';
 
 function useCountdown(flashDeal) {
-  const endMs = useMemo(() => {
-    if (flashDeal?.mode === 'fixed' && flashDeal.endsAt) {
-      const t = new Date(flashDeal.endsAt).getTime();
-      return Number.isFinite(t) ? t : null;
-    }
-    const end = new Date();
-    end.setHours(23, 59, 59, 999);
-    return end.getTime();
-  }, [flashDeal?.mode, flashDeal?.endsAt]);
-
-  const calc = () => (endMs == null ? 0 : Math.max(0, endMs - Date.now()));
-  const [left, setLeft] = useState(calc);
+  const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    setLeft(calc());
-    const t = setInterval(() => setLeft(calc()), 1000);
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [endMs]);
-  const pad = (n) => String(n).padStart(2, '0');
-  return [Math.floor(left / 3.6e6), Math.floor((left % 3.6e6) / 6e4), Math.floor((left % 6e4) / 1000)].map(pad);
+  }, []);
+  return flashTiming(flashDeal, now);
 }
 
 function Section({ title, subtitle, link, children, aside }) {
@@ -97,7 +85,7 @@ export default function Home() {
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [h, m, s] = useCountdown(flashDeal);
+  const countdown = useCountdown(flashDeal);
 
   useEffect(() => {
     Promise.all([
@@ -223,10 +211,10 @@ export default function Home() {
                   <p>{flashDeal.subtitle || 'Limited stock at these prices'}</p>
                 </div>
               </div>
-              {flashDeal.showCountdown !== false && (
+              {countdown.show && (
                 <div className="countdown">
-                  <span>Ends in</span>
-                  <b>{h}</b>:<b>{m}</b>:<b>{s}</b>
+                  <span>{countdown.label}</span>
+                  <b>{countdown.h}</b>:<b>{countdown.m}</b>:<b>{countdown.s}</b>
                 </div>
               )}
               <Link to="/shop?flash=true" className="link-arrow light">

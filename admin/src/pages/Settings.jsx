@@ -130,6 +130,46 @@ export default function Settings() {
 
 // ---------- shared bits ----------
 
+function FlashPreview({ flash }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const pad = (n) => String(n).padStart(2, '0');
+  const start = flash.startsAt ? new Date(flash.startsAt).getTime() : NaN;
+  const end = flash.endsAt ? new Date(flash.endsAt).getTime() : NaN;
+  const manual = flash.mode === 'fixed' || Number.isFinite(start) || Number.isFinite(end);
+  let target = null;
+  let label = 'Ends in';
+  if (manual) {
+    if (Number.isFinite(start) && now < start) {
+      target = start;
+      label = 'Starts in';
+    } else if (Number.isFinite(end) && now < end) {
+      target = end;
+      label = 'Ends in';
+    } else if (Number.isFinite(end) && now >= end) {
+      return <p className="muted small">This window has ended. Set a later end time and save to start counting again.</p>;
+    }
+  }
+  if (!target) {
+    const midnight = new Date(now);
+    midnight.setHours(23, 59, 59, 999);
+    target = midnight.getTime();
+    label = 'Ends in (midnight)';
+  }
+  const left = Math.max(0, target - now);
+  const h = Math.floor(left / 3.6e6);
+  const m = Math.floor((left % 3.6e6) / 6e4);
+  const s = Math.floor((left % 6e4) / 1000);
+  return (
+    <p className="muted small">
+      Storefront timer after save: <strong>{label} {pad(h)}:{pad(m)}:{pad(s)}</strong>
+    </p>
+  );
+}
+
 function Field({ label, hint, children }) {
   return (
     <label className="field">
@@ -493,7 +533,7 @@ function HomepageTab({ content, store, onContent, onStore }) {
         <div className="panel-head">
           <div>
             <h3><Zap size={16} style={{ verticalAlign: -2 }} /> Flash deals countdown</h3>
-            <p className="muted small">Control the Flash deals block on the homepage without changing code.</p>
+            <p className="muted small">Set when the sale starts and ends, then save. The storefront timer follows these times.</p>
           </div>
           <label className="toggle">
             <input type="checkbox" checked={flash.enabled !== false} onChange={(e) => setFlash({ enabled: e.target.checked })} />
@@ -505,10 +545,13 @@ function HomepageTab({ content, store, onContent, onStore }) {
           <Field label="Subtitle"><input value={flash.subtitle || ''} onChange={(e) => setFlash({ subtitle: e.target.value })} /></Field>
         </div>
         <div className="form-row">
-          <Field label="Countdown mode">
-            <select value={flash.mode || 'end_of_day'} onChange={(e) => setFlash({ mode: e.target.value })}>
+          <Field label="Countdown">
+            <select
+              value={flash.mode || 'end_of_day'}
+              onChange={(e) => setFlash({ mode: e.target.value, ...(e.target.value === 'end_of_day' ? { startsAt: null, endsAt: null } : {}) })}
+            >
+              <option value="fixed">Manual start and end</option>
               <option value="end_of_day">Resets every day at midnight</option>
-              <option value="fixed">Ends at a fixed date & time</option>
             </select>
           </Field>
           <Field label="Show countdown timer">
@@ -518,11 +561,23 @@ function HomepageTab({ content, store, onContent, onStore }) {
             </label>
           </Field>
         </div>
-        {flash.mode === 'fixed' && (
-          <Field label="Ends at">
-            <input type="datetime-local" value={toLocal(flash.endsAt)} onChange={(e) => setFlash({ endsAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+        <div className="form-row">
+          <Field label="Starts at" hint="(timer waits until this time)">
+            <input
+              type="datetime-local"
+              value={toLocal(flash.startsAt)}
+              onChange={(e) => setFlash({ mode: 'fixed', startsAt: e.target.value ? new Date(e.target.value).toISOString() : null })}
+            />
           </Field>
-        )}
+          <Field label="Ends at" hint="(timer counts down to this time)">
+            <input
+              type="datetime-local"
+              value={toLocal(flash.endsAt)}
+              onChange={(e) => setFlash({ mode: 'fixed', endsAt: e.target.value ? new Date(e.target.value).toISOString() : null })}
+            />
+          </Field>
+        </div>
+        <FlashPreview flash={flash} />
       </section>
 
       <section className="panel">

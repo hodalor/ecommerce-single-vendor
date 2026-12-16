@@ -518,18 +518,16 @@ class _CountdownState extends State<_Countdown> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    DateTime end;
-    if (widget.flash.mode == 'fixed' && widget.flash.endsAt != null) {
-      end = widget.flash.endsAt!;
-    } else {
-      end = DateTime(now.year, now.month, now.day, 23, 59, 59);
-    }
-    final left = end.difference(now);
-    final safe = left.isNegative ? Duration.zero : left;
+    final timing = widget.flash.countdown();
+    if (!timing.show) return const SizedBox.shrink();
     String two(int n) => n.toString().padLeft(2, '0');
-    final parts = [two(safe.inHours), two(safe.inMinutes % 60), two(safe.inSeconds % 60)];
-    return Row(
+    final parts = [two(timing.left.inHours), two(timing.left.inMinutes % 60), two(timing.left.inSeconds % 60)];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(timing.label, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Row(
       children: [
         for (var i = 0; i < 3; i++) ...[
           Container(
@@ -540,6 +538,8 @@ class _CountdownState extends State<_Countdown> {
           ),
           if (i < 2) const Text(' : ', style: TextStyle(color: Colors.white54)),
         ],
+      ],
+        ),
       ],
     );
   }

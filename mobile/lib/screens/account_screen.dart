@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'auth_screen.dart';
 import 'order_detail_screen.dart';
+import 'tickets_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -148,6 +149,15 @@ class _AccountScreenState extends State<AccountScreen> {
                 onPressed: () => _confirmDelete(context),
                 child: const Text('Delete account', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700)),
               ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.confirmation_number_outlined, color: AppColors.brand),
+              title: const Text('Support tickets', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Status updates are sent by SMS'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TicketsScreen())),
             ),
             const SizedBox(height: 24),
             const Text('My orders', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),

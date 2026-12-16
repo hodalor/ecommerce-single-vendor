@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, LogOut, Package } from 'lucide-react';
+import { ChevronRight, LogOut, Package, Ticket } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatDate, formatPrice, ORDER_STATUS_LABELS, FALLBACK_IMG } from '../lib/format';
@@ -20,6 +20,7 @@ export default function Account() {
   });
   const [savedNote, setSavedNote] = useState('');
   const [orders, setOrders] = useState(null);
+  const [tickets, setTickets] = useState(null);
 
   const saveAddress = async (e) => {
     e.preventDefault();
@@ -41,6 +42,9 @@ export default function Account() {
     api('/orders/mine', { params: { limit: 50 } })
       .then((d) => setOrders(d.orders))
       .catch(() => setOrders([]));
+    api('/support/threads', { params: { kind: 'ticket' } })
+      .then((d) => setTickets(d.threads || []))
+      .catch(() => setTickets([]));
   }, []);
 
   return (
@@ -80,6 +84,25 @@ export default function Account() {
             {savedNote && <p className="muted small">{savedNote}</p>}
           </div>
         </form>
+        <h1>Support tickets</h1>
+        {tickets === null ? (
+          <div className="skeleton block" />
+        ) : tickets.length === 0 ? (
+          <p className="muted small" style={{ marginBottom: 24 }}>No tickets yet. Use Need help? to raise one.</p>
+        ) : (
+          <div className="order-list" style={{ marginBottom: 28 }}>
+            {tickets.map((t) => (
+              <div key={t._id} className="order-row card">
+                <Ticket size={18} />
+                <div className="order-row-info">
+                  <strong>{t.number} · {t.subject}</strong>
+                  <span className="muted small">{t.lastMessagePreview}</span>
+                </div>
+                <span className={`status status-${t.status}`}>{t.statusLabel || t.status}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <h1>My orders</h1>
         {orders === null ? (
           <div className="skeleton block" />

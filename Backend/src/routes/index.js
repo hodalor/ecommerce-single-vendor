@@ -14,6 +14,7 @@ import * as shops from '../controllers/shopController.js';
 import * as staff from '../controllers/staffController.js';
 import * as sms from '../controllers/smsController.js';
 import * as reviews from '../controllers/reviewController.js';
+import * as support from '../controllers/supportController.js';
 
 const router = Router();
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
@@ -64,6 +65,13 @@ router.post('/orders/:id/pay', protect, orders.payOrder);
 router.get('/payments/verify/:reference', protect, orders.verifyPayment);
 router.post('/payments/paystack/webhook', payments.paystackWebhook);
 
+const supportLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
+router.post('/support/chats', supportLimit, optionalAuth, support.startChat);
+router.post('/support/tickets', supportLimit, optionalAuth, support.createTicket);
+router.get('/support/threads', optionalAuth, support.myThreads);
+router.get('/support/threads/:id', optionalAuth, support.getThread);
+router.post('/support/threads/:id/messages', supportLimit, optionalAuth, support.replyThread);
+
 // Admin
 const a = Router();
 const allow = (...keys) => requirePermission(...keys);
@@ -104,6 +112,12 @@ a.post('/expenses', allow('finance.manage'), admin.createExpense);
 a.patch('/expenses/:id', allow('finance.manage'), admin.updateExpense);
 a.delete('/expenses/:id', allow('finance.manage'), admin.deleteExpense);
 a.post('/messages', allow('promotions.manage'), sms.sendPromotion);
+a.get('/support/unread', allow('support.inbox', 'support.manage'), support.adminUnread);
+a.get('/support/workers', allow('support.inbox', 'support.manage'), support.listWorkers);
+a.get('/support', allow('support.inbox', 'support.manage'), support.adminList);
+a.get('/support/:id', allow('support.inbox', 'support.manage'), support.adminGet);
+a.post('/support/:id/messages', allow('support.inbox', 'support.manage'), support.adminReply);
+a.patch('/support/:id', allow('support.manage', 'support.inbox'), support.adminUpdate);
 a.get('/customers', allow('customers.view', 'customers.manage'), admin.listCustomers);
 a.post('/customers/:id/toggle', allow('customers.manage'), admin.toggleCustomer);
 a.delete('/customers/:id', allow('customers.manage'), admin.deleteCustomer);

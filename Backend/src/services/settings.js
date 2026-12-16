@@ -105,8 +105,9 @@ function validate(next) {
       enabled: flash.enabled !== false,
       title: (flash.title || d.flashDeal.title).trim(),
       subtitle: (flash.subtitle || d.flashDeal.subtitle).trim(),
-      mode: flash.mode === 'fixed' ? 'fixed' : 'end_of_day',
-      endsAt: flash.mode === 'fixed' && flash.endsAt ? new Date(flash.endsAt) : null,
+      mode: flash.mode === 'fixed' || flash.startsAt || flash.endsAt ? 'fixed' : 'end_of_day',
+      startsAt: flash.startsAt ? new Date(flash.startsAt) : null,
+      endsAt: flash.endsAt ? new Date(flash.endsAt) : null,
       showCountdown: flash.showCountdown !== false,
     },
     catalog: {
@@ -125,6 +126,11 @@ function validate(next) {
       .filter((z) => z.city && ['free', 'paid', 'off'].includes(z.mode))
       .slice(0, 2000),
   };
+  const startMs = next.store.flashDeal.startsAt?.getTime?.();
+  const endMs = next.store.flashDeal.endsAt?.getTime?.();
+  if (next.store.flashDeal.startsAt && Number.isNaN(startMs)) next.store.flashDeal.startsAt = null;
+  if (next.store.flashDeal.endsAt && Number.isNaN(endMs)) next.store.flashDeal.endsAt = null;
+  if (startMs && endMs && endMs <= startMs) throw ApiError.badRequest('Flash deal must end after it starts');
   delete next.store.locations;
   next.branding.siteName = next.branding.siteName?.trim() || DEFAULT_SETTINGS.branding.siteName;
   next.content.announcementIntervalMs = Math.round(clampNumber(next.content.announcementIntervalMs, 2500, 20000, 4000));

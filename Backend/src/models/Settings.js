@@ -124,6 +124,7 @@ export const DEFAULT_SETTINGS = {
       title: 'Flash deals',
       subtitle: 'Limited stock at these prices',
       mode: 'end_of_day', // end_of_day | fixed
+      startsAt: null,
       endsAt: null,
       showCountdown: true,
     },
@@ -212,6 +213,7 @@ const settingsSchema = new Schema(
         title: String,
         subtitle: String,
         mode: { type: String, enum: ['end_of_day', 'fixed'], default: 'end_of_day' },
+        startsAt: Date,
         endsAt: Date,
         showCountdown: Boolean,
       },
