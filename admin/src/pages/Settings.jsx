@@ -169,6 +169,78 @@ function useList(list, onChange) {
 
 // ---------- tabs ----------
 
+function BrandsPanel({ brands, onChange }) {
+  const list = useList(brands || [], onChange);
+  const [fromProducts, setFromProducts] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    api('/products/brands')
+      .then((d) => setFromProducts(d.fromProducts || d.brands || []))
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (!loaded || fromProducts.length === 0) return;
+    if ((brands || []).length > 0) return;
+    onChange(fromProducts.map((name) => ({ name, logo: '', link: `/shop?brand=${encodeURIComponent(name)}` })));
+    // Fill once from products when the saved list is empty.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, fromProducts]);
+
+  const missing = fromProducts.filter((name) => !(brands || []).some((b) => (b.name || '').toLowerCase() === name.toLowerCase()));
+  const importMissing = () => {
+    if (!missing.length) return;
+    onChange([
+      ...(brands || []),
+      ...missing.map((name) => ({ name, logo: '', link: `/shop?brand=${encodeURIComponent(name)}` })),
+    ]);
+  };
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <div>
+          <h3>Brands</h3>
+          <p className="muted small">
+            Add, edit or remove brands. This list is the product brand picker, the moving row on the homepage, and the shop filter.
+            Click a brand card on the store to open every product for that brand. Names already used on products are loaded here so you can manage them.
+          </p>
+        </div>
+        <div className="list-controls">
+          {missing.length > 0 && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={importMissing}>
+              Import {missing.length} from products
+            </button>
+          )}
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => list.add({ name: '', logo: '', link: '' })}>
+            <Plus size={15} /> Add brand
+          </button>
+        </div>
+      </div>
+      {(brands || []).length === 0 && (
+        <p className="muted small">No brands yet. Add one, or wait for names from existing products to load.</p>
+      )}
+      {(brands || []).map((b, i) => (
+        <div key={`${b.name || 'brand'}-${i}`} className="banner-edit">
+          <div className="banner-edit-head">
+            <strong>{b.name || `Brand ${i + 1}`}</strong>
+            <ListControls index={i} length={(brands || []).length} onMove={list.move} onRemove={list.remove} />
+          </div>
+          <div className="form-row">
+            <Field label="Name"><input value={b.name || ''} onChange={(e) => list.set(i, { name: e.target.value })} placeholder="Samsung" /></Field>
+            <Field label="Shop link" hint="(optional)">
+              <input value={b.link || ''} placeholder="/shop?brand=Samsung" onChange={(e) => list.set(i, { link: e.target.value })} />
+            </Field>
+          </div>
+          <ImageUploader folder="brands" value={b.logo} onChange={(logo) => list.set(i, { logo })} hint="Square logo, about 240 × 240 px." />
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function ContentTab({ value, onChange }) {
   const set = (k, v) => onChange({ ...value, [k]: v });
   const about = value.aboutPage || {};
@@ -295,6 +367,8 @@ function ContentTab({ value, onChange }) {
         <Field label="Brands heading"><input value={about.brandsTitle || ''} onChange={(e) => patchAbout({ brandsTitle: e.target.value })} /></Field>
       </section>
 
+      <BrandsPanel brands={value.brands || []} onChange={(brands) => set('brands', brands)} />
+
       <section className="panel">
         <div className="panel-head">
           <div>
@@ -343,7 +417,6 @@ function HomepageTab({ content, store, onContent, onStore }) {
   const flash = store.flashDeal || { enabled: true, title: 'Flash deals', subtitle: '', mode: 'end_of_day', showCountdown: true };
   const catalog = store.catalog || { gridColumnsDesktop: 5, cardImageHeightPx: 220, cardTitleSizePx: 13.5 };
   const list = useList(banners, (v) => onContent({ ...content, heroCarousel: { ...carousel, banners: v } }));
-  const brandList = useList(content.brands || [], (v) => onContent({ ...content, brands: v }));
   const setCarousel = (patch) => onContent({ ...content, heroCarousel: { ...carousel, ...patch } });
   const setFlash = (patch) => onStore({ ...store, flashDeal: { ...flash, ...patch } });
   const setCatalog = (patch) => onStore({ ...store, catalog: { ...catalog, ...patch } });
@@ -450,33 +523,6 @@ function HomepageTab({ content, store, onContent, onStore }) {
             <input type="datetime-local" value={toLocal(flash.endsAt)} onChange={(e) => setFlash({ endsAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
           </Field>
         )}
-      </section>
-
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <h3>Brands</h3>
-            <p className="muted small">This list is the brand picker on a product, the moving row on the homepage, and the shop filter. A card with a logo is clickable and opens every product for that brand.</p>
-          </div>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => brandList.add({ name: '', logo: '', link: '' })}>
-            <Plus size={15} /> Add brand
-          </button>
-        </div>
-        {(content.brands || []).map((b, i) => (
-          <div key={i} className="banner-edit">
-            <div className="banner-edit-head">
-              <strong>{b.name || `Brand ${i + 1}`}</strong>
-              <ListControls index={i} length={(content.brands || []).length} onMove={brandList.move} onRemove={brandList.remove} />
-            </div>
-            <div className="form-row">
-              <Field label="Name"><input value={b.name || ''} onChange={(e) => brandList.set(i, { name: e.target.value })} /></Field>
-              <Field label="Shop link" hint="(optional)">
-                <input value={b.link || ''} placeholder="/shop?brand=Apple" onChange={(e) => brandList.set(i, { link: e.target.value })} />
-              </Field>
-            </div>
-            <ImageUploader folder="brands" value={b.logo} onChange={(logo) => brandList.set(i, { logo })} hint="Square logo, about 240 × 240 px." />
-          </div>
-        ))}
       </section>
 
       <section className="panel">

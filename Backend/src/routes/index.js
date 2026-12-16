@@ -47,7 +47,7 @@ router.delete('/auth/me', protect, auth.deleteMe);
 router.get('/categories', optionalAuth, categories.listCategories);
 router.get('/categories/:idOrSlug', categories.getCategory);
 router.get('/products', optionalAuth, products.listProducts);
-router.get('/products/brands', products.listBrands);
+router.get('/products/brands', optionalAuth, products.listBrands);
 router.get('/products/:idOrSlug', optionalAuth, products.getProduct);
 router.get('/products/:id/reviews', reviews.listReviews);
 router.post('/products/:id/reviews', protect, reviews.createReview);

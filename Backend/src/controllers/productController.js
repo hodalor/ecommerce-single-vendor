@@ -132,17 +132,19 @@ export async function getProduct(req, res) {
   res.json({ product: json, related, reviewsEnabled: settings.store?.reviewsEnabled === true });
 }
 
-export async function listBrands(_req, res) {
+export async function listBrands(req, res) {
   const settings = await getSettings();
   const catalog = (settings.content?.brands || []).map((b) => b.name).filter(Boolean);
-  if (catalog.length) return res.json({ brands: catalog });
-  const visible = await visibleCategoryIds();
-  const brands = await Product.distinct('brand', {
-    status: 'active',
+  const isAdmin = can(req.user, 'products.view') || can(req.user, 'products.manage') || can(req.user, 'settings.manage');
+  const visible = isAdmin ? null : await visibleCategoryIds();
+  const fromProducts = (await Product.distinct('brand', {
     brand: { $nin: [null, ''] },
-    ...(visible.length ? { category: { $in: visible } } : { _id: { $exists: false } }),
-  });
-  res.json({ brands: brands.sort() });
+    ...(isAdmin ? {} : { status: 'active', ...(visible?.length ? { category: { $in: visible } } : { _id: { $exists: false } }) }),
+  }))
+    .map((b) => String(b).trim())
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  res.json({ brands: catalog.length ? catalog : fromProducts, fromProducts });
 }
 
 export async function createProduct(req, res) {
