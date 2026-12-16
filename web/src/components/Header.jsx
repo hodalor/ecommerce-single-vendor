@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Search, ShoppingBag, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart,
+  Search, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
 import CategoryIcon from './CategoryIcon';
+import CartIcon from './CartIcon';
 
 function dialHref(raw) {
   return `tel:${String(raw).replace(/[^\d+]/g, '')}`;
@@ -166,7 +167,7 @@ export default function Header() {
             )}
             <Link to="/cart" className="header-link cart-link">
               <span className="cart-icon">
-                <ShoppingBag size={20} />
+                <CartIcon size={20} />
                 {count > 0 && <span className="badge">{count}</span>}
               </span>
               <span className="hide-sm">Cart</span>

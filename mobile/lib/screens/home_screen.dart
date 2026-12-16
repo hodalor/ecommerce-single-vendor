@@ -19,7 +19,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<Category> _categories = [];
-  List<Product> _featured = [], _flash = [], _latest = [];
+  List<Product> _featured = [], _flash = [], _best = [], _latest = [];
   List<Combo> _combos = [];
   bool _loading = true;
   String? _error;
@@ -38,11 +38,12 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final api = Api.instance;
       final categories = api.categories();
-      final featured = api.products(featured: true, limit: 8);
+      final featured = api.products(featured: true, limit: 8, sort: 'featured');
       final flash = api.products(flash: true, limit: 8, sort: 'popular');
-      final latest = api.products(limit: 8);
+      final best = api.products(limit: 8, sort: 'popular');
+      final latest = api.products(limit: 8, sort: 'newest');
       final combos = api.liveCombos();
-      final c = await categories, f = await featured, fl = await flash, l = await latest;
+      final c = await categories, f = await featured, fl = await flash, b = await best, l = await latest;
       List<Combo> comboList = const [];
       try {
         comboList = await combos;
@@ -51,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _categories = c;
         _featured = f.products;
         _flash = fl.products;
+        _best = b.products;
         _latest = l.products;
         _combos = comboList;
       });
@@ -61,9 +63,17 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _openList({String? title, String? q, String? category, bool? flash, bool? featured}) {
+  void _openList({String? title, String? q, String? category, String? brand, bool? flash, bool? featured, String? sort}) {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => ProductListScreen(title: title, query: q, category: category, flash: flash, featured: featured),
+      builder: (_) => ProductListScreen(
+        title: title,
+        query: q,
+        category: category,
+        brand: brand,
+        flash: flash,
+        featured: featured,
+        sort: sort,
+      ),
     ));
   }
 
@@ -99,11 +109,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverToBoxAdapter(child: _flashDeals()),
               SliverToBoxAdapter(
                 child: SectionHeader('Featured picks',
-                    subtitle: 'Hand-picked by the EBK team', onMore: () => _openList(title: 'Featured picks', featured: true)),
+                    subtitle: 'Hand-picked by the EBK team', onMore: () => _openList(title: 'Featured picks', featured: true, sort: 'featured')),
               ),
               SliverToBoxAdapter(child: ProductGrid(_featured)),
+              if (_best.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: SectionHeader('Best selling',
+                      subtitle: 'What customers order most', onMore: () => _openList(title: 'Best selling', sort: 'popular')),
+                ),
+                SliverToBoxAdapter(child: ProductGrid(_best)),
+              ],
+              if (context.watch<SettingsState>().settings.brands.isNotEmpty)
+                SliverToBoxAdapter(child: _brands()),
               SliverToBoxAdapter(
-                child: SectionHeader('Just arrived', onMore: () => _openList(title: 'All products')),
+                child: SectionHeader('Just arrived', onMore: () => _openList(title: 'All products', sort: 'newest')),
               ),
               SliverToBoxAdapter(child: ProductGrid(_latest)),
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -425,6 +444,53 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+    );
+  }
+
+  Widget _brands() {
+    final brands = context.watch<SettingsState>().settings.brands;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader('Shop by brands'),
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            scrollDirection: Axis.horizontal,
+            itemCount: brands.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (_, i) {
+              final b = brands[i];
+              return GestureDetector(
+                onTap: () => _openList(title: b['name'], brand: b['name']),
+                child: Container(
+                  width: 110,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if ((b['logo'] ?? '').isNotEmpty)
+                        SizedBox(height: 40, child: NetImage(b['logo'], fit: BoxFit.contain))
+                      else
+                        Text(b['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      if ((b['logo'] ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(b['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

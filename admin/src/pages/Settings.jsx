@@ -455,8 +455,8 @@ function HomepageTab({ content, store, onContent, onStore }) {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h3>Brand logos</h3>
-            <p className="muted small">Shown as a scrolling row on the homepage. Upload a logo for each brand.</p>
+            <h3>Brands</h3>
+            <p className="muted small">This list is the brand picker on a product, the moving row on the homepage, and the shop filter. A card with a logo is clickable and opens every product for that brand.</p>
           </div>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => brandList.add({ name: '', logo: '', link: '' })}>
             <Plus size={15} /> Add brand
@@ -616,6 +616,18 @@ function StoreTab({ value, onChange, locations = [] }) {
         <p className="muted small">
           Stock is held for unpaid Mobile Money and card orders for this long. After that, the order is cancelled automatically and the stock goes back on sale.
         </p>
+      </section>
+      <section className="panel">
+        <h3>Reviews</h3>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={value.reviewsEnabled === true}
+            onChange={(e) => onChange({ ...value, reviewsEnabled: e.target.checked })}
+          />
+          <span>Let customers rate products and leave comments</span>
+        </label>
+        <p className="muted small">Off by default. When this is off, ratings, review counts and the comment form stay hidden on the website and in the app.</p>
       </section>
       <section className="panel">
         <h3>Tip</h3>

@@ -125,7 +125,7 @@ export default function About() {
         ) : (
           <div className="about-brand-row">
             {brands.map((brand) => (
-              <Link key={brand.name} to={brand.link || `/shop?brand=${encodeURIComponent(brand.name)}`} className="about-brand">
+              <Link key={brand.name} to={`/shop?brand=${encodeURIComponent(brand.name)}`} className="about-brand">
                 {brand.logo ? <img src={brand.logo} alt={brand.name} /> : <span>{brand.name}</span>}
               </Link>
             ))}

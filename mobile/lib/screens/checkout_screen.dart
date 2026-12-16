@@ -196,6 +196,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
               if (_addressLine.isNotEmpty)
                 Text('Delivery address: $_addressLine', style: const TextStyle(color: AppColors.text2, fontWeight: FontWeight.w600)),
+              if (!_forSomeoneElse)
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.ink),
+                  onPressed: () async {
+                    try {
+                      await Api.instance.saveProfile({
+                        'region': _region,
+                        'city': _deliveryCity,
+                        'phone': _c['phone']!.text.trim(),
+                        'addresses': [
+                          {
+                            'fullName': _c['fullName']!.text.trim(),
+                            'phone': _c['phone']!.text.trim(),
+                            'region': _region,
+                            'city': _deliveryCity,
+                            'street': _c['street']!.text.trim(),
+                            'landmark': _c['landmark']!.text.trim(),
+                            'isDefault': true,
+                          }
+                        ],
+                      });
+                      if (!context.mounted) return;
+                      await context.read<AuthState>().refresh();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Delivery address saved.')));
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
+                    }
+                  },
+                  child: const Text('Save address'),
+                ),
             ]),
             const SizedBox(height: 14),
             _card('Payment method', Icons.account_balance_wallet_outlined, [

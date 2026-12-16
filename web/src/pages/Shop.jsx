@@ -7,10 +7,10 @@ import ProductCard, { ProductSkeleton } from '../components/ProductCard';
 
 const SORTS = [
   ['newest', 'Newest'],
+  ['featured', 'Featured first'],
   ['popular', 'Best selling'],
   ['price_asc', 'Price: low to high'],
   ['price_desc', 'Price: high to low'],
-  ['rating', 'Top rated'],
 ];
 
 export default function Shop() {
@@ -33,7 +33,7 @@ export default function Shop() {
 
   useEffect(() => {
     setLoading(true);
-    api('/products', { params: { ...query, category: slug, limit: 12 } })
+    api('/products', { params: { ...query, category: slug, sort: query.sort || (slug || query.featured ? 'featured' : 'newest'), limit: 12 } })
       .then(setData)
       .catch(() => setData({ products: [], total: 0, pages: 0 }))
       .finally(() => setLoading(false));
@@ -49,7 +49,12 @@ export default function Shop() {
 
   const title = params.get('q')
     ? `Results for “${params.get('q')}”`
-    : category?.name || (params.get('flash') ? 'Flash deals' : params.get('featured') ? 'Featured picks' : 'All products');
+    : category?.name
+      || (params.get('flash') ? 'Flash deals'
+        : params.get('featured') ? 'Featured picks'
+          : params.get('brand') ? params.get('brand')
+            : params.get('sort') === 'popular' ? 'Best selling'
+              : 'All products');
 
   const activeChips = [
     params.get('brand') && ['brand', params.get('brand')],
@@ -75,7 +80,7 @@ export default function Shop() {
           <button className="btn btn-outline btn-sm show-md" onClick={() => setFiltersOpen(true)}>
             <SlidersHorizontal size={16} /> Filters
           </button>
-          <select value={params.get('sort') || 'newest'} onChange={(e) => update({ sort: e.target.value })} className="select">
+          <select value={params.get('sort') || (slug || params.get('featured') ? 'featured' : 'newest')} onChange={(e) => update({ sort: e.target.value })} className="select">
             {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </div>

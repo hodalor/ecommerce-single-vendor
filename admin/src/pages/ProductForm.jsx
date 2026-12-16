@@ -18,6 +18,7 @@ export default function ProductForm() {
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
   const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [highlight, setHighlight] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -27,6 +28,7 @@ export default function ProductForm() {
       setCategories(d.categories);
       if (!isEdit && d.categories[0]) setForm((f) => ({ ...f, category: f.category || d.categories[0]._id }));
     });
+    api('/products/brands').then((d) => setBrands(d.brands || [])).catch(() => {});
     if (isEdit) {
       api(`/products/${id}`).then(({ product }) =>
         setForm({ ...EMPTY, ...product, category: product.category?._id || product.category, compareAtPrice: product.compareAtPrice ?? '' })
@@ -92,7 +94,18 @@ export default function ProductForm() {
             <h3>Basic information</h3>
             <label className="field"><span>Product name</span><input required value={form.name} onChange={set('name')} placeholder="e.g. iPhone 15 Pro Max 256GB" /></label>
             <div className="form-row">
-              <label className="field"><span>Brand</span><input value={form.brand} onChange={set('brand')} placeholder="Apple" /></label>
+              <label className="field">
+                <span>Brand</span>
+                {brands.length ? (
+                  <select required value={form.brand} onChange={set('brand')}>
+                    <option value="">Select a brand</option>
+                    {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+                    {form.brand && !brands.includes(form.brand) && <option value={form.brand}>{form.brand}</option>}
+                  </select>
+                ) : (
+                  <input value={form.brand} onChange={set('brand')} placeholder="Add brands in Settings → Content first" />
+                )}
+              </label>
               <label className="field"><span>SKU</span><input value={form.sku || ''} onChange={set('sku')} placeholder="EBK-IP15PM-256" /></label>
             </div>
             <label className="field"><span>Description</span><textarea rows={5} value={form.description} onChange={set('description')} /></label>

@@ -2,13 +2,16 @@ import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
 import { can } from '../config/access.js';
+import { visibleCategoryIds } from '../services/catalog.js';
+import { getSettings } from '../services/settings.js';
 
 const SORTS = {
   newest: { createdAt: -1 },
-  price_asc: { price: 1 },
-  price_desc: { price: -1 },
-  popular: { soldCount: -1 },
-  rating: { rating: -1 },
+  featured: { isFeatured: -1, createdAt: -1 },
+  price_asc: { price: 1, createdAt: -1 },
+  price_desc: { price: -1, createdAt: -1 },
+  popular: { soldCount: -1, createdAt: -1 },
+  rating: { rating: -1, createdAt: -1 },
 };
 
 function escapeRegex(s) {
@@ -28,15 +31,34 @@ export async function listProducts(req, res) {
     const rx = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ name: rx }, { brand: rx }, { tags: rx }, { sku: rx }];
   }
+  if (!isAdmin) {
+    const visible = await visibleCategoryIds();
+    if (!visible.length) return res.json({ products: [], total: 0, page, pages: 0 });
+    filter.category = { $in: visible };
+  }
   if (category) {
     const cat = /^[a-f\d]{24}$/i.test(category)
       ? await Category.findById(category)
       : await Category.findOne({ slug: category });
     if (!cat) return res.json({ products: [], total: 0, page, pages: 0 });
-    const children = await Category.find({ parent: cat._id }).select('_id');
-    filter.category = { $in: [cat._id, ...children.map((c) => c._id)] };
+    if (!isAdmin && cat.isActive === false) return res.json({ products: [], total: 0, page, pages: 0 });
+    const children = await Category.find({
+      parent: cat._id,
+      ...(isAdmin ? {} : { isActive: { $ne: false } }),
+    }).select('_id');
+    const ids = [cat._id, ...children.map((c) => c._id)];
+    filter.category = isAdmin ? { $in: ids } : { $in: ids.filter((id) => (filter.category.$in || []).some((v) => String(v) === String(id))) };
+    if (!isAdmin && (!filter.category.$in || !filter.category.$in.length)) {
+      return res.json({ products: [], total: 0, page, pages: 0 });
+    }
   }
-  if (brand) filter.brand = { $in: String(brand).split(',') };
+  if (brand) {
+    const names = String(brand)
+      .split(',')
+      .map((b) => b.trim())
+      .filter(Boolean);
+    if (names.length) filter.brand = { $in: names.map((name) => new RegExp(`^${escapeRegex(name)}$`, 'i')) };
+  }
   if (condition) filter.condition = condition;
   if (featured === 'true') filter.isFeatured = true;
   if (flash === 'true') filter.isFlashDeal = true;
@@ -47,16 +69,27 @@ export async function listProducts(req, res) {
     if (maxPrice) filter.price.$lte = Number(maxPrice);
   }
 
-  const projection = isAdmin ? '' : '-costPrice';
-  const [products, total] = await Promise.all([
+  const projection = isAdmin ? '' : '-costPrice -soldCount';
+  const settings = isAdmin ? null : await getSettings();
+  const hideReviews = !isAdmin && settings?.store?.reviewsEnabled !== true;
+  const [rows, total] = await Promise.all([
     Product.find(filter)
-      .select(projection)
+      .select(isAdmin ? '' : hideReviews ? '-costPrice -soldCount -rating -reviewCount' : '-costPrice -soldCount')
       .populate('category', 'name slug')
       .sort(SORTS[sort] || SORTS.newest)
       .skip(skip)
       .limit(limit),
     Product.countDocuments(filter),
   ]);
+  const products = hideReviews
+    ? rows.map((p) => {
+        const json = p.toJSON();
+        json.rating = 0;
+        json.reviewCount = 0;
+        json.soldCount = undefined;
+        return json;
+      })
+    : rows;
 
   res.json({ products, total, page, pages: Math.ceil(total / limit) });
 }
@@ -69,8 +102,14 @@ export async function getProduct(req, res) {
 
   const product = await Product.findOne(query)
     .select(isAdmin ? '' : '-costPrice')
-    .populate('category', 'name slug');
+    .populate('category', 'name slug isActive');
   if (!product) throw ApiError.notFound('Product not found');
+  if (!isAdmin) {
+    const visible = await visibleCategoryIds();
+    if (!visible.some((id) => String(id) === String(product.category?._id))) {
+      throw ApiError.notFound('Product not found');
+    }
+  }
 
   const related = await Product.find({
     category: product.category?._id,
@@ -78,13 +117,31 @@ export async function getProduct(req, res) {
     status: 'active',
   })
     .select('-costPrice')
+    .sort({ isFeatured: -1, createdAt: -1 })
     .limit(8);
 
-  res.json({ product, related });
+  const settings = await getSettings();
+  const json = product.toJSON();
+  if (!isAdmin) {
+    json.soldCount = undefined;
+    if (settings.store?.reviewsEnabled !== true) {
+      json.rating = 0;
+      json.reviewCount = 0;
+    }
+  }
+  res.json({ product: json, related, reviewsEnabled: settings.store?.reviewsEnabled === true });
 }
 
 export async function listBrands(_req, res) {
-  const brands = await Product.distinct('brand', { status: 'active', brand: { $nin: [null, ''] } });
+  const settings = await getSettings();
+  const catalog = (settings.content?.brands || []).map((b) => b.name).filter(Boolean);
+  if (catalog.length) return res.json({ brands: catalog });
+  const visible = await visibleCategoryIds();
+  const brands = await Product.distinct('brand', {
+    status: 'active',
+    brand: { $nin: [null, ''] },
+    ...(visible.length ? { category: { $in: visible } } : { _id: { $exists: false } }),
+  });
   res.json({ brands: brands.sort() });
 }
 

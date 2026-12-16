@@ -13,6 +13,7 @@ import { uploadImages, uploadMiddleware } from '../controllers/uploadController.
 import * as shops from '../controllers/shopController.js';
 import * as staff from '../controllers/staffController.js';
 import * as sms from '../controllers/smsController.js';
+import * as reviews from '../controllers/reviewController.js';
 
 const router = Router();
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
@@ -48,6 +49,8 @@ router.get('/categories/:idOrSlug', categories.getCategory);
 router.get('/products', optionalAuth, products.listProducts);
 router.get('/products/brands', products.listBrands);
 router.get('/products/:idOrSlug', optionalAuth, products.getProduct);
+router.get('/products/:id/reviews', reviews.listReviews);
+router.post('/products/:id/reviews', protect, reviews.createReview);
 router.get('/promotions', promotions.listLivePromotions);
 router.get('/combos/:id', promotions.getPublicCombo);
 

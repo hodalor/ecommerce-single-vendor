@@ -6,9 +6,18 @@ import '../services/api.dart';
 import '../widgets/common.dart';
 
 class ProductListScreen extends StatefulWidget {
-  final String? title, query, category;
+  final String? title, query, category, brand, sort;
   final bool? flash, featured;
-  const ProductListScreen({super.key, this.title, this.query, this.category, this.flash, this.featured});
+  const ProductListScreen({
+    super.key,
+    this.title,
+    this.query,
+    this.category,
+    this.brand,
+    this.sort,
+    this.flash,
+    this.featured,
+  });
 
   @override
   State<ProductListScreen> createState() => _ProductListScreenState();
@@ -17,15 +26,15 @@ class ProductListScreen extends StatefulWidget {
 class _ProductListScreenState extends State<ProductListScreen> {
   static const _sorts = {
     'newest': 'Newest',
+    'featured': 'Featured first',
     'popular': 'Best selling',
     'price_asc': 'Price: low to high',
     'price_desc': 'Price: high to low',
-    'rating': 'Top rated',
   };
 
   final _scroll = ScrollController();
   final List<Product> _items = [];
-  String _sort = 'newest';
+  late String _sort = widget.sort ?? (widget.featured == true || widget.category != null ? 'featured' : 'newest');
   int _page = 1, _pages = 1, _total = 0;
   bool _loading = false;
   String? _error;
@@ -61,6 +70,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
       final r = await Api.instance.products(
         q: widget.query,
         category: widget.category,
+        brand: widget.brand,
         flash: widget.flash,
         featured: widget.featured,
         sort: _sort,

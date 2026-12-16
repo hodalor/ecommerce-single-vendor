@@ -2,13 +2,16 @@ import Category from '../models/Category.js';
 import Product from '../models/Product.js';
 import { ApiError } from '../utils/ApiError.js';
 import { can } from '../config/access.js';
+import { visibleCategoryIds } from '../services/catalog.js';
 
 export async function listCategories(req, res) {
-  const filter = req.query.all === 'true' && (can(req.user, 'categories.manage') || can(req.user, 'products.manage')) ? {} : { isActive: true };
+  const staff = req.query.all === 'true' && (can(req.user, 'categories.manage') || can(req.user, 'products.manage'));
+  const visible = staff ? null : await visibleCategoryIds();
+  const filter = staff ? {} : { _id: { $in: visible } };
   const categories = await Category.find(filter).sort({ sortOrder: 1, name: 1 }).lean();
 
   const counts = await Product.aggregate([
-    { $match: { status: 'active' } },
+    { $match: { status: 'active', ...(visible ? { category: { $in: visible } } : {}) } },
     { $group: { _id: '$category', count: { $sum: 1 } } },
   ]);
   const countMap = Object.fromEntries(counts.map((c) => [String(c._id), c.count]));
@@ -21,6 +24,9 @@ export async function getCategory(req, res) {
   const query = /^[a-f\d]{24}$/i.test(idOrSlug) ? { _id: idOrSlug } : { slug: idOrSlug };
   const category = await Category.findOne(query);
   if (!category) throw ApiError.notFound('Category not found');
+  if (category.isActive === false && !(can(req.user, 'categories.manage') || can(req.user, 'products.manage'))) {
+    throw ApiError.notFound('Category not found');
+  }
   res.json({ category });
 }
 

@@ -85,6 +85,7 @@ class Api {
   Future<({List<Product> products, int total, int pages})> products({
     String? q,
     String? category,
+    String? brand,
     String? sort,
     bool? featured,
     bool? flash,
@@ -94,6 +95,7 @@ class Api {
     final d = await _request('GET', '/products', query: {
       'q': q,
       'category': category,
+      'brand': brand,
       'sort': sort,
       'featured': featured,
       'flash': flash,
@@ -107,13 +109,27 @@ class Api {
     );
   }
 
-  Future<({Product product, List<Product> related})> product(String slug) async {
+  Future<({Product product, List<Product> related, bool reviewsEnabled})> product(String slug) async {
     final d = await _request('GET', '/products/$slug');
     return (
-      product: Product.fromJson(d['product']),
-      related: (d['related'] as List).map((p) => Product.fromJson(p)).toList(),
+      product: Product.fromJson(d['product'] as Map<String, dynamic>),
+      related: (d['related'] as List).map((p) => Product.fromJson(p as Map<String, dynamic>)).toList(),
+      reviewsEnabled: d['reviewsEnabled'] == true,
     );
   }
+
+  Future<List<Map<String, dynamic>>> shops() async {
+    final d = await _request('GET', '/shops');
+    return ((d['shops'] as List?) ?? []).map((s) => Map<String, dynamic>.from(s as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> reviews(String productId) async {
+    final d = await _request('GET', '/products/$productId/reviews');
+    return ((d['reviews'] as List?) ?? []).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+  }
+
+  Future<void> postReview(String productId, {required int rating, required String comment}) =>
+      _request('POST', '/products/$productId/reviews', body: {'rating': rating, 'comment': comment});
 
   // Auth
   Future<User> login(String email, String password) async {

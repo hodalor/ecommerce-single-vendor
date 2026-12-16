@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, ShoppingBag, Star } from 'lucide-react';
+import { Heart, Star } from 'lucide-react';
+import CartIcon from './CartIcon';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
@@ -53,7 +54,7 @@ export default function ProductCard({ product }) {
       <div className="pcard-body">
         <div className="pcard-meta">
           <span className="pcard-brand">{product.brand}</span>
-          {product.rating > 0 && <Rating value={product.rating} />}
+          {product.rating > 0 && product.reviewCount > 0 && <Rating value={product.rating} />}
         </div>
         <Link to={`/p/${product.slug}`} className="pcard-title">{product.name}</Link>
         <div className="pcard-foot">
@@ -67,7 +68,7 @@ export default function ProductCard({ product }) {
             onClick={() => add(product)}
             aria-label={`Add ${product.name} to cart`}
           >
-            <ShoppingBag size={17} />
+            <CartIcon size={17} />
           </button>
         </div>
         {out ? (

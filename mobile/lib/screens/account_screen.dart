@@ -342,7 +342,11 @@ class _AddressCardState extends State<_AddressCard> {
           Text(_note!, style: const TextStyle(fontSize: 13)),
         ],
         const SizedBox(height: 12),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save address')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.ink),
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? 'Saving…' : 'Save address'),
+        ),
       ]),
     );
   }

@@ -5,6 +5,7 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateCollage } from '../services/collage.js';
+import { visibleCategoryIds } from '../services/catalog.js';
 
 const PRODUCT_FIELDS = 'name slug price costPrice stock status images brand';
 
@@ -62,16 +63,29 @@ async function buildCollage(items, products) {
 // ---------- Public ----------
 
 export async function listLivePromotions(_req, res) {
+  const visible = await visibleCategoryIds();
   const promotions = await Promotion.find(liveFilter()).sort({ sortOrder: 1, createdAt: -1 }).lean();
   const combos = await Combo.find({ promotion: { $in: promotions.map((p) => p._id) }, isActive: true })
-    .populate('items.product', PRODUCT_FIELDS)
+    .populate({
+      path: 'items.product',
+      select: `${PRODUCT_FIELDS} category`,
+      populate: { path: 'category', select: 'isActive' },
+    })
     .sort({ createdAt: -1 });
+  const allowed = new Set(visible.map((id) => String(id)));
+  const comboOk = (combo) =>
+    (combo.items || []).every((i) => {
+      const cat = i.product?.category;
+      const catId = cat?._id || cat;
+      return i.product && allowed.has(String(catId));
+    });
 
   const result = promotions
     .map((promo) => ({
       ...promo,
       combos: combos
         .filter((c) => String(c.promotion) === String(promo._id))
+        .filter(comboOk)
         .map((c) => describeCombo(c, { ...promo, isActive: true }))
         .filter((c) => c.available)
         .map(publicCombo),

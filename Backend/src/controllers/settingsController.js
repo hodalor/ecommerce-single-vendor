@@ -23,6 +23,7 @@ export async function publicSettings(_req, res) {
         flashDeal: s.store.flashDeal,
         catalog: s.store.catalog,
         deliveryZones: s.store.deliveryZones || [],
+        reviewsEnabled: s.store.reviewsEnabled === true,
         locations: GHANA_LOCATIONS,
       },
       apps: s.apps,

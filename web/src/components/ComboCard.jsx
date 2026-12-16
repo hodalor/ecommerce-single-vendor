@@ -1,4 +1,5 @@
-import { Layers, ShoppingBag } from 'lucide-react';
+import { Layers } from 'lucide-react';
+import CartIcon from './CartIcon';
 import { useCart } from '../context/CartContext';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
 
@@ -42,7 +43,7 @@ export default function ComboCard({ combo }) {
             onClick={() => addCombo(combo)}
             aria-label={`Add ${combo.name} to cart`}
           >
-            <ShoppingBag size={16} />
+            <CartIcon size={16} />
           </button>
         </div>
       </div>

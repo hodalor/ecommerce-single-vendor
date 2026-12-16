@@ -7,6 +7,34 @@ import '../models/models.dart';
 import '../screens/product_detail_screen.dart';
 import '../state/app_state.dart';
 
+class RollingCartIcon extends StatefulWidget {
+  final double size;
+  final Color? color;
+  const RollingCartIcon({super.key, this.size = 20, this.color});
+
+  @override
+  State<RollingCartIcon> createState() => _RollingCartIconState();
+}
+
+class _RollingCartIconState extends State<RollingCartIcon> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) => Transform.translate(offset: Offset((_c.value - 0.5) * 6, 0), child: child),
+      child: Icon(Icons.shopping_cart_outlined, size: widget.size, color: widget.color),
+    );
+  }
+}
+
 class NetImage extends StatelessWidget {
   final String? url;
   final BoxFit fit;
@@ -190,7 +218,7 @@ class ProductCard extends StatelessWidget {
                             child: const SizedBox(
                               width: 36,
                               height: 36,
-                              child: Icon(Icons.add_shopping_cart_rounded, color: Colors.white, size: 18),
+                              child: RollingCartIcon(size: 18, color: Colors.white),
                             ),
                           ),
                         ),
@@ -289,7 +317,7 @@ class ComboCard extends StatelessWidget {
                           child: const SizedBox(
                             width: 36,
                             height: 36,
-                            child: Icon(Icons.add_shopping_cart_rounded, color: Colors.white, size: 18),
+                            child: RollingCartIcon(size: 18, color: Colors.white),
                           ),
                         ),
                       ),

@@ -25,7 +25,7 @@ class CartScreen extends StatelessWidget {
       appBar: AppBar(title: Text('My cart${cart.count > 0 ? ' (${cart.count})' : ''}')),
       body: cart.items.isEmpty
           ? EmptyState(
-              icon: Icons.shopping_bag_outlined,
+              icon: Icons.shopping_cart_outlined,
               title: 'Your cart is empty',
               text: 'Browse our catalog and add something you love.',
               action: SizedBox(

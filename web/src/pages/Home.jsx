@@ -65,8 +65,9 @@ function BrandCarousel({ brands }) {
       </div>
       <div className={`brand-track ${items.length < 2 ? 'is-static' : ''}`}>
         {loop.map((b, i) => (
-          <Link key={`${b.name}-${i}`} to={b.link || `/shop?brand=${encodeURIComponent(b.name)}`} className="brand-logo">
+          <Link key={`${b.name}-${i}`} to={`/shop?brand=${encodeURIComponent(b.name)}`} className="brand-logo">
             {b.logo ? <img src={b.logo} alt={b.name} /> : <span>{b.name}</span>}
+            <em>{b.name}</em>
           </Link>
         ))}
       </div>
@@ -91,6 +92,7 @@ export default function Home() {
   const flashDeal = settings.store?.flashDeal || {};
   const [featured, setFeatured] = useState([]);
   const [flash, setFlash] = useState([]);
+  const [bestSelling, setBestSelling] = useState([]);
   const [latest, setLatest] = useState([]);
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -99,14 +101,16 @@ export default function Home() {
 
   useEffect(() => {
     Promise.all([
-      api('/products', { params: { featured: true, limit: 8 } }),
+      api('/products', { params: { featured: true, limit: 8, sort: 'featured' } }),
       api('/products', { params: { flash: true, limit: 4, sort: 'popular' } }),
+      api('/products', { params: { limit: 8, sort: 'popular' } }),
       api('/products', { params: { limit: 8, sort: 'newest' } }),
       api('/promotions').catch(() => ({ promotions: [] })),
     ])
-      .then(([f, fl, l, promo]) => {
+      .then(([f, fl, best, l, promo]) => {
         setFeatured(f.products);
         setFlash(fl.products);
+        setBestSelling(best.products);
         setLatest(l.products);
         setPromotions(promo.promotions || []);
       })
@@ -236,6 +240,12 @@ export default function Home() {
         <Section title="Featured picks" subtitle="Hand-picked by the EBK team" link="/shop?featured=true">
           <Grid products={featured} loading={loading} />
         </Section>
+
+        {(loading || bestSelling.length > 0) && (
+          <Section title="Best selling" subtitle="What customers order most" link="/shop?sort=popular">
+            <Grid products={bestSelling} loading={loading} />
+          </Section>
+        )}
 
         <BrandCarousel brands={settings.content.brands || []} />
 

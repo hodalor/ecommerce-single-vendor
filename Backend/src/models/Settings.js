@@ -133,6 +133,7 @@ export const DEFAULT_SETTINGS = {
       cardTitleSizePx: 13.5,
     },
     deliveryZones: [],
+    reviewsEnabled: false,
   },
   apps: {
     maintenanceMode: false,
@@ -220,6 +221,7 @@ const settingsSchema = new Schema(
         cardTitleSizePx: Number,
       },
       deliveryZones: [zoneSchema],
+      reviewsEnabled: { type: Boolean, default: false },
     },
     apps: {
       maintenanceMode: Boolean,

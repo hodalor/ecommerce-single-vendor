@@ -114,6 +114,7 @@ function validate(next) {
       cardImageHeightPx: Math.round(clampNumber(catalog.cardImageHeightPx, 100, 320, d.catalog.cardImageHeightPx)),
       cardTitleSizePx: Math.round(clampNumber(catalog.cardTitleSizePx, 10, 18, d.catalog.cardTitleSizePx)),
     },
+    reviewsEnabled: next.store.reviewsEnabled === true,
     deliveryZones: (next.store.deliveryZones || [])
       .map((z) => {
         const city = String(z.city || '').trim();

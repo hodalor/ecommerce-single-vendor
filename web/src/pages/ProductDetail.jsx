@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, ChevronRight, Minus, Plus, RotateCcw, ShieldCheck, ShoppingBag, Truck, Zap } from 'lucide-react';
+import { Check, ChevronRight, Minus, Plus, RotateCcw, ShieldCheck, Truck, Zap } from 'lucide-react';
+import CartIcon from '../components/CartIcon';
 import { api } from '../lib/api';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
 import ProductCard, { Rating } from '../components/ProductCard';
 
@@ -10,12 +13,18 @@ export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { add } = useCart();
+  const { user } = useAuth();
+  const { settings } = useSettings();
+  const reviewsOn = settings.store?.reviewsEnabled === true;
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState('overview');
+  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
+  const [reviewNote, setReviewNote] = useState('');
 
   useEffect(() => {
     setProduct(null);
@@ -26,6 +35,11 @@ export default function ProductDetail() {
       .then((d) => {
         setProduct(d.product);
         setRelated(d.related);
+        if (d.reviewsEnabled && d.product?._id) {
+          api(`/products/${d.product._id}/reviews`).then((r) => setReviews(r.reviews || [])).catch(() => setReviews([]));
+        } else {
+          setReviews([]);
+        }
       })
       .catch((e) => setError(e.message));
   }, [slug]);
@@ -81,10 +95,9 @@ export default function ProductDetail() {
             {product.isFlashDeal && <span className="tag tag-deal"><Zap size={12} /> Flash deal</span>}
           </div>
           <h1>{product.name}</h1>
-          {product.rating > 0 && (
+          {reviewsOn && product.rating > 0 && (
             <div className="pdp-rating">
               <Rating value={product.rating} count={product.reviewCount} />
-              <span className="muted">· {product.soldCount} sold</span>
             </div>
           )}
 
@@ -118,7 +131,7 @@ export default function ProductDetail() {
               <button onClick={() => setQty((q) => Math.min(product.stock, q + 1))} disabled={qty >= product.stock} aria-label="Increase"><Plus size={16} /></button>
             </div>
             <button className="btn btn-dark btn-lg grow" disabled={out} onClick={() => add(product, qty)}>
-              <ShoppingBag size={18} /> Add to cart
+              <CartIcon size={18} /> Add to cart
             </button>
             <button
               className="btn btn-primary btn-lg grow"
@@ -149,14 +162,59 @@ export default function ProductDetail() {
 
       <div className="pdp-tabs">
         <div className="tabs">
-          {['overview', 'specs'].map((t) => (
+          {['overview', 'specs', ...(reviewsOn ? ['reviews'] : [])].map((t) => (
             <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
-              {t === 'overview' ? 'Overview' : 'Specifications'}
+              {t === 'overview' ? 'Overview' : t === 'specs' ? 'Specifications' : 'Reviews'}
             </button>
           ))}
         </div>
         {tab === 'overview' ? (
           <p className="pdp-desc">{product.description || 'No description yet.'}</p>
+        ) : tab === 'reviews' ? (
+          <div className="reviews">
+            {reviews.length === 0 && <p className="muted">No reviews yet.</p>}
+            {reviews.map((r) => (
+              <article key={r._id} className="review">
+                <strong>{r.name || 'Customer'}</strong>
+                <Rating value={r.rating} />
+                <p>{r.comment}</p>
+              </article>
+            ))}
+            {user ? (
+              <form
+                className="review-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setReviewNote('');
+                  try {
+                    await api(`/products/${product._id}/reviews`, { method: 'POST', body: reviewForm });
+                    const r = await api(`/products/${product._id}/reviews`);
+                    setReviews(r.reviews || []);
+                    setReviewForm({ rating: 5, comment: '' });
+                    setReviewNote('Thanks for the review.');
+                  } catch (err) {
+                    setReviewNote(err.message);
+                  }
+                }}
+              >
+                <h3>Write a review</h3>
+                <label className="field">
+                  <span>Rating</span>
+                  <select value={reviewForm.rating} onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}>
+                    {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n === 1 ? '' : 's'}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Comment</span>
+                  <textarea required rows={3} value={reviewForm.comment} onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })} />
+                </label>
+                <button className="btn btn-primary">Post review</button>
+                {reviewNote && <p className="muted small">{reviewNote}</p>}
+              </form>
+            ) : (
+              <p className="muted">Sign in to rate this product after you have ordered it.</p>
+            )}
+          </div>
         ) : product.specs?.length ? (
           <table className="specs">
             <tbody>

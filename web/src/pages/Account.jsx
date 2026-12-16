@@ -76,7 +76,7 @@ export default function Account() {
             <input value={address.landmark} onChange={(e) => setAddress({ ...address, landmark: e.target.value })} />
           </label>
           <div className="span-2">
-            <button className="btn btn-primary">Save address</button>
+            <button className="btn btn-dark">Save address</button>
             {savedNote && <p className="muted small">{savedNote}</p>}
           </div>
         </form>

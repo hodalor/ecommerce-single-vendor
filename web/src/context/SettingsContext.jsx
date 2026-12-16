@@ -43,6 +43,7 @@ const DEFAULTS = {
     freeDeliveryThreshold: 1500,
     deliveryZones: [],
     flashDeal: { enabled: true, title: 'Flash deals', subtitle: 'Limited stock at these prices', mode: 'end_of_day', showCountdown: true },
+    reviewsEnabled: false,
     catalog: { gridColumnsDesktop: 5, cardImageHeightPx: 220, cardTitleSizePx: 13.5 },
   },
   apps: { maintenanceMode: false },

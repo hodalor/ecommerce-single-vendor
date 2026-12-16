@@ -106,12 +106,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ]),
                   const SizedBox(height: 8),
                   Text(p.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.2)),
-                  if (p.rating > 0) ...[
+                  if (context.watch<SettingsState>().settings.reviewsEnabled && p.rating > 0) ...[
                     const SizedBox(height: 8),
                     Row(children: [
                       const Icon(Icons.star_rounded, color: Color(0xFFF5A524), size: 18),
                       Text(' ${p.rating.toStringAsFixed(1)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('  (${p.reviewCount} reviews) · ${p.soldCount} sold', style: const TextStyle(color: AppColors.text2)),
+                      if (p.reviewCount > 0)
+                        Text('  (${p.reviewCount} reviews)', style: const TextStyle(color: AppColors.text2)),
                     ]),
                   ],
                   const SizedBox(height: 16),
@@ -297,7 +298,11 @@ class _BuyBar extends StatelessWidget {
                       showAddedSnack(context, p.name);
                     }
                   : null,
-              child: Text(p.inStock ? 'Add to cart' : 'Out of stock'),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (p.inStock) const RollingCartIcon(size: 18, color: Colors.white),
+                if (p.inStock) const SizedBox(width: 8),
+                Text(p.inStock ? 'Add to cart' : 'Out of stock'),
+              ]),
             ),
           ),
           if (p.inStock) ...[

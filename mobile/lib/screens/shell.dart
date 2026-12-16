@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
+import '../widgets/common.dart';
 import 'account_screen.dart';
 import 'cart_screen.dart';
 import 'categories_screen.dart';
 import '../widgets/contact_bar.dart';
 import 'home_screen.dart';
+import 'shops_screen.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -33,7 +35,7 @@ class _ShellState extends State<Shell> {
           Expanded(
             child: IndexedStack(
               index: _index,
-              children: const [HomeScreen(), CategoriesScreen(), CartScreen(), AccountScreen()],
+              children: const [HomeScreen(), CategoriesScreen(), ShopsScreen(), CartScreen(), AccountScreen()],
             ),
           ),
         ],
@@ -48,9 +50,11 @@ class _ShellState extends State<Shell> {
             const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
             const NavigationDestination(
                 icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'Categories'),
+            const NavigationDestination(
+                icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map_rounded), label: 'Shops'),
             NavigationDestination(
-              icon: Badge(isLabelVisible: count > 0, label: Text('$count'), child: const Icon(Icons.shopping_bag_outlined)),
-              selectedIcon: Badge(isLabelVisible: count > 0, label: Text('$count'), child: const Icon(Icons.shopping_bag_rounded)),
+              icon: Badge(isLabelVisible: count > 0, label: Text('$count'), child: const RollingCartIcon(size: 24)),
+              selectedIcon: Badge(isLabelVisible: count > 0, label: Text('$count'), child: const Icon(Icons.shopping_cart_rounded)),
               label: 'Cart',
             ),
             const NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Account'),

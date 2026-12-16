@@ -41,6 +41,7 @@ export default function Checkout() {
   const [quote, setQuote] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [savedNote, setSavedNote] = useState('');
 
   useEffect(() => {
     if (!methods.find((m) => m.key === paymentMethod) && methods[0]) {
@@ -177,6 +178,31 @@ export default function Checkout() {
                 </>
               )}
               {addressLine && <p className="muted small span-2">Delivery address: {addressLine}</p>}
+              {!forSomeoneElse && (
+                <div className="span-2">
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    onClick={async () => {
+                      setSavedNote('');
+                      try {
+                        await updateProfile({
+                          region: form.region,
+                          city: form.city,
+                          phone: form.phone || user.phone,
+                          addresses: [{ ...form, isDefault: true, label: 'Home' }],
+                        });
+                        setSavedNote('Delivery address saved.');
+                      } catch (err) {
+                        setSavedNote(err.message);
+                      }
+                    }}
+                  >
+                    Save address
+                  </button>
+                  {savedNote && <p className="muted small">{savedNote}</p>}
+                </div>
+              )}
             </div>
           </section>
 

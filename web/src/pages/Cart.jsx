@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, Trash2, Truck, ArrowRight, Lock } from 'lucide-react';
+import { Minus, Plus, Trash2, Truck, ArrowRight, Lock } from 'lucide-react';
+import CartIcon from '../components/CartIcon';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
@@ -15,7 +16,7 @@ export default function Cart() {
   if (!items.length) {
     return (
       <div className="container empty">
-        <ShoppingBag size={48} strokeWidth={1.3} />
+        <CartIcon size={48} />
         <h3>Your cart is empty</h3>
         <p className="muted">Looks like you haven't added anything yet.</p>
         <Link to="/shop" className="btn btn-primary">Start shopping</Link>
