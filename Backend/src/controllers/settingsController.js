@@ -41,6 +41,7 @@ export async function adminSettings(_req, res) {
     locations: GHANA_LOCATIONS,
     integrations: {
       storage: storageDriver,
+      webUrl: env.webUrl,
       paystackConfigured: Boolean(env.paystack.secretKey),
       paystackMode: env.paystack.secretKey.startsWith('sk_live') ? 'live' : env.paystack.secretKey ? 'test' : null,
       webhookUrl: `${env.publicApiUrl}/api/payments/paystack/webhook`,

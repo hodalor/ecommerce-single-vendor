@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Link2, Loader2, Trash2 } from 'lucide-react';
-import { uploadImages, FALLBACK_IMG } from '../lib/api';
+import { uploadImages, FALLBACK_IMG, mediaUrl } from '../lib/api';
 
 /**
  * Upload image files (stored on Google Cloud Storage, or locally in development) or paste a URL.
@@ -13,6 +13,7 @@ export default function ImageUploader({ value, onChange, folder = 'misc', multip
   const [dragging, setDragging] = useState(false);
   const [showUrl, setShowUrl] = useState(false);
   const [url, setUrl] = useState('');
+  const [pending, setPending] = useState([]);
 
   const images = multiple ? value || [] : value ? [value] : [];
 
@@ -28,11 +29,15 @@ export default function ImageUploader({ value, onChange, folder = 'misc', multip
     if (!list.length) return;
     setError('');
     setBusy(true);
+    const blobs = list.map((f) => URL.createObjectURL(f));
+    setPending(blobs);
     try {
       add(await uploadImages(multiple ? list : list.slice(0, 1), folder));
     } catch (err) {
       setError(err.message);
     } finally {
+      blobs.forEach((b) => URL.revokeObjectURL(b));
+      setPending([]);
       setBusy(false);
       if (input.current) input.current.value = '';
     }
@@ -54,12 +59,17 @@ export default function ImageUploader({ value, onChange, folder = 'misc', multip
       <div className={`images-grid ${aspect}`}>
         {images.map((src, i) => (
           <div key={src + i} className="image-tile">
-            <img src={src} alt="" onError={(e) => (e.currentTarget.src = FALLBACK_IMG)} />
+            <img src={mediaUrl(src)} alt="" onError={(e) => (e.currentTarget.src = FALLBACK_IMG)} />
             {multiple && i === 0 && <span className="cover">Cover</span>}
             {multiple && i > 0 && (
               <button type="button" className="make-cover" onClick={() => makeCover(i)}>Set cover</button>
             )}
             <button type="button" onClick={() => remove(i)} title="Remove"><Trash2 size={14} /></button>
+          </div>
+        ))}
+        {pending.map((src) => (
+          <div key={src} className="image-tile">
+            <img src={src} alt="" />
           </div>
         ))}
         {canAdd && (

@@ -4,6 +4,13 @@ import { ApiError, paginate } from '../utils/ApiError.js';
 import { can } from '../config/access.js';
 import { visibleCategoryIds } from '../services/catalog.js';
 import { getSettings } from '../services/settings.js';
+import { publicMediaUrl } from '../services/storage.js';
+
+function withPublicMedia(product) {
+  const json = typeof product.toJSON === 'function' ? product.toJSON() : { ...product };
+  if (Array.isArray(json.images)) json.images = json.images.map(publicMediaUrl);
+  return json;
+}
 
 const SORTS = {
   newest: { createdAt: -1 },
@@ -69,7 +76,6 @@ export async function listProducts(req, res) {
     if (maxPrice) filter.price.$lte = Number(maxPrice);
   }
 
-  const projection = isAdmin ? '' : '-costPrice -soldCount';
   const settings = isAdmin ? null : await getSettings();
   const hideReviews = !isAdmin && settings?.store?.reviewsEnabled !== true;
   const [rows, total] = await Promise.all([
@@ -81,15 +87,15 @@ export async function listProducts(req, res) {
       .limit(limit),
     Product.countDocuments(filter),
   ]);
-  const products = hideReviews
-    ? rows.map((p) => {
-        const json = p.toJSON();
-        json.rating = 0;
-        json.reviewCount = 0;
-        json.soldCount = undefined;
-        return json;
-      })
-    : rows;
+  const products = rows.map((p) => {
+    const json = withPublicMedia(p);
+    if (hideReviews) {
+      json.rating = 0;
+      json.reviewCount = 0;
+      json.soldCount = undefined;
+    }
+    return json;
+  });
 
   res.json({ products, total, page, pages: Math.ceil(total / limit) });
 }
@@ -121,7 +127,7 @@ export async function getProduct(req, res) {
     .limit(8);
 
   const settings = await getSettings();
-  const json = product.toJSON();
+  const json = withPublicMedia(product);
   if (!isAdmin) {
     json.soldCount = undefined;
     if (settings.store?.reviewsEnabled !== true) {
@@ -129,7 +135,11 @@ export async function getProduct(req, res) {
       json.reviewCount = 0;
     }
   }
-  res.json({ product: json, related, reviewsEnabled: settings.store?.reviewsEnabled === true });
+  res.json({
+    product: json,
+    related: related.map(withPublicMedia),
+    reviewsEnabled: settings.store?.reviewsEnabled === true,
+  });
 }
 
 export async function listBrands(req, res) {

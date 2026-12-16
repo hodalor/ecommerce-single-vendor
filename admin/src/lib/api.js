@@ -38,6 +38,20 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   return data;
 }
 
+/** Hosted admin cannot load http://localhost:5000/uploads — point those at the API origin or leave GCS URLs alone. */
+export function mediaUrl(src) {
+  if (!src || typeof src !== 'string') return src;
+  if (!/localhost|127\.0\.0\.1/i.test(src)) return src;
+  try {
+    const path = new URL(src, window.location.origin).pathname;
+    const origin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '').replace(/\/api$/i, '');
+    if (origin && !/localhost|127\.0\.0\.1/i.test(origin)) return `${origin}${path}`;
+  } catch {
+    /* keep original */
+  }
+  return src;
+}
+
 export async function uploadImages(files, folder = 'misc') {
   const form = new FormData();
   form.append('folder', folder);

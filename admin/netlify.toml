@@ -5,6 +5,7 @@
 # Environment variables:
 #   VITE_API_URL = https://YOUR-CLOUD-RUN-URL
 #   (Cloud Run origin only — no trailing slash, do NOT append /api)
+#   VITE_STORE_URL = https://ebkenterprise.com
 # After changing env vars, trigger a new Deploy (Clear cache and deploy site).
 
 [build]

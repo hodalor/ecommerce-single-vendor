@@ -2,7 +2,7 @@ import multer from 'multer';
 import { saveImage, storageDriver } from '../services/storage.js';
 import { ApiError } from '../utils/ApiError.js';
 
-const FOLDERS = ['products', 'categories', 'branding', 'promotions', 'misc'];
+const FOLDERS = ['products', 'categories', 'branding', 'brands', 'promotions', 'misc'];
 
 export const uploadMiddleware = multer({
   storage: multer.memoryStorage(),

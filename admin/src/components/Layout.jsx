@@ -18,6 +18,7 @@ const NAV = [
 ];
 const CONFIG_NAV = [{ to: '/settings', label: 'Settings', icon: Settings, any: ['settings.manage'] }];
 const PEOPLE_NAV = [{ to: '/staff', label: 'Users', icon: UserCog, any: ['staff.manage'] }];
+const STORE_URL = (import.meta.env.VITE_STORE_URL || (import.meta.env.DEV ? 'http://localhost:5175' : 'https://ebkenterprise.com')).replace(/\/$/, '');
 
 export default function Layout() {
   const { user, logout, can } = useAuth();
@@ -63,7 +64,7 @@ export default function Layout() {
           ))}
         </nav>
         <div className="sidebar-foot">
-        <a className="nav-link storefront" href="http://localhost:5173" target="_blank" rel="noreferrer">
+        <a className="nav-link storefront" href={STORE_URL} target="_blank" rel="noreferrer">
           <ExternalLink size={18} /> View storefront
         </a>
         <div className="sidebar-user">
