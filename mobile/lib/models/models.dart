@@ -321,6 +321,7 @@ class StoreSettings {
   final List<Map<String, dynamic>> locations;
   final List<Map<String, String>> brands;
   final bool reviewsEnabled;
+  final List<Map<String, String>> homePerks;
 
   StoreSettings({
     required this.siteName,
@@ -343,6 +344,7 @@ class StoreSettings {
     this.locations = const [],
     this.brands = const [],
     this.reviewsEnabled = false,
+    this.homePerks = const [],
   }) : flashDeal = flashDeal ?? FlashDealSettings();
 
   factory StoreSettings.fromJson(Map<String, dynamic> j) {
@@ -398,6 +400,14 @@ class StoreSettings {
           .where((b) => b['name']!.isNotEmpty)
           .toList(),
       reviewsEnabled: store['reviewsEnabled'] == true,
+      homePerks: ((content['homePerks'] ?? []) as List)
+          .map((p) => {
+                'icon': '${p['icon'] ?? 'truck'}',
+                'title': '${p['title'] ?? ''}',
+                'text': '${p['text'] ?? ''}',
+              })
+          .where((p) => p['title']!.isNotEmpty)
+          .toList(),
     );
   }
 

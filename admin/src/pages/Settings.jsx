@@ -170,6 +170,92 @@ function FlashPreview({ flash }) {
   );
 }
 
+function PromoCardsPanel({ content, onContent }) {
+  const promos = content.homePromos || [];
+  const list = useList(promos, (homePromos) => onContent({ ...content, homePromos }));
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <div>
+          <h3>Cards under the hero</h3>
+          <p className="muted small">The two promo cards directly under the homepage hero. Edit the labels, colours and links, then save.</p>
+        </div>
+        <button type="button" className="btn btn-outline btn-sm" disabled={promos.length >= 4} onClick={() => list.add({ eyebrow: '', title: '', cta: 'Explore', link: '/shop', tone: promos.length % 2 ? 'light' : 'blue', enabled: true })}>
+          <Plus size={15} /> Add card
+        </button>
+      </div>
+      {promos.map((p, i) => (
+        <div key={i} className="banner-edit">
+          <div className="banner-edit-head">
+            <strong>Card {i + 1}</strong>
+            <label className="toggle compact">
+              <input type="checkbox" checked={p.enabled !== false} onChange={(e) => list.set(i, { enabled: e.target.checked })} />
+              <span>Show</span>
+            </label>
+            <ListControls index={i} length={promos.length} onMove={list.move} onRemove={list.remove} />
+          </div>
+          <div className="form-row">
+            <Field label="Eyebrow"><input value={p.eyebrow || ''} onChange={(e) => list.set(i, { eyebrow: e.target.value })} /></Field>
+            <Field label="Title"><input value={p.title || ''} onChange={(e) => list.set(i, { title: e.target.value })} /></Field>
+          </div>
+          <div className="form-row three">
+            <Field label="Button label"><input value={p.cta || ''} onChange={(e) => list.set(i, { cta: e.target.value })} /></Field>
+            <Field label="Link"><input value={p.link || ''} placeholder="/c/laptops-computers" onChange={(e) => list.set(i, { link: e.target.value })} /></Field>
+            <Field label="Colour">
+              <select value={p.tone || 'blue'} onChange={(e) => list.set(i, { tone: e.target.value })}>
+                <option value="blue">Blue</option>
+                <option value="light">Light</option>
+              </select>
+            </Field>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function PerksPanel({ content, onContent }) {
+  const perks = content.homePerks || [];
+  const list = useList(perks, (homePerks) => onContent({ ...content, homePerks }));
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <div>
+          <h3>Trust strip</h3>
+          <p className="muted small">The four boxes under the promo cards: delivery, warranty, payment and support.</p>
+        </div>
+        <button type="button" className="btn btn-outline btn-sm" disabled={perks.length >= 6} onClick={() => list.add({ icon: 'truck', title: '', text: '', enabled: true })}>
+          <Plus size={15} /> Add box
+        </button>
+      </div>
+      {perks.map((p, i) => (
+        <div key={i} className="banner-edit">
+          <div className="banner-edit-head">
+            <strong>Box {i + 1}</strong>
+            <label className="toggle compact">
+              <input type="checkbox" checked={p.enabled !== false} onChange={(e) => list.set(i, { enabled: e.target.checked })} />
+              <span>Show</span>
+            </label>
+            <ListControls index={i} length={perks.length} onMove={list.move} onRemove={list.remove} />
+          </div>
+          <div className="form-row three">
+            <Field label="Icon">
+              <select value={p.icon || 'truck'} onChange={(e) => list.set(i, { icon: e.target.value })}>
+                <option value="truck">Delivery</option>
+                <option value="shield">Warranty</option>
+                <option value="badge">Payment</option>
+                <option value="headset">Support</option>
+              </select>
+            </Field>
+            <Field label="Title"><input value={p.title || ''} onChange={(e) => list.set(i, { title: e.target.value })} /></Field>
+            <Field label="Text"><input value={p.text || ''} onChange={(e) => list.set(i, { text: e.target.value })} /></Field>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Field({ label, hint, children }) {
   return (
     <label className="field">
@@ -529,6 +615,9 @@ function HomepageTab({ content, store, onContent, onStore }) {
         {banners.length === 0 && <p className="muted small">No banners yet — the fallback hero text from the Content tab will show.</p>}
       </section>
 
+      <PromoCardsPanel content={content} onContent={onContent} />
+      <PerksPanel content={content} onContent={onContent} />
+
       <section className="panel">
         <div className="panel-head">
           <div>
@@ -851,7 +940,7 @@ function AppsTab({ value, onChange }) {
         <Field label="Google Play link"><input placeholder="https://play.google.com/store/apps/details?id=…" {...bind(value, onChange, 'androidUrl')} /></Field>
         <Field label="App Store link"><input placeholder="https://apps.apple.com/…" {...bind(value, onChange, 'iosUrl')} /></Field>
         <Field label="Minimum supported app version"><input placeholder="1.0.0" {...bind(value, onChange, 'minAppVersion')} /></Field>
-        <p className="muted small">Store links appear in the website footer when filled in.</p>
+        <p className="muted small">The Google Play icon in the website footer uses this link and opens the store listing.</p>
       </section>
     </div>
   );

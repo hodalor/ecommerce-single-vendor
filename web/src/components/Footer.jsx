@@ -19,6 +19,7 @@ export default function Footer() {
           </Link>
           <p>{f.about || branding.tagline}</p>
           <SocialLinks footer={f} />
+          <PlayBadge url={settings.apps?.androidUrl} />
           {methods.length > 0 && (
             <div className="pay-badges">
               {methods.map((m) => <span key={m.key}>{m.label}</span>)}
@@ -70,6 +71,31 @@ function externalUrl(raw, key) {
   if (/^https?:\/\//i.test(value)) return value;
   if (value.startsWith('//')) return `https:${value}`;
   return `https://${value.replace(/^\/+/, '')}`;
+}
+
+const PLAY_FALLBACK = 'https://play.google.com/store/apps/details?id=com.ebk.ebk';
+
+function playUrl(raw) {
+  const value = String(raw || '').trim();
+  if (/^https?:\/\//i.test(value)) return value;
+  return PLAY_FALLBACK;
+}
+
+function PlayBadge({ url }) {
+  return (
+    <a className="play-badge" href={playUrl(url)} target="_blank" rel="noreferrer" aria-label="Get it on Google Play">
+      <svg viewBox="0 0 28 32" width="22" height="26" aria-hidden="true">
+        <path fill="#00D2FF" d="M1.2 1.4C.5 2 .2 2.9.2 4.1v23.8c0 1.2.3 2.1 1 2.7l.2.1L14.7 16v-.2L1.4 1.3l-.2.1z" />
+        <path fill="#FFD400" d="m19.2 20.5-4.5-4.5v-.2l4.5-4.5.1.1 5.3 3c1.5.9 1.5 2.3 0 3.1l-5.4 3z" />
+        <path fill="#FF3A44" d="m19.3 20.4-4.6-4.6L1.2 30.6c.5.5 1.3.6 2.3.1l15.8-8.9z" />
+        <path fill="#00F076" d="m19.3 11.6-15.8-9C2.5 2.1 1.7 2.2 1.2 2.7l13.5 13.5 4.6-4.6z" />
+      </svg>
+      <span>
+        <small>GET IT ON</small>
+        <strong>Google Play</strong>
+      </span>
+    </a>
+  );
 }
 
 function SocialLinks({ footer }) {

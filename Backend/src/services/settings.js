@@ -34,6 +34,8 @@ function normalize(doc) {
         ...s.content?.heroCarousel,
         banners: s.content?.heroCarousel?.banners ?? d.content.heroCarousel.banners,
       },
+      homePromos: s.content?.homePromos?.length ? s.content.homePromos : d.content.homePromos,
+      homePerks: s.content?.homePerks?.length ? s.content.homePerks : d.content.homePerks,
       footer: { ...d.content.footer, ...s.content?.footer },
       faqs: s.content?.faqs ?? d.content.faqs,
       pages: s.content?.pages ?? d.content.pages,
@@ -52,7 +54,11 @@ function normalize(doc) {
       catalog: { ...d.store.catalog, ...s.store?.catalog },
       deliveryZones: s.store?.deliveryZones ?? d.store.deliveryZones,
     },
-    apps: { ...d.apps, ...s.apps },
+    apps: {
+      ...d.apps,
+      ...s.apps,
+      androidUrl: String(s.apps?.androidUrl || d.apps.androidUrl || '').trim(),
+    },
     payments: { methods: mergeMethods(s.payments?.methods), channels: mergeChannels(s.payments?.channels) },
     updatedAt: s.updatedAt,
   };
@@ -180,6 +186,29 @@ function validate(next) {
         _id: b._id,
       })),
   };
+  next.content.homePromos = (next.content.homePromos || [])
+    .slice(0, 4)
+    .map((p, i) => ({
+      eyebrow: String(p?.eyebrow || '').trim().slice(0, 40),
+      title: String(p?.title || '').trim().slice(0, 80),
+      cta: String(p?.cta || 'Explore').trim().slice(0, 32),
+      link: String(p?.link || '/shop').trim().slice(0, 200),
+      tone: p?.tone === 'light' || i % 2 === 1 ? 'light' : 'blue',
+      enabled: p?.enabled !== false,
+    }))
+    .filter((p) => p.title);
+  if (!next.content.homePromos.length) next.content.homePromos = DEFAULT_SETTINGS.content.homePromos;
+  next.content.homePerks = (next.content.homePerks || [])
+    .slice(0, 6)
+    .map((p) => ({
+      icon: ['truck', 'shield', 'badge', 'headset'].includes(p?.icon) ? p.icon : 'truck',
+      title: String(p?.title || '').trim().slice(0, 40),
+      text: String(p?.text || '').trim().slice(0, 120),
+      enabled: p?.enabled !== false,
+    }))
+    .filter((p) => p.title);
+  if (!next.content.homePerks.length) next.content.homePerks = DEFAULT_SETTINGS.content.homePerks;
+  next.apps.androidUrl = String(next.apps.androidUrl || DEFAULT_SETTINGS.apps.androidUrl).trim();
   next.content.brands = (next.content.brands || [])
     .filter((b) => b?.name?.trim())
     .slice(0, 24)

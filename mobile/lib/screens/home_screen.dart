@@ -322,19 +322,24 @@ class _HomeScreenState extends State<HomeScreen> {
         'truck' || 'shipping' => Icons.local_shipping_outlined,
         'shield' || 'verified' => Icons.verified_outlined,
         'phone' || 'call' => Icons.phone_outlined,
-        'lock' || 'secure' => Icons.lock_outline_rounded,
+        'lock' || 'secure' || 'badge' => Icons.lock_outline_rounded,
+        'headset' || 'support' => Icons.headset_mic_outlined,
         _ => Icons.check_circle_outline_rounded,
       };
 
   Widget _perks() {
-    final announcements = context.watch<SettingsState>().settings.announcements;
-    final perks = announcements.isNotEmpty
-        ? announcements.take(3).map((a) => (_announcementIcon(a['icon']), a['text']!)).toList()
-        : [
-            (Icons.local_shipping_outlined, 'Fast delivery'),
-            (Icons.verified_outlined, '100% genuine'),
-            (Icons.lock_outline_rounded, 'Secure pay'),
-          ];
+    final settings = context.watch<SettingsState>().settings;
+    final fromAdmin = settings.homePerks.take(4).map((p) => (_announcementIcon(p['icon']), p['title']!)).toList();
+    final announcements = settings.announcements;
+    final perks = fromAdmin.isNotEmpty
+        ? fromAdmin
+        : announcements.isNotEmpty
+            ? announcements.take(3).map((a) => (_announcementIcon(a['icon']), a['text']!)).toList()
+            : [
+                (Icons.local_shipping_outlined, 'Fast delivery'),
+                (Icons.verified_outlined, '100% genuine'),
+                (Icons.lock_outline_rounded, 'Secure pay'),
+              ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(

@@ -11,6 +11,31 @@ import HeroCarousel from '../components/HeroCarousel';
 import { formatPrice, FALLBACK_IMG, mediaUrl } from '../lib/format';
 import { flashTiming } from '../lib/flashDeal';
 
+const PERK_ICONS = { truck: Truck, shield: ShieldCheck, badge: BadgeCheck, headset: Headset };
+
+function PromoCard({ promo }) {
+  const className = `promo ${promo.tone === 'light' ? 'promo-light' : 'promo-blue'}`;
+  const inner = (
+    <>
+      {promo.eyebrow && <span className="eyebrow">{promo.eyebrow}</span>}
+      <h3>{promo.title}</h3>
+      <span className="link-arrow">{promo.cta || 'Explore'} <ArrowRight size={15} /></span>
+    </>
+  );
+  if (/^https?:\/\//i.test(promo.link || '')) {
+    return (
+      <a href={promo.link} className={className} target="_blank" rel="noreferrer">
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <Link to={promo.link || '/shop'} className={className}>
+      {inner}
+    </Link>
+  );
+}
+
 function useCountdown(flashDeal) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -141,37 +166,36 @@ export default function Home() {
         />
       </section>
 
-      <section className="container hero-side-row">
-        <div className="hero-side">
-          <Link to="/c/laptops-computers" className="promo promo-blue">
-            <span className="eyebrow">Work & study</span>
-            <h3>Laptops from top brands</h3>
-            <span className="link-arrow">Explore <ArrowRight size={15} /></span>
-          </Link>
-          <Link to="/c/accessories" className="promo promo-light">
-            <span className="eyebrow">Up to 25% off</span>
-            <h3>Audio & accessories</h3>
-            <span className="link-arrow">Shop deals <ArrowRight size={15} /></span>
-          </Link>
-        </div>
-      </section>
-
-      <section className="container perks">
-        {[
-          [Truck, 'Fast delivery', 'Same-day in Accra, 1–3 days nationwide'],
-          [ShieldCheck, 'Genuine & warrantied', 'Sourced directly from authorised channels'],
-          [BadgeCheck, 'Secure payment', 'MoMo, card or pay on delivery'],
-          [Headset, 'Real support', 'Talk to a human, 7 days a week'],
-        ].map(([Icon, title, text]) => (
-          <div className="perk" key={title}>
-            <span className="perk-icon"><Icon size={20} /></span>
-            <div>
-              <strong>{title}</strong>
-              <p>{text}</p>
-            </div>
+      {(settings.content.homePromos || []).some((p) => p.enabled !== false && p.title) && (
+        <section className="container hero-side-row">
+          <div className="hero-side">
+            {(settings.content.homePromos || [])
+              .filter((p) => p.enabled !== false && p.title)
+              .map((p, i) => (
+                <PromoCard key={`${p.title}-${i}`} promo={p} />
+              ))}
           </div>
-        ))}
-      </section>
+        </section>
+      )}
+
+      {(settings.content.homePerks || []).some((p) => p.enabled !== false && p.title) && (
+        <section className="container perks">
+          {(settings.content.homePerks || [])
+            .filter((p) => p.enabled !== false && p.title)
+            .map((p) => {
+              const Icon = PERK_ICONS[p.icon] || Truck;
+              return (
+                <div className="perk" key={p.title}>
+                  <span className="perk-icon"><Icon size={20} /></span>
+                  <div>
+                    <strong>{p.title}</strong>
+                    <p>{p.text}</p>
+                  </div>
+                </div>
+              );
+            })}
+        </section>
+      )}
 
       <div className="container">
         {error && <div className="alert">Couldn't load products: {error}. Is the API running?</div>}

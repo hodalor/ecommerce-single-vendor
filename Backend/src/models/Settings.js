@@ -40,6 +40,26 @@ const zoneSchema = new Schema(
 );
 const brandSchema = new Schema({ name: String, logo: String, link: String }, { _id: false });
 const valueSchema = new Schema({ title: String, text: String }, { _id: false });
+const promoSchema = new Schema(
+  {
+    eyebrow: String,
+    title: String,
+    cta: String,
+    link: String,
+    tone: { type: String, enum: ['blue', 'light'], default: 'blue' },
+    enabled: { type: Boolean, default: true },
+  },
+  { _id: false }
+);
+const perkSchema = new Schema(
+  {
+    icon: { type: String, default: 'truck' },
+    title: String,
+    text: String,
+    enabled: { type: Boolean, default: true },
+  },
+  { _id: false }
+);
 
 export const DEFAULT_SETTINGS = {
   branding: { siteName: 'EBK', tagline: 'Genuine tech, delivered', logoUrl: '' },
@@ -62,6 +82,16 @@ export const DEFAULT_SETTINGS = {
       intervalMs: 5000,
       banners: [],
     },
+    homePromos: [
+      { eyebrow: 'Work & study', title: 'Laptops from top brands', cta: 'Explore', link: '/c/laptops-computers', tone: 'blue', enabled: true },
+      { eyebrow: 'Up to 25% off', title: 'Audio & accessories', cta: 'Shop deals', link: '/c/accessories', tone: 'light', enabled: true },
+    ],
+    homePerks: [
+      { icon: 'truck', title: 'Fast delivery', text: 'Same-day in Accra, 1–3 days nationwide', enabled: true },
+      { icon: 'shield', title: 'Genuine & warrantied', text: 'Sourced directly from authorised channels', enabled: true },
+      { icon: 'badge', title: 'Secure payment', text: 'MoMo, card or pay on delivery', enabled: true },
+      { icon: 'headset', title: 'Real support', text: 'Talk to a human, 7 days a week', enabled: true },
+    ],
     footer: {
       about:
         'Genuine phones, laptops and electronics at honest prices. Delivered fast across Ghana, backed by real warranties and real people.',
@@ -139,7 +169,7 @@ export const DEFAULT_SETTINGS = {
   apps: {
     maintenanceMode: false,
     maintenanceMessage: "We're making some improvements. Please check back shortly.",
-    androidUrl: '',
+    androidUrl: 'https://play.google.com/store/apps/details?id=com.ebk.ebk',
     iosUrl: '',
     minAppVersion: '1.0.0',
   },
@@ -171,6 +201,8 @@ const settingsSchema = new Schema(
         intervalMs: Number,
         banners: [bannerSchema],
       },
+      homePromos: [promoSchema],
+      homePerks: [perkSchema],
       footer: {
         about: String,
         phone: String,
