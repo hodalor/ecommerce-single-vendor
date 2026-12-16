@@ -8,7 +8,7 @@ import ProductCard, { ProductSkeleton } from '../components/ProductCard';
 import ComboCard from '../components/ComboCard';
 import CategoryIcon from '../components/CategoryIcon';
 import HeroCarousel from '../components/HeroCarousel';
-import { formatPrice, FALLBACK_IMG } from '../lib/format';
+import { formatPrice, FALLBACK_IMG, mediaUrl } from '../lib/format';
 
 function useCountdown(flashDeal) {
   const endMs = useMemo(() => {
@@ -139,7 +139,7 @@ export default function Home() {
             subtitle: heroCopy.subtitle,
             visual: hero ? (
               <Link to={`/p/${hero.slug}`} className="hero-product">
-                <img src={hero.images?.[0] || FALLBACK_IMG} alt={hero.name} />
+                <img src={mediaUrl(hero.images?.[0]) || FALLBACK_IMG} alt={hero.name} />
                 <div className="hero-product-info">
                   <span>{hero.brand}</span>
                   <strong>{hero.name}</strong>

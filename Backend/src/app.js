@@ -5,7 +5,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import routes from './routes/index.js';
 import { notFound, errorHandler } from './middleware/error.js';
-import { LOCAL_UPLOAD_DIR } from './services/storage.js';
+import { LOCAL_UPLOAD_DIR, serveMedia } from './services/storage.js';
 
 const app = express();
 
@@ -36,6 +36,7 @@ app.use(
 app.use(express.json({ limit: '2mb', verify: (req, _res, buf) => (req.rawBody = buf) }));
 if (env.nodeEnv !== 'test') app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 
+app.use('/uploads', serveMedia);
 app.use('/uploads', express.static(LOCAL_UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 app.get('/', (_req, res) => res.json({ name: 'EBK API', version: '1.1.0', docs: '/api/health' }));
 app.use('/api', routes);

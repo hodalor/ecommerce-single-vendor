@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, Package, Pencil, Trash2, Star, Zap } from 'lucide-react';
-import { api, formatPrice, FALLBACK_IMG } from '../lib/api';
+import { api, formatPrice, FALLBACK_IMG, mediaUrl } from '../lib/api';
 import { PageHeader, Status, Empty, Pagination } from '../components/ui';
 
 export default function Products() {
@@ -73,7 +73,7 @@ export default function Products() {
                   <tr key={p._id} className="clickable" onClick={() => navigate(`/products/${p._id}`)}>
                     <td>
                       <div className="product-cell">
-                        <img src={p.images?.[0] || FALLBACK_IMG} alt="" />
+                        <img src={mediaUrl(p.images?.[0]) || FALLBACK_IMG} alt="" />
                         <div>
                           <strong>{p.name}</strong>
                           <span>

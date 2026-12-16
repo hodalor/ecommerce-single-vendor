@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { mediaUrl } from '../lib/format';
 
 function SlideLink({ link, className, children }) {
   if (!link) return <div className={className}>{children}</div>;
@@ -73,7 +74,7 @@ export default function HeroCarousel({ carousel, fallback }) {
           link={b.link}
           className={`hero-slide ${i + 1 === index ? 'active' : ''}`}
         >
-          <img src={b.image} alt={b.title || 'Promotion'} />
+          <img src={mediaUrl(b.image)} alt={b.title || 'Promotion'} />
           {(b.subtitle || b.ctaLabel) && (
             <div className="hero-slide-copy">
               {b.title && <h2>{b.title}</h2>}

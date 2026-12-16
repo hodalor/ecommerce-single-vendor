@@ -1,9 +1,5 @@
 import sharp from 'sharp';
-import { saveBuffer } from './storage.js';
-import { LOCAL_UPLOAD_DIR } from './storage.js';
-import { env } from '../config/env.js';
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import { saveBuffer, readMedia, mediaObjectName } from './storage.js';
 
 const SIZE = 1000;
 const GAP = 12;
@@ -11,8 +7,10 @@ const BG = { r: 255, g: 255, b: 255, alpha: 1 };
 
 async function loadImage(url) {
   try {
-    if (url.startsWith(`${env.publicApiUrl}/uploads/`)) {
-      return await fs.readFile(path.join(LOCAL_UPLOAD_DIR, url.slice(`${env.publicApiUrl}/uploads/`.length)));
+    const name = mediaObjectName(url);
+    if (name) {
+      const media = await readMedia(name);
+      if (media) return media.buffer;
     }
     const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

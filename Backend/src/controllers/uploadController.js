@@ -17,6 +17,6 @@ export async function uploadImages(req, res) {
   if (!req.files?.length) throw ApiError.badRequest('No images received');
   const folder = FOLDERS.includes(req.body.folder) ? req.body.folder : 'misc';
   const maxSize = folder === 'branding' ? 800 : 1600;
-  const urls = await Promise.all(req.files.map((f) => saveImage(f.buffer, { folder, maxSize })));
+  const urls = await Promise.all(req.files.map((f) => saveImage(f.buffer, { folder, maxSize, req })));
   res.status(201).json({ urls, driver: storageDriver });
 }

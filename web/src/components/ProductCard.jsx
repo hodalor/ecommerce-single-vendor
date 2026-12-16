@@ -3,7 +3,7 @@ import { Heart, Star } from 'lucide-react';
 import CartIcon from './CartIcon';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { formatPrice, FALLBACK_IMG } from '../lib/format';
+import { formatPrice, FALLBACK_IMG, mediaUrl } from '../lib/format';
 
 export function Rating({ value = 0, count }) {
   return (
@@ -41,7 +41,7 @@ export default function ProductCard({ product }) {
       </button>
       <Link to={`/p/${product.slug}`} className="pcard-media">
         <img
-          src={product.images?.[0] || FALLBACK_IMG}
+          src={mediaUrl(product.images?.[0]) || FALLBACK_IMG}
           alt={product.name}
           loading="lazy"
           onError={(e) => (e.currentTarget.src = FALLBACK_IMG)}

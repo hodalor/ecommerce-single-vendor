@@ -38,14 +38,17 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   return data;
 }
 
-/** Hosted admin cannot load http://localhost:5000/uploads — point those at the API origin or leave GCS URLs alone. */
+/** Hosted admin cannot load localhost or private GCS objects — serve them through the API. */
 export function mediaUrl(src) {
   if (!src || typeof src !== 'string') return src;
-  if (!/localhost|127\.0\.0\.1/i.test(src)) return src;
+  const origin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '').replace(/\/api$/i, '');
   try {
-    const path = new URL(src, window.location.origin).pathname;
-    const origin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '').replace(/\/api$/i, '');
-    if (origin && !/localhost|127\.0\.0\.1/i.test(origin)) return `${origin}${path}`;
+    const u = new URL(src, window.location.origin);
+    const gcs = u.hostname === 'storage.googleapis.com' ? u.pathname.replace(/^\/ebkecommerce\//, '') : '';
+    if (gcs && origin && !/localhost|127\.0\.0\.1/i.test(origin)) return `${origin}/uploads/${gcs}`;
+    if (/localhost|127\.0\.0\.1/i.test(src) && origin && !/localhost|127\.0\.0\.1/i.test(origin)) {
+      return `${origin}${u.pathname}`;
+    }
   } catch {
     /* keep original */
   }

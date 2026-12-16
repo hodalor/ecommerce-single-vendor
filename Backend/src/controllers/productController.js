@@ -4,13 +4,7 @@ import { ApiError, paginate } from '../utils/ApiError.js';
 import { can } from '../config/access.js';
 import { visibleCategoryIds } from '../services/catalog.js';
 import { getSettings } from '../services/settings.js';
-import { publicMediaUrl } from '../services/storage.js';
-
-function withPublicMedia(product) {
-  const json = typeof product.toJSON === 'function' ? product.toJSON() : { ...product };
-  if (Array.isArray(json.images)) json.images = json.images.map(publicMediaUrl);
-  return json;
-}
+import { withPublicMedia } from '../services/storage.js';
 
 const SORTS = {
   newest: { createdAt: -1 },
@@ -88,7 +82,7 @@ export async function listProducts(req, res) {
     Product.countDocuments(filter),
   ]);
   const products = rows.map((p) => {
-    const json = withPublicMedia(p);
+    const json = withPublicMedia(p, req);
     if (hideReviews) {
       json.rating = 0;
       json.reviewCount = 0;
@@ -127,7 +121,7 @@ export async function getProduct(req, res) {
     .limit(8);
 
   const settings = await getSettings();
-  const json = withPublicMedia(product);
+  const json = withPublicMedia(product, req);
   if (!isAdmin) {
     json.soldCount = undefined;
     if (settings.store?.reviewsEnabled !== true) {
@@ -137,7 +131,7 @@ export async function getProduct(req, res) {
   }
   res.json({
     product: json,
-    related: related.map(withPublicMedia),
+    related: related.map((p) => withPublicMedia(p, req)),
     reviewsEnabled: settings.store?.reviewsEnabled === true,
   });
 }
@@ -159,7 +153,7 @@ export async function listBrands(req, res) {
 
 export async function createProduct(req, res) {
   const product = await Product.create(req.body);
-  res.status(201).json({ product });
+  res.status(201).json({ product: withPublicMedia(product, req) });
 }
 
 export async function updateProduct(req, res) {
@@ -168,7 +162,7 @@ export async function updateProduct(req, res) {
   const { slug: _ignored, soldCount: _sold, ...updates } = req.body;
   Object.assign(product, updates);
   await product.save();
-  res.json({ product });
+  res.json({ product: withPublicMedia(product, req) });
 }
 
 export async function deleteProduct(req, res) {

@@ -40,6 +40,25 @@ export const GHANA_REGIONS = [
   'Ahafo',
 ];
 
+export function mediaUrl(src) {
+  if (!src || typeof src !== 'string') return src;
+  const origin = (import.meta.env.VITE_API_URL || import.meta.env.REACT_APP_API_URL || '')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/i, '');
+  try {
+    const u = new URL(src, window.location.origin);
+    if (u.hostname === 'storage.googleapis.com' && origin && !/localhost|127\.0\.0\.1/i.test(origin)) {
+      return `${origin}/uploads/${u.pathname.replace(/^\/ebkecommerce\//, '')}`;
+    }
+    if (/localhost|127\.0\.0\.1/i.test(src) && origin && !/localhost|127\.0\.0\.1/i.test(origin)) {
+      return `${origin}${u.pathname}`;
+    }
+  } catch {
+    /* keep original */
+  }
+  return src;
+}
+
 export const FALLBACK_IMG =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(

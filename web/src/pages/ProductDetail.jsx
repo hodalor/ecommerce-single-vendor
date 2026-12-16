@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { formatPrice, FALLBACK_IMG } from '../lib/format';
+import { formatPrice, FALLBACK_IMG, mediaUrl } from '../lib/format';
 import ProductCard, { Rating } from '../components/ProductCard';
 
 export default function ProductDetail() {
@@ -54,7 +54,7 @@ export default function ProductDetail() {
   }
   if (!product) return <div className="container pdp-skeleton"><div className="skeleton" /><div className="skeleton" /></div>;
 
-  const images = product.images?.length ? product.images : [FALLBACK_IMG];
+  const images = product.images?.length ? product.images.map(mediaUrl) : [FALLBACK_IMG];
   const out = product.stock <= 0;
 
   return (

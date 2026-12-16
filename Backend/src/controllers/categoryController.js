@@ -3,6 +3,7 @@ import Product from '../models/Product.js';
 import { ApiError } from '../utils/ApiError.js';
 import { can } from '../config/access.js';
 import { visibleCategoryIds } from '../services/catalog.js';
+import { withPublicMedia } from '../services/storage.js';
 
 export async function listCategories(req, res) {
   const staff = req.query.all === 'true' && (can(req.user, 'categories.manage') || can(req.user, 'products.manage'));
@@ -16,7 +17,9 @@ export async function listCategories(req, res) {
   ]);
   const countMap = Object.fromEntries(counts.map((c) => [String(c._id), c.count]));
 
-  res.json({ categories: categories.map((c) => ({ ...c, productCount: countMap[String(c._id)] || 0 })) });
+  res.json({
+    categories: categories.map((c) => withPublicMedia({ ...c, productCount: countMap[String(c._id)] || 0 }, req)),
+  });
 }
 
 export async function getCategory(req, res) {
@@ -27,12 +30,12 @@ export async function getCategory(req, res) {
   if (category.isActive === false && !(can(req.user, 'categories.manage') || can(req.user, 'products.manage'))) {
     throw ApiError.notFound('Category not found');
   }
-  res.json({ category });
+  res.json({ category: withPublicMedia(category, req) });
 }
 
 export async function createCategory(req, res) {
   const category = await Category.create(req.body);
-  res.status(201).json({ category });
+  res.status(201).json({ category: withPublicMedia(category, req) });
 }
 
 export async function updateCategory(req, res) {
@@ -40,7 +43,7 @@ export async function updateCategory(req, res) {
   if (!category) throw ApiError.notFound('Category not found');
   Object.assign(category, req.body);
   await category.save();
-  res.json({ category });
+  res.json({ category: withPublicMedia(category, req) });
 }
 
 export async function deleteCategory(req, res) {

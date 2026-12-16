@@ -1,22 +1,22 @@
 import User from '../models/User.js';
 import { getSettings, updateSettings } from '../services/settings.js';
 import { GHANA_LOCATIONS } from '../data/ghanaLocations.js';
-import { storageDriver } from '../services/storage.js';
+import { storageDriver, withPublicMedia } from '../services/storage.js';
 import { env } from '../config/env.js';
 
-export async function publicSettings(_req, res) {
+export async function publicSettings(req, res) {
   const s = await getSettings();
   const customers = await User.countDocuments({ role: 'customer' });
   res.json({
     settings: {
-      branding: s.branding,
-      content: {
+      branding: withPublicMedia(s.branding, req),
+      content: withPublicMedia({
         ...s.content,
         heroCarousel: {
           ...s.content.heroCarousel,
           banners: (s.content.heroCarousel?.banners || []).filter((b) => b.enabled !== false && b.image),
         },
-      },
+      }, req),
       store: {
         deliveryFee: s.store.deliveryFee,
         freeDeliveryThreshold: s.store.freeDeliveryThreshold,
@@ -35,9 +35,9 @@ export async function publicSettings(_req, res) {
   });
 }
 
-export async function adminSettings(_req, res) {
+export async function adminSettings(req, res) {
   res.json({
-    settings: await getSettings(),
+    settings: withPublicMedia(await getSettings(), req),
     locations: GHANA_LOCATIONS,
     integrations: {
       storage: storageDriver,
