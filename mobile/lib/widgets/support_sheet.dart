@@ -13,25 +13,12 @@ class SupportFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        GestureDetector(
-          onTap: () => showSupportSheet(context),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: const Color(0xFF146C43), borderRadius: BorderRadius.circular(12)),
-            child: const Text('Need help?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
-          ),
-        ),
-        FloatingActionButton(
-          backgroundColor: const Color(0xFF146C43),
-          onPressed: () => showSupportSheet(context),
-          child: const Icon(Icons.headset_mic_rounded, color: Colors.white),
-        ),
-      ],
+    return FloatingActionButton(
+      heroTag: 'support-fab',
+      backgroundColor: const Color(0xFF146C43),
+      tooltip: 'Need help?',
+      onPressed: () => showSupportSheet(context),
+      child: const Icon(Icons.headset_mic_rounded, color: Colors.white),
     );
   }
 }

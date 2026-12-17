@@ -41,7 +41,8 @@ class _ShellState extends State<Shell> {
           ),
         ],
       ),
-      floatingActionButton: const SupportFab(),
+      // Hide on cart so the button never covers the total / checkout bar.
+      floatingActionButton: _index == 3 ? null : const SupportFab(),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6EAF1)))),
         child: NavigationBar(

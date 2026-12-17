@@ -157,6 +157,11 @@ class Api {
 
   Future<User> me() async => User.fromJson((await _request('GET', '/auth/me'))['user']);
 
+  Future<bool> toggleWishlist(String productId) async {
+    final d = await _request('POST', '/auth/wishlist/$productId');
+    return d['wished'] == true;
+  }
+
   Future<User> saveProfile(Map<String, dynamic> body) async =>
       User.fromJson((await _request('PATCH', '/auth/me', body: body))['user']);
 

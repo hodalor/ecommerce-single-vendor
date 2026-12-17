@@ -36,13 +36,19 @@ export function flashTiming(flash, now = Date.now()) {
   }
 
   const left = Math.max(0, (target || now) - now);
+  const d = Math.floor(left / 8.64e7);
+  const h = Math.floor((left % 8.64e7) / 3.6e6);
+  const m = Math.floor((left % 3.6e6) / 6e4);
+  const s = Math.floor((left % 6e4) / 1000);
   return {
     enabled,
     show: enabled && flash?.showCountdown !== false && phase !== 'ended',
     phase,
     label,
-    h: pad(Math.floor(left / 3.6e6)),
-    m: pad(Math.floor((left % 3.6e6) / 6e4)),
-    s: pad(Math.floor((left % 6e4) / 1000)),
+    d: pad(d),
+    h: pad(h),
+    m: pad(m),
+    s: pad(s),
+    totalHours: pad(Math.floor(left / 3.6e6)),
   };
 }

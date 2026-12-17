@@ -1,17 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Minus, Plus, Trash2, Truck, ArrowRight, Lock } from 'lucide-react';
+import { Minus, Plus, Trash2, ArrowRight, Lock } from 'lucide-react';
 import CartIcon from '../components/CartIcon';
 import { useCart } from '../context/CartContext';
-import { useSettings } from '../context/SettingsContext';
 import { formatPrice, FALLBACK_IMG } from '../lib/format';
 
 export default function Cart() {
   const { items, subtotal, setQuantity, remove, count } = useCart();
-  const { settings } = useSettings();
   const navigate = useNavigate();
-  const zones = settings.store.deliveryZones || [];
-  const threshold = settings.store.freeDeliveryThreshold;
-  const hasFreeTowns = zones.some((z) => z.mode === 'free');
 
   if (!items.length) {
     return (
@@ -71,13 +66,6 @@ export default function Cart() {
 
         <aside className="summary card">
           <h3>Order summary</h3>
-          <div className="ship-progress">
-            <Truck size={16} />
-            <span>
-              We deliver to every town unless it is marked unavailable. The fee is confirmed at checkout.
-              {hasFreeTowns && threshold > 0 && <> Selected towns get free delivery above <strong>{formatPrice(threshold)}</strong>.</>}
-            </span>
-          </div>
           <div className="row"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
           <div className="row"><span>Delivery</span><span>At checkout</span></div>
           <div className="row total"><span>Total</span><span>{formatPrice(subtotal)}</span></div>

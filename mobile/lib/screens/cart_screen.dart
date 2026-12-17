@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
+import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'auth_screen.dart';
@@ -12,14 +13,97 @@ class CartScreen extends StatelessWidget {
   final bool standalone;
   const CartScreen({super.key, this.standalone = false});
 
+  Future<bool> _confirmRemove(BuildContext context, CartItem item) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(99)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                item.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Remove this item from your cart?',
+                style: TextStyle(color: AppColors.text2, fontSize: 13.5),
+              ),
+              const SizedBox(height: 18),
+              if (item.type == 'product')
+                FilledButton.icon(
+                  onPressed: () => Navigator.pop(ctx, 'wishlist'),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(48)),
+                  icon: const Icon(Icons.favorite_border_rounded),
+                  label: const Text('Save to wishlist'),
+                ),
+              if (item.type == 'product') const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pop(ctx, 'remove'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.danger,
+                  side: const BorderSide(color: AppColors.danger),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.delete_outline_rounded),
+                label: const Text('Remove'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (choice == null || !context.mounted) return false;
+
+    if (choice == 'wishlist') {
+      final auth = context.read<AuthState>();
+      if (!auth.isLoggedIn) {
+        final ok = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => const AuthScreen()),
+        );
+        if (ok != true || !context.mounted) return false;
+      }
+      try {
+        await context.read<AuthState>().toggleWishlist(item.id);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Saved to wishlist')),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        }
+        return false;
+      }
+      return true;
+    }
+
+    return choice == 'remove';
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartState>();
-    final settings = context.watch<SettingsState>().settings;
     final subtotal = cart.subtotal;
-    final zones = settings.deliveryZones;
-    final threshold = settings.freeDeliveryThreshold;
-    final hasFreeTowns = zones.any((z) => z['mode'] == 'free');
 
     return Scaffold(
       appBar: AppBar(title: Text('My cart${cart.count > 0 ? ' (${cart.count})' : ''}')),
@@ -37,34 +121,13 @@ class CartScreen extends StatelessWidget {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: AppColors.brand50, borderRadius: BorderRadius.circular(14)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        const Icon(Icons.local_shipping_outlined, size: 18, color: AppColors.brandDark),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            hasFreeTowns && threshold > 0
-                                ? 'We deliver to every town unless it is marked unavailable. Selected towns get free delivery above ${formatPrice(threshold)}. The fee is confirmed at checkout.'
-                                : 'We deliver to every town unless it is marked unavailable. The fee is confirmed at checkout.',
-                            style: const TextStyle(color: AppColors.brandDark, fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ]),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
                 for (final item in cart.items)
                   Dismissible(
                     key: ValueKey(item.id),
                     direction: DismissDirection.endToStart,
+                    confirmDismiss: (_) => _confirmRemove(context, item),
                     onDismissed: (_) => cart.remove(item.id),
                     background: Container(
                       alignment: Alignment.centerRight,

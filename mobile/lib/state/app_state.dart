@@ -51,6 +51,13 @@ class AuthState extends ChangeNotifier {
     user = null;
     notifyListeners();
   }
+
+  Future<bool> toggleWishlist(String productId) async {
+    final wished = await Api.instance.toggleWishlist(productId);
+    user = await Api.instance.me();
+    notifyListeners();
+    return wished;
+  }
 }
 
 class SettingsState extends ChangeNotifier {

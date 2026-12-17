@@ -419,8 +419,16 @@ class User {
   final String id, name, email;
   final String? phone;
   final List<Map<String, dynamic>> addresses;
+  final List<String> wishlist;
 
-  User({required this.id, required this.name, required this.email, this.phone, this.addresses = const []});
+  User({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.phone,
+    this.addresses = const [],
+    this.wishlist = const [],
+  });
 
   factory User.fromJson(Map<String, dynamic> j) => User(
         id: j['_id'],
@@ -428,7 +436,10 @@ class User {
         email: '${j['email'] ?? ''}',
         phone: j['phone'],
         addresses: List<Map<String, dynamic>>.from(j['addresses'] ?? []),
+        wishlist: ((j['wishlist'] as List?) ?? []).map((e) => e is Map ? '${e['_id']}' : '$e').toList(),
       );
+
+  bool wishes(String productId) => wishlist.contains(productId);
 }
 
 class OrderItem {

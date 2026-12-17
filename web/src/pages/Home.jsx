@@ -238,6 +238,7 @@ export default function Home() {
               {countdown.show && (
                 <div className="countdown">
                   <span>{countdown.label}</span>
+                  {Number(countdown.d) > 0 && <><b>{countdown.d}</b>:</>}
                   <b>{countdown.h}</b>:<b>{countdown.m}</b>:<b>{countdown.s}</b>
                 </div>
               )}

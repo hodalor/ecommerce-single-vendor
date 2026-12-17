@@ -7,6 +7,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
+import { flashTiming } from '../lib/flashDeal';
 import CategoryIcon from './CategoryIcon';
 import CartIcon from './CartIcon';
 
@@ -27,6 +28,15 @@ function contactNumbers(footer) {
     .filter(Boolean);
   const whatsapp = String(footer?.whatsapp || '').trim();
   return { phones, whatsapp };
+}
+
+function useFlashTick(flashDeal) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return flashTiming(flashDeal, now);
 }
 
 export default function Header() {
@@ -51,6 +61,8 @@ export default function Header() {
         { icon: 'shield', text: '100% genuine products with warranty' },
         { icon: 'phone', text: `Call to order: ${settings.content.footer.phone || '—'}` },
       ];
+  const flashDeal = settings.store?.flashDeal || {};
+  const countdown = useFlashTick(flashDeal);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -78,34 +90,47 @@ export default function Header() {
     <>
       <div className="site-head">
       <div className="topbar">
-        <div className="container topbar-inner">
-          <div className="topbar-announce">
-            <span className="truck-lane" aria-hidden="true">
-              <Truck size={16} className="truck-drive" />
-            </span>
-            {line && (
-              <div className="topbar-rotator" aria-live="polite">
-                <span key={`${announceIndex}-${line.text}`}>{line.text}</span>
+        <div className="topbar-band">
+          <div className="topbar-left">
+            <div className="topbar-announce">
+              <span className="truck-lane" aria-hidden="true">
+                <Truck size={16} className="truck-drive" />
+              </span>
+              {line && (
+                <div className="topbar-rotator" aria-live="polite">
+                  <span key={`${announceIndex}-${line.text}`}>{line.text}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="topbar-right">
+            {countdown.show && (
+              <Link to="/shop?flash=true" className="topbar-countdown" aria-label={`${countdown.label} flash deals`}>
+                <em>{countdown.label}</em>
+                <b><span>{countdown.d}</span><small>D</small></b>
+                <b><span>{countdown.h}</span><small>H</small></b>
+                <b><span>{countdown.m}</span><small>M</small></b>
+                <b><span>{countdown.s}</span><small>S</small></b>
+              </Link>
+            )}
+            {(phones.length > 0 || whatsapp) && (
+              <div className="topbar-contacts">
+                {phones.map((phone) => (
+                  <a key={phone} className="contact-pill" href={dialHref(phone)} aria-label={`Call ${phone}`}>
+                    <span className="contact-ring" aria-hidden="true"><Phone size={14} /></span>
+                    <span className="contact-live contact-text">{phone}</span>
+                  </a>
+                ))}
+                {whatsapp && (
+                  <a className="contact-pill wa" href={whatsappHref(whatsapp)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${whatsapp}`}>
+                    <span className="contact-ring" aria-hidden="true"><MessageCircle size={14} /></span>
+                    <span className="wa-label contact-live contact-text">WhatsApp</span>
+                    <span className="wa-number contact-live contact-text">{whatsapp}</span>
+                  </a>
+                )}
               </div>
             )}
           </div>
-          {(phones.length > 0 || whatsapp) && (
-            <div className="topbar-contacts">
-              {phones.map((phone) => (
-                <a key={phone} className="contact-pill" href={dialHref(phone)}>
-                  <span className="contact-ring" aria-hidden="true"><Phone size={13} /></span>
-                  <span className="contact-live">{phone}</span>
-                </a>
-              ))}
-              {whatsapp && (
-                <a className="contact-pill wa" href={whatsappHref(whatsapp)} target="_blank" rel="noreferrer">
-                  <span className="contact-ring" aria-hidden="true"><MessageCircle size={13} /></span>
-                  <span className="wa-label contact-live">WhatsApp</span>
-                  <span className="wa-number contact-live">{whatsapp}</span>
-                </a>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
