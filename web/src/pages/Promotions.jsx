@@ -151,7 +151,7 @@ export default function Promotions() {
               {promo.bannerImage && <img src={mediaUrl(promo.bannerImage)} alt="" className="promo-coming-banner" />}
               <div className="promo-coming-copy">
                 <h3>{promo.name} is coming soon</h3>
-                <p>
+                <p style={{ whiteSpace: 'pre-wrap' }}>
                   {promo.comingSoonMessage
                     || promo.description
                     || 'This promotion is switched on and will open when the start time arrives. Shop now opens the promotions page so you are ready.'}

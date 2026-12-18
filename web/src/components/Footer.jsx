@@ -28,6 +28,7 @@ export default function Footer() {
         </div>
         <div>
           <h4>Shop</h4>
+          <Link to="/promotions">Promotions</Link>
           {categories.slice(0, 6).map((c) => (
             <Link key={c._id} to={`/c/${c.slug}`}>{c.name}</Link>
           ))}
