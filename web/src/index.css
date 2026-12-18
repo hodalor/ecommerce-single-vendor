@@ -753,8 +753,7 @@ p { margin: 0; line-height: 1.6; }
   }
   .topbar-rotator span { white-space: nowrap; font-size: 12px; }
   .topbar-promo { flex: 1; min-width: 0; }
-  .topbar-shop-now span { display: none; }
-  .topbar-shop-now { padding: 6px 10px; }
+  .topbar-shop-now { padding: 6px 12px; font-size: 10px; gap: 5px; }
   .topbar-contacts { margin-left: auto; }
   .topbar .contact-text { display: none !important; }
   .contact-pill { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
