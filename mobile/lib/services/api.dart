@@ -72,8 +72,20 @@ class Api {
     final promos = d['promotions'] as List? ?? [];
     return [
       for (final p in promos)
-        for (final c in (p['combos'] as List? ?? [])) Combo.fromJson(c as Map<String, dynamic>),
+        if (p['phase'] == 'live' || p['phase'] == null)
+          for (final c in (p['combos'] as List? ?? [])) Combo.fromJson(c as Map<String, dynamic>),
     ];
+  }
+
+  Future<Map<String, dynamic>?> headerPromotion() async {
+    final d = await _request('GET', '/promotions/header');
+    final promo = d['promotion'];
+    return promo is Map<String, dynamic> ? promo : null;
+  }
+
+  Future<List<Map<String, dynamic>>> promotions() async {
+    final d = await _request('GET', '/promotions');
+    return ((d['promotions'] as List?) ?? []).cast<Map<String, dynamic>>();
   }
 
   // Catalog

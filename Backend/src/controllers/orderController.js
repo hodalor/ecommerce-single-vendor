@@ -1,6 +1,7 @@
 import Order, { ORDER_STATUSES, PAYMENT_STATUSES } from '../models/Order.js';
 import Product from '../models/Product.js';
 import Combo, { describeCombo } from '../models/Combo.js';
+import PromoProduct, { describePromoProduct } from '../models/PromoProduct.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
 import { can, isStaff } from '../config/access.js';
 import { getSettings, resolveDelivery } from '../services/settings.js';
@@ -21,9 +22,11 @@ async function buildItems(lines) {
 
   const productQty = new Map();
   const comboQty = new Map();
+  const promoQty = new Map();
   for (const line of lines) {
     const qty = Math.max(1, parseInt(line.quantity, 10) || 1);
-    if (line.combo) comboQty.set(String(line.combo), (comboQty.get(String(line.combo)) || 0) + qty);
+    if (line.promoProduct) promoQty.set(String(line.promoProduct), (promoQty.get(String(line.promoProduct)) || 0) + qty);
+    else if (line.combo) comboQty.set(String(line.combo), (comboQty.get(String(line.combo)) || 0) + qty);
     else if (line.product) productQty.set(String(line.product), (productQty.get(String(line.product)) || 0) + qty);
   }
 
@@ -35,6 +38,11 @@ async function buildItems(lines) {
     .populate('items.product');
   if (combos.length !== comboQty.size) throw ApiError.badRequest('A combo in your cart is no longer available');
 
+  const deals = await PromoProduct.find({ _id: { $in: [...promoQty.keys()] } })
+    .populate('promotion')
+    .populate('product');
+  if (deals.length !== promoQty.size) throw ApiError.badRequest('A promo deal in your cart is no longer available');
+
   const items = products.map((p) => ({
     kind: 'product',
     product: p._id,
@@ -44,6 +52,20 @@ async function buildItems(lines) {
     costPrice: p.costPrice || 0,
     quantity: productQty.get(String(p._id)),
   }));
+
+  for (const deal of deals) {
+    const d = describePromoProduct(deal, deal.promotion);
+    if (!d.available) throw ApiError.badRequest(`"${deal.product?.name || 'Promo item'}" is no longer on promotion`);
+    items.push({
+      kind: 'product',
+      product: deal.product._id,
+      name: deal.product.name,
+      image: deal.product.images?.[0],
+      price: deal.promoPrice,
+      costPrice: deal.product.costPrice || 0,
+      quantity: promoQty.get(String(deal._id)),
+    });
+  }
 
   for (const combo of combos) {
     const d = describeCombo(combo);

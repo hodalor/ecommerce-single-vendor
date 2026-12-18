@@ -53,6 +53,7 @@ router.get('/products/:idOrSlug', optionalAuth, products.getProduct);
 router.get('/products/:id/reviews', reviews.listReviews);
 router.post('/products/:id/reviews', protect, reviews.createReview);
 router.get('/promotions', promotions.listLivePromotions);
+router.get('/promotions/header', promotions.headerPromotion);
 router.get('/combos/:id', promotions.getPublicCombo);
 
 // Customer orders & payments
@@ -100,9 +101,12 @@ a.get('/promotions/:id', allow('promotions.manage'), promotions.adminGetPromotio
 a.patch('/promotions/:id', allow('promotions.manage'), promotions.updatePromotion);
 a.delete('/promotions/:id', allow('promotions.manage'), promotions.deletePromotion);
 a.post('/promotions/:id/combos', allow('promotions.manage'), promotions.createCombo);
+a.post('/promotions/:id/products', allow('promotions.manage'), promotions.createPromoProduct);
 a.patch('/combos/:id', allow('promotions.manage'), promotions.updateCombo);
 a.post('/combos/:id/collage', allow('promotions.manage'), promotions.regenerateCollage);
 a.delete('/combos/:id', allow('promotions.manage'), promotions.deleteCombo);
+a.patch('/promo-products/:id', allow('promotions.manage'), promotions.updatePromoProduct);
+a.delete('/promo-products/:id', allow('promotions.manage'), promotions.deletePromoProduct);
 a.get('/orders', allow('orders.view', 'orders.manage'), orders.listOrders);
 a.patch('/orders/:id', allow('orders.manage'), orders.updateOrderStatus);
 a.get('/dashboard', allow('dashboard.overview', 'dashboard.finance'), admin.dashboard);

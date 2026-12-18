@@ -121,6 +121,33 @@ class CartState extends ChangeNotifier {
     _persist();
   }
 
+  void addPromoDeal(Map<String, dynamic> deal, [int qty = 1]) {
+    final product = Map<String, dynamic>.from((deal['product'] as Map?) ?? {});
+    final id = 'promo:${deal['_id']}';
+    final stock = (product['stock'] as num?)?.toInt() ?? 99;
+    final entry = CartItem(
+      id: id,
+      type: 'promo',
+      refId: '${deal['_id']}',
+      name: '${product['name'] ?? 'Promo item'}',
+      price: (deal['promoPrice'] as num?)?.toDouble() ?? 0,
+      compareAtPrice: (deal['originalPrice'] as num?)?.toDouble() ?? (product['price'] as num?)?.toDouble(),
+      image: ((product['images'] as List?)?.isNotEmpty == true) ? '${product['images'][0]}' : null,
+      brand: product['brand']?.toString(),
+      slug: product['slug']?.toString(),
+      stock: stock < 1 ? 1 : stock,
+      quantity: qty.clamp(1, stock < 1 ? 1 : stock),
+    );
+    final existing = items.where((i) => i.id == id).firstOrNull;
+    if (existing != null) {
+      existing.quantity = (existing.quantity + qty).clamp(1, entry.stock);
+    } else {
+      items.add(entry);
+    }
+    notifyListeners();
+    _persist();
+  }
+
   void setQuantity(String id, int qty) {
     final item = items.firstWhere((i) => i.id == id);
     item.quantity = qty.clamp(1, item.stock);

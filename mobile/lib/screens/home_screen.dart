@@ -9,6 +9,7 @@ import '../services/api.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'product_list_screen.dart';
+import 'promotions_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final _categoryScroll = ScrollController();
   List<Category> _categories = [];
   List<Product> _featured = [], _flash = [], _best = [], _latest = [];
   List<Combo> _combos = [];
@@ -28,6 +30,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _categoryScroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -102,7 +110,13 @@ class _HomeScreenState extends State<HomeScreen> {
               const SliverToBoxAdapter(child: SectionHeader('Shop by category')),
               SliverToBoxAdapter(child: _categoryStrip()),
               if (_combos.isNotEmpty) ...[
-                const SliverToBoxAdapter(child: SectionHeader('Promo combos', subtitle: 'Bundle deals at one price')),
+                SliverToBoxAdapter(
+                  child: SectionHeader(
+                    'Promotions',
+                    subtitle: 'Limited-time deals and combos',
+                    onMore: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PromotionsScreen())),
+                  ),
+                ),
                 SliverToBoxAdapter(child: _comboStrip()),
               ],
               if (_flash.isNotEmpty && context.watch<SettingsState>().settings.flashDeal.enabled)
@@ -372,39 +386,63 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _categoryStrip() => SizedBox(
-        height: 104,
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          scrollDirection: Axis.horizontal,
-          itemCount: _categories.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (_, i) {
-            final c = _categories[i];
-            return GestureDetector(
-              onTap: () => _openList(title: c.name, category: c.slug),
-              child: SizedBox(
-                width: 76,
-                child: Column(children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.line),
+  Widget _categoryStrip() {
+    void scrollBy(double delta) {
+      if (!_categoryScroll.hasClients) return;
+      final next = (_categoryScroll.offset + delta).clamp(0.0, _categoryScroll.position.maxScrollExtent);
+      _categoryScroll.animateTo(next, duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+    }
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 104,
+          child: ListView.separated(
+            controller: _categoryScroll,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            scrollDirection: Axis.horizontal,
+            itemCount: _categories.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) {
+              final c = _categories[i];
+              return GestureDetector(
+                onTap: () => _openList(title: c.name, category: c.slug),
+                child: SizedBox(
+                  width: 76,
+                  child: Column(children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Icon(categoryIcon(c.icon), color: AppColors.brand, size: 28),
                     ),
-                    child: Icon(categoryIcon(c.icon), color: AppColors.brand, size: 28),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(c.name.split(' ').first,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                ]),
-              ),
-            );
-          },
+                    const SizedBox(height: 8),
+                    Text(c.name.split(' ').first,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              );
+            },
+          ),
         ),
-      );
+        if (_categories.length > 4)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(onPressed: () => scrollBy(-180), icon: const Icon(Icons.chevron_left_rounded)),
+                IconButton(onPressed: () => scrollBy(180), icon: const Icon(Icons.chevron_right_rounded)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 
   Widget _flashDeals() {
     final flash = context.watch<SettingsState>().settings.flashDeal;

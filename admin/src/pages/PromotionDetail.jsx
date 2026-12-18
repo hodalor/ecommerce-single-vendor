@@ -14,6 +14,7 @@ export default function PromotionDetail() {
   const [data, setData] = useState(null);
   const [editingPromo, setEditingPromo] = useState(false);
   const [comboModal, setComboModal] = useState(null);
+  const [productModal, setProductModal] = useState(null);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
 
@@ -24,7 +25,7 @@ export default function PromotionDetail() {
 
   if (error && !data) return <div className="alert">{error}</div>;
   if (!data) return <div className="skeleton tall" />;
-  const { promotion, combos } = data;
+  const { promotion, combos, products = [] } = data;
   const st = promoState(promotion);
 
   const togglePromo = async () => {
@@ -32,7 +33,7 @@ export default function PromotionDetail() {
     load();
   };
   const removePromo = async () => {
-    if (!confirm(`Delete "${promotion.name}" and all ${combos.length} of its combos? Past orders are not affected.`)) return;
+    if (!confirm(`Delete "${promotion.name}" and all of its combos/products? Past orders are not affected.`)) return;
     await api(`/admin/promotions/${id}`, { method: 'DELETE' });
     navigate('/promotions');
   };
@@ -45,6 +46,22 @@ export default function PromotionDetail() {
       if (action === 'delete') {
         if (!confirm(`Delete the combo "${combo.name}"?`)) return;
         await api(`/admin/combos/${combo._id}`, { method: 'DELETE' });
+      }
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const productAction = async (deal, action) => {
+    setBusy(deal._id);
+    setError('');
+    try {
+      if (action === 'toggle') await api(`/admin/promo-products/${deal._id}`, { method: 'PATCH', body: { isActive: !deal.isActive } });
+      if (action === 'delete') {
+        if (!confirm(`Remove "${deal.product?.name || 'product'}" from this promotion?`)) return;
+        await api(`/admin/promo-products/${deal._id}`, { method: 'DELETE' });
       }
       await load();
     } catch (e) {
@@ -74,12 +91,58 @@ export default function PromotionDetail() {
 
       {st.key !== 'live' && (
         <div className="alert info">
-          {st.key === 'off' && 'This promotion is switched off, so none of its combos show on the store. Switch it on when you are ready.'}
-          {st.key === 'scheduled' && 'This promotion has not started yet. Its active combos will appear on the store automatically when it starts.'}
-          {st.key === 'ended' && 'This promotion has ended, so its combos are hidden from the store.'}
+          {st.key === 'off' && 'This promotion is switched off, so none of its deals show on the store. Switch it on when you are ready.'}
+          {st.key === 'scheduled' && 'This promotion has not started yet. The header shows “Starts in”. Active products and combos appear on the store when it starts.'}
+          {st.key === 'ended' && 'This promotion has ended, so its deals are hidden from the store.'}
         </div>
       )}
       {error && <div className="alert">{error}</div>}
+
+      <div className="panel-head padded flat">
+        <h3>Promo products <span className="muted">({products.length})</span></h3>
+        <button className="btn btn-outline" onClick={() => setProductModal({})}><Plus size={16} /> Add product</button>
+      </div>
+      {products.length === 0 ? (
+        <div className="panel">
+          <Empty
+            icon={Layers}
+            title="No single products yet"
+            text="Add a product with a reduced promo price. The original catalog price stays visible as the compare-at price on the store."
+            action={<button className="btn btn-primary" onClick={() => setProductModal({})}><Plus size={16} /> Add product</button>}
+          />
+        </div>
+      ) : (
+        <div className="combo-grid">
+          {products.map((d) => (
+            <div key={d._id} className={`combo-card ${d.available ? '' : 'dim'}`}>
+              <div className="combo-media">
+                <img src={d.product?.images?.[0] || FALLBACK_IMG} alt="" onError={(e) => (e.currentTarget.src = FALLBACK_IMG)} />
+                <span className={`status ${d.available ? 'status-active' : d.isActive ? 'status-draft' : 'status-draft'}`}>
+                  {d.available ? 'Live on store' : d.isActive ? 'Waiting for promotion' : 'Inactive'}
+                </span>
+                {d.savings > 0 && <span className="save-badge">Save {formatPrice(d.savings)}</span>}
+              </div>
+              <div className="combo-body">
+                <strong>{d.product?.name || 'Deleted product'}</strong>
+                <div className="combo-prices">
+                  <div><span>Promo price</span><b>{formatPrice(d.promoPrice)}</b></div>
+                  <div><span>Original</span><s>{formatPrice(d.originalPrice)}</s></div>
+                </div>
+                <div className="combo-actions">
+                  <label className="toggle">
+                    <input type="checkbox" checked={d.isActive} disabled={busy === d._id} onChange={() => productAction(d, 'toggle')} />
+                    <span>{d.isActive ? 'Active' : 'Activate'}</span>
+                  </label>
+                  <div>
+                    <button className="icon-btn" title="Edit" onClick={() => setProductModal(d)}><Pencil size={16} /></button>
+                    <button className="icon-btn danger" title="Delete" onClick={() => productAction(d, 'delete')}><Trash2 size={16} /></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="panel-head padded flat">
         <h3>Combos <span className="muted">({combos.length})</span></h3>
@@ -158,7 +221,96 @@ export default function PromotionDetail() {
       {comboModal && (
         <ComboModal promotionId={id} combo={comboModal._id ? comboModal : null} onClose={() => setComboModal(null)} onSaved={() => { setComboModal(null); load(); }} />
       )}
+      {productModal && (
+        <PromoProductModal
+          promotionId={id}
+          deal={productModal._id ? productModal : null}
+          onClose={() => setProductModal(null)}
+          onSaved={() => { setProductModal(null); load(); }}
+        />
+      )}
     </>
+  );
+}
+
+function PromoProductModal({ promotionId, deal, onClose, onSaved }) {
+  const [picked, setPicked] = useState(deal?.product || null);
+  const [promoPrice, setPromoPrice] = useState(deal?.promoPrice ?? '');
+  const [isActive, setIsActive] = useState(deal?.isActive ?? true);
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      api('/products', { params: { q, status: 'active', inStock: 'true', limit: 8, sort: 'newest' } }).then((d) => setResults(d.products));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!picked) return setError('Pick a product');
+    const price = Number(promoPrice);
+    if (!Number.isFinite(price) || price < 0) return setError('Set a promo price');
+    setSaving(true);
+    setError('');
+    const body = { product: picked._id, promoPrice: price, isActive };
+    try {
+      if (deal) await api(`/admin/promo-products/${deal._id}`, { method: 'PATCH', body });
+      else await api(`/admin/promotions/${promotionId}/products`, { method: 'POST', body });
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={deal ? 'Edit promo product' : 'Add product on promo'}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" form="promo-product-form" disabled={saving}>{saving ? 'Saving…' : deal ? 'Save' : 'Add product'}</button>
+        </>
+      }
+    >
+      <form id="promo-product-form" onSubmit={submit}>
+        {error && <div className="alert">{error}</div>}
+        {!deal && (
+          <>
+            <p className="field-label">1. Pick a product</p>
+            <div className="search">
+              <Search size={16} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" />
+            </div>
+            <div className="picker">
+              {results.map((r) => (
+                <button type="button" key={r._id} className={`picker-row ${picked?._id === r._id ? 'picked' : ''}`} onClick={() => { setPicked(r); if (promoPrice === '') setPromoPrice(String(Math.round(r.price * 0.9))); }}>
+                  <img src={r.images?.[0] || FALLBACK_IMG} alt="" />
+                  <div>
+                    <strong>{r.name}</strong>
+                    <span>{formatPrice(r.price)} · {r.stock} in stock</span>
+                  </div>
+                  {picked?._id === r._id ? <span className="pill pill-green">Selected</span> : <Plus size={16} />}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {picked && (
+          <div className="combo-summary" style={{ marginBottom: 12 }}>
+            <div><span>Product</span><b>{picked.name}</b></div>
+            <div><span>Original price</span><b>{formatPrice(picked.price)}</b></div>
+          </div>
+        )}
+        <label className="field"><span>Promo price (GH₵)</span><input type="number" min="0" step="0.01" required value={promoPrice} onChange={(e) => setPromoPrice(e.target.value)} /></label>
+        <label className="toggle"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /><span>Active: show while the promotion is live</span></label>
+      </form>
+    </Modal>
   );
 }
 

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Search, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart,
+  Search, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart, ShoppingBag,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
-import { flashTiming } from '../lib/flashDeal';
+import { api } from '../lib/api';
+import { promoCountdown } from '../lib/promoHeader';
 import CategoryIcon from './CategoryIcon';
 import CartIcon from './CartIcon';
 
@@ -30,13 +31,29 @@ function contactNumbers(footer) {
   return { phones, whatsapp };
 }
 
-function useFlashTick(flashDeal) {
+function useHeaderPromo() {
+  const [promo, setPromo] = useState(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    let alive = true;
+    const load = () =>
+      api('/promotions/header')
+        .then((d) => {
+          if (alive) setPromo(d.promotion || null);
+        })
+        .catch(() => {
+          if (alive) setPromo(null);
+        });
+    load();
+    const refresh = setInterval(load, 60_000);
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      alive = false;
+      clearInterval(refresh);
+      clearInterval(tick);
+    };
   }, []);
-  return flashTiming(flashDeal, now);
+  return promoCountdown(promo, now);
 }
 
 export default function Header() {
@@ -61,8 +78,7 @@ export default function Header() {
         { icon: 'shield', text: '100% genuine products with warranty' },
         { icon: 'phone', text: `Call to order: ${settings.content.footer.phone || '—'}` },
       ];
-  const flashDeal = settings.store?.flashDeal || {};
-  const countdown = useFlashTick(flashDeal);
+  const countdown = useHeaderPromo();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -105,13 +121,21 @@ export default function Header() {
           </div>
           <div className="topbar-right">
             {countdown.show && (
-              <Link to="/shop?flash=true" className="topbar-countdown" aria-label={`${countdown.label} flash deals`}>
-                <em>{countdown.label}</em>
-                <b><span>{countdown.d}</span><small>D</small></b>
-                <b><span>{countdown.h}</span><small>H</small></b>
-                <b><span>{countdown.m}</span><small>M</small></b>
-                <b><span>{countdown.s}</span><small>S</small></b>
-              </Link>
+              <div className="topbar-promo">
+                {countdown.showCountdown && (
+                  <Link to="/promotions" className="topbar-countdown" aria-label={`${countdown.label} ${countdown.name || 'promotion'}`}>
+                    <em>{countdown.label}</em>
+                    <b><span>{countdown.d}</span><small>D</small></b>
+                    <b><span>{countdown.h}</span><small>H</small></b>
+                    <b><span>{countdown.m}</span><small>M</small></b>
+                    <b><span>{countdown.s}</span><small>S</small></b>
+                  </Link>
+                )}
+                <Link to="/promotions" className="topbar-shop-now">
+                  <ShoppingBag size={14} />
+                  <span>Shop now</span>
+                </Link>
+              </div>
             )}
             {(phones.length > 0 || whatsapp) && (
               <div className="topbar-contacts">
@@ -209,7 +233,7 @@ export default function Header() {
                 {c.name}
               </NavLink>
             ))}
-            <Link to="/shop?flash=true" className="catbar-link deals">Flash deals</Link>
+            <Link to="/promotions" className="catbar-link deals">Promotions</Link>
           </div>
         </div>
       </header>
@@ -237,8 +261,8 @@ export default function Header() {
               {c.name}
             </Link>
           ))}
-          <Link to="/shop?flash=true" className="drawer-link deals" onClick={() => setMenuOpen(false)}>
-            Flash deals
+          <Link to="/promotions" className="drawer-link deals" onClick={() => setMenuOpen(false)}>
+            Promotions
           </Link>
         </aside>
       </div>

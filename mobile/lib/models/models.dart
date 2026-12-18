@@ -179,8 +179,11 @@ class CartItem {
             .toList(),
       );
 
-  Map<String, dynamic> toOrderLine() =>
-      type == 'combo' ? {'combo': refId, 'quantity': quantity} : {'product': id, 'quantity': quantity};
+  Map<String, dynamic> toOrderLine() {
+    if (type == 'combo') return {'combo': refId, 'quantity': quantity};
+    if (type == 'promo') return {'promoProduct': refId, 'quantity': quantity};
+    return {'product': id, 'quantity': quantity};
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -215,6 +218,21 @@ class CartItem {
         stock: j['stock'] ?? 1,
         quantity: j['quantity'] ?? 1,
         components: List<Map<String, dynamic>>.from(j['components'] ?? []),
+      );
+    }
+    if (j['type'] == 'promo' || (j['id'] is String && (j['id'] as String).startsWith('promo:'))) {
+      return CartItem(
+        id: j['id'] ?? 'promo:${j['refId']}',
+        type: 'promo',
+        refId: j['refId'] ?? (j['id'] as String?)?.replaceFirst('promo:', ''),
+        name: j['name'] ?? '',
+        price: _num(j['price']),
+        compareAtPrice: j['compareAtPrice'] == null ? null : _num(j['compareAtPrice']),
+        image: j['image'] ?? ((j['images'] as List?)?.isNotEmpty == true ? j['images'][0] : null),
+        brand: j['brand'],
+        slug: j['slug'],
+        stock: j['stock'] ?? 1,
+        quantity: j['quantity'] ?? 1,
       );
     }
     // Legacy product carts + current product shape.

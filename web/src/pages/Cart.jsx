@@ -26,7 +26,7 @@ export default function Cart() {
         <div className="cart-items card">
           {items.map((i) => (
             <div className="cart-item" key={i._id}>
-              {i.type === 'combo' ? (
+              {i.type === 'combo' || !i.slug ? (
                 <div className="cart-thumb"><img src={i.image || FALLBACK_IMG} alt={i.name} /></div>
               ) : (
                 <Link to={`/p/${i.slug}`} className="cart-thumb">
@@ -35,7 +35,7 @@ export default function Cart() {
               )}
               <div className="cart-item-info">
                 <span className="muted small">{i.brand}</span>
-                {i.type === 'combo' ? (
+                {i.type === 'combo' || !i.slug ? (
                   <span className="cart-item-name">{i.name}</span>
                 ) : (
                   <Link to={`/p/${i.slug}`} className="cart-item-name">{i.name}</Link>

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, Headset, ShieldCheck, Truck, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Headset, ShieldCheck, Truck, Zap } from 'lucide-react';
 import { api } from '../lib/api';
 import { useCategories } from '../lib/useCategories';
 import { useSettings } from '../context/SettingsContext';
+import { useCart } from '../context/CartContext';
 import ProductCard, { ProductSkeleton } from '../components/ProductCard';
 import ComboCard from '../components/ComboCard';
 import CategoryIcon from '../components/CategoryIcon';
@@ -88,6 +89,90 @@ function BrandCarousel({ brands }) {
   );
 }
 
+function CategoryCarousel({ categories }) {
+  const trackRef = useRef(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  const sync = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return undefined;
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    return () => {
+      el.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, [categories.length]);
+
+  const scrollBy = (dir) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.min(480, el.clientWidth * 0.8), behavior: 'smooth' });
+  };
+
+  if (!categories.length) return null;
+
+  return (
+    <section className="section cat-carousel" aria-label="Shop by category">
+      <div className="cat-carousel-head">
+        <div>
+          <h2>Shop by category</h2>
+          <p className="muted">Find exactly what you need</p>
+        </div>
+        <div className="cat-carousel-nav">
+          <button type="button" aria-label="Previous categories" disabled={!canPrev} onClick={() => scrollBy(-1)}>
+            <ChevronLeft size={18} />
+          </button>
+          <button type="button" aria-label="Next categories" disabled={!canNext} onClick={() => scrollBy(1)}>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+      <div className="cat-track" ref={trackRef}>
+        {categories.map((c) => (
+          <Link key={c._id} to={`/c/${c.slug}`} className="cat-tile">
+            <div className="cat-tile-img">
+              {c.image ? <img src={c.image} alt="" loading="lazy" /> : <CategoryIcon name={c.icon} size={30} />}
+            </div>
+            <strong>{c.name}</strong>
+            <span>{c.productCount} items</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function HomePromoDeal({ deal }) {
+  const { addPromoProduct } = useCart();
+  const product = deal.product || {};
+  return (
+    <article className="pcard">
+      <Link to={`/p/${product.slug}`} className="pcard-media">
+        <img src={mediaUrl(product.images?.[0]) || FALLBACK_IMG} alt={product.name} loading="lazy" />
+        {deal.savings > 0 && <span className="pcard-badge">-{Math.round((deal.savings / (deal.originalPrice || 1)) * 100)}%</span>}
+      </Link>
+      <div className="pcard-body">
+        <Link to={`/p/${product.slug}`} className="pcard-title">{product.name}</Link>
+        <div className="price">
+          <strong>{formatPrice(deal.promoPrice)}</strong>
+          {deal.originalPrice > deal.promoPrice && <s>{formatPrice(deal.originalPrice)}</s>}
+        </div>
+        <button type="button" className="btn btn-primary btn-sm btn-block" onClick={() => addPromoProduct(deal)}>Add</button>
+      </div>
+    </article>
+  );
+}
+
 function Grid({ products, loading, count = 8 }) {
   return (
     <div className="product-grid">
@@ -132,7 +217,10 @@ export default function Home() {
   }, []);
 
   const hero = featured[0];
-  const liveCombos = promotions.flatMap((p) => (p.combos || []).map((c) => ({ ...c, promoName: p.name })));
+  const livePromos = promotions.filter((p) => p.phase === 'live');
+  const liveCombos = livePromos.flatMap((p) => (p.combos || []).map((c) => ({ ...c, promoName: p.name }))).slice(0, 4);
+  const liveDeals = livePromos.flatMap((p) => (p.products || []).map((d) => ({ ...d, promoName: p.name }))).slice(0, 4);
+  const homePromoTitle = livePromos.length === 1 ? livePromos[0].name : 'Promotions';
 
   return (
     <div className="home">
@@ -200,27 +288,20 @@ export default function Home() {
       <div className="container">
         {error && <div className="alert">Couldn't load products: {error}. Is the API running?</div>}
 
-        <Section title="Shop by category" subtitle="Find exactly what you need">
-          <div className="cat-grid">
-            {categories.map((c) => (
-              <Link key={c._id} to={`/c/${c.slug}`} className="cat-tile">
-                <div className="cat-tile-img">
-                  {c.image ? <img src={c.image} alt="" loading="lazy" /> : <CategoryIcon name={c.icon} size={30} />}
-                </div>
-                <strong>{c.name}</strong>
-                <span>{c.productCount} items</span>
-              </Link>
-            ))}
-          </div>
-        </Section>
+        <CategoryCarousel categories={categories} />
 
-        {liveCombos.length > 0 && (
+        {(liveDeals.length > 0 || liveCombos.length > 0) && (
           <Section
-            title={promotions.length === 1 ? promotions[0].name : 'Promo combos'}
-            subtitle="Bundle deals — pay less than buying each item alone"
+            title={homePromoTitle}
+            subtitle="Limited-time promo prices and combo bundles"
+            link="/promotions"
           >
             <div className="product-grid">
+              {liveDeals.map((d) => <HomePromoDeal key={d._id} deal={d} />)}
               {liveCombos.map((c) => <ComboCard key={c._id} combo={c} />)}
+            </div>
+            <div style={{ marginTop: 16 }}>
+              <Link to="/promotions" className="link-arrow">See more promotions <ArrowRight size={16} /></Link>
             </div>
           </Section>
         )}

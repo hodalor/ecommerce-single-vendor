@@ -16,6 +16,7 @@ import OrderDetail from './pages/OrderDetail';
 import PaymentCallback from './pages/PaymentCallback';
 import { FaqPage, PolicyPage, DeleteAccountPage } from './pages/ContentPage';
 import Shops from './pages/Shops';
+import Promotions from './pages/Promotions';
 import NotFound from './pages/NotFound';
 import SupportWidget from './components/SupportWidget';
 import { useAuth } from './context/AuthContext';
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/orders/:id" element={<RequireAuth><OrderDetail /></RequireAuth>} />
           <Route path="/payment/callback" element={<RequireAuth><PaymentCallback /></RequireAuth>} />
           <Route path="/shops" element={<Shops />} />
+          <Route path="/promotions" element={<Promotions />} />
           <Route path="/about" element={<About />} />
           <Route path="/wishlist" element={<RequireAuth><Wishlist /></RequireAuth>} />
           <Route path="/forgot-password" element={<ForgotPassword />} />

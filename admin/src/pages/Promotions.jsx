@@ -28,6 +28,7 @@ export function PromotionModal({ promotion, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: promotion?.name || '',
     description: promotion?.description || '',
+    comingSoonMessage: promotion?.comingSoonMessage || '',
     bannerImage: promotion?.bannerImage || '',
     startsAt: toInput(promotion?.startsAt),
     endsAt: toInput(promotion?.endsAt),
@@ -75,10 +76,22 @@ export function PromotionModal({ promotion, onClose, onSaved }) {
         {error && <div className="alert">{error}</div>}
         <label className="field"><span>Name</span><input required autoFocus value={form.name} onChange={set('name')} placeholder="e.g. Christmas promo" /></label>
         <label className="field"><span>Short description <em>(optional)</em></span><input value={form.description} onChange={set('description')} placeholder="Bundle deals for the festive season" /></label>
+        <label className="field">
+          <span>Coming soon message <em>(shown before the start date)</em></span>
+          <textarea
+            rows={3}
+            value={form.comingSoonMessage}
+            onChange={set('comingSoonMessage')}
+            placeholder="Get ready for three days of Christmas deals, with up to 40% off selected products…"
+          />
+        </label>
         <div className="form-row">
           <label className="field"><span>Starts <em>(optional)</em></span><input type="datetime-local" value={form.startsAt} onChange={set('startsAt')} /></label>
           <label className="field"><span>Ends <em>(optional)</em></span><input type="datetime-local" value={form.endsAt} onChange={set('endsAt')} /></label>
         </div>
+        <p className="muted small" style={{ marginTop: -8, marginBottom: 12 }}>
+          When switched on: before the start date the site shows “Starts in” + Shop now. Between start and end it shows “Ends in”. Off or ended hides the header timer.
+        </p>
         <div className="field">
           <span>Banner <em>(optional)</em></span>
           <ImageUploader aspect="wide" folder="promotions" value={form.bannerImage} onChange={(bannerImage) => setForm((f) => ({ ...f, bannerImage }))} />
@@ -143,7 +156,8 @@ export default function Promotions() {
                   <span className="muted small">{promoDates(p)}</span>
                   <div className="promo-meta">
                     <span><b>{p.comboCount}</b> combos</span>
-                    <span><b>{p.liveCombos}</b> live</span>
+                    <span><b>{p.productCount || 0}</b> products</span>
+                    <span><b>{(p.liveCombos || 0) + (p.liveProducts || 0)}</b> live</span>
                     <span><b>{p.stats.units}</b> sold</span>
                   </div>
                   {p.unavailableCombos > 0 && (

@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/api.dart';
 import '../state/app_state.dart';
+import '../screens/promotions_screen.dart';
 
 const _blue = Color(0xFF0B3D91);
 const _red = Color(0xFFC41E3A);
 
-/// Split announcement / flash + contacts bar. Stays put while the page scrolls.
+/// Split announcement / real promo countdown + contacts bar.
 class ContactBar extends StatefulWidget {
   const ContactBar({super.key});
 
@@ -20,27 +22,53 @@ class ContactBar extends StatefulWidget {
 class _ContactBarState extends State<ContactBar> {
   Timer? _announceTimer;
   Timer? _tickTimer;
+  Timer? _refreshTimer;
   int _index = 0;
   DateTime _now = DateTime.now();
+  Map<String, dynamic>? _headerPromo;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHeader();
+    _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) => _loadHeader());
+  }
 
   @override
   void dispose() {
     _announceTimer?.cancel();
     _tickTimer?.cancel();
+    _refreshTimer?.cancel();
     super.dispose();
   }
 
-  void _ensureTimers(int announceCount, bool needTick) {
-    if (announceCount < 2) {
+  Future<void> _loadHeader() async {
+    try {
+      final promo = await Api.instance.headerPromotion();
+      if (!mounted) return;
+      setState(() => _headerPromo = promo);
+      _ensureTick(promo != null && promo['showCountdown'] == true && promo['targetAt'] != null);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _headerPromo = null);
+      _ensureTick(false);
+    }
+  }
+
+  void _ensureAnnounce(int count) {
+    if (count < 2) {
       _announceTimer?.cancel();
       _announceTimer = null;
-    } else {
-      _announceTimer ??= Timer.periodic(const Duration(seconds: 4), (_) {
-        if (!mounted) return;
-        setState(() => _index++);
-      });
+      return;
     }
-    if (!needTick) {
+    _announceTimer ??= Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted) return;
+      setState(() => _index++);
+    });
+  }
+
+  void _ensureTick(bool need) {
+    if (!need) {
       _tickTimer?.cancel();
       _tickTimer = null;
       return;
@@ -62,18 +90,27 @@ class _ContactBarState extends State<ContactBar> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsState>().settings;
     final lines = settings.announcements;
-    final flash = settings.flashDeal;
-    final timing = flash.enabled ? flash.countdown(_now) : (label: 'Ends in', left: Duration.zero, show: false);
-    _ensureTimers(lines.length, timing.show);
+    _ensureAnnounce(lines.length);
     final line = lines.isEmpty ? null : lines[_index % lines.length]['text'];
     final rawPhones = '${settings.footer['phone'] ?? ''}'.split(RegExp(r'[/|,]')).map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
     final whatsapp = '${settings.footer['whatsapp'] ?? ''}'.trim();
     final narrow = MediaQuery.sizeOf(context).width < 420;
-    final left = timing.left;
+    final promo = _headerPromo;
+    final showPromo = promo != null;
+    final showCount = showPromo && promo['showCountdown'] == true && promo['targetAt'] != null;
+    Duration left = Duration.zero;
+    if (showCount) {
+      final target = DateTime.tryParse('${promo['targetAt']}');
+      if (target != null) {
+        left = target.difference(_now);
+        if (left.isNegative) left = Duration.zero;
+      }
+    }
     final d = left.inDays;
     final h = left.inHours % 24;
     final m = left.inMinutes % 60;
     final s = left.inSeconds % 60;
+    final label = '${promo?['label'] ?? 'Ends in'}'.toUpperCase();
 
     return Material(
       color: _blue,
@@ -96,80 +133,94 @@ class _ContactBarState extends State<ContactBar> {
                         line.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12.5,
-                          letterSpacing: 0.4,
-                        ),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5, letterSpacing: 0.4),
                       ),
                     ),
                   ],
                 ),
               ),
-            Container(
-              width: double.infinity,
-              color: _red,
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-              child: Row(
-                children: [
-                  if (timing.show) ...[
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          children: [
-                            if (!narrow)
-                              Text(
-                                timing.label.toUpperCase(),
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10),
+            if (showPromo || rawPhones.isNotEmpty || whatsapp.isNotEmpty)
+              Container(
+                width: double.infinity,
+                color: _red,
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                child: Row(
+                  children: [
+                    if (showPromo) ...[
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            children: [
+                              if (showCount) ...[
+                                if (!narrow)
+                                  Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10)),
+                                if (!narrow) const SizedBox(width: 6),
+                                _box('${_pad(d)}D'),
+                                const SizedBox(width: 3),
+                                _box('${_pad(h)}H'),
+                                const SizedBox(width: 3),
+                                _box('${_pad(m)}M'),
+                                const SizedBox(width: 3),
+                                _box('${_pad(s)}S'),
+                                const SizedBox(width: 8),
+                              ],
+                              Material(
+                                color: const Color(0xFFFFD54A),
+                                borderRadius: BorderRadius.circular(999),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PromotionsScreen())),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.shopping_bag_outlined, size: 14, color: Colors.black),
+                                        SizedBox(width: 4),
+                                        Text('SHOP NOW', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 11)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
-                            if (!narrow) const SizedBox(width: 6),
-                            _box('${_pad(d)}D'),
-                            const SizedBox(width: 3),
-                            _box('${_pad(h)}H'),
-                            const SizedBox(width: 3),
-                            _box('${_pad(m)}M'),
-                            const SizedBox(width: 3),
-                            _box('${_pad(s)}S'),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  if (rawPhones.isNotEmpty || whatsapp.isNotEmpty)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final phone in rawPhones.take(1)) ...[
-                          _ContactChip(
-                            icon: Icons.phone,
-                            label: phone,
-                            iconOnly: narrow,
-                            filled: false,
-                            onTap: () => _open('tel:${phone.replaceAll(RegExp(r'[^\d+]'), '')}'),
-                          ),
-                          const SizedBox(width: 6),
+                      const SizedBox(width: 8),
+                    ],
+                    if (rawPhones.isNotEmpty || whatsapp.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final phone in rawPhones.take(1)) ...[
+                            _ContactChip(
+                              icon: Icons.phone,
+                              label: phone,
+                              iconOnly: narrow,
+                              filled: false,
+                              onTap: () => _open('tel:${phone.replaceAll(RegExp(r'[^\d+]'), '')}'),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          if (whatsapp.isNotEmpty)
+                            _ContactChip(
+                              icon: Icons.chat,
+                              label: whatsapp,
+                              iconOnly: narrow,
+                              filled: true,
+                              onTap: () {
+                                var digits = whatsapp.replaceAll(RegExp(r'\D'), '');
+                                if (digits.startsWith('0')) digits = '233${digits.substring(1)}';
+                                _open('https://wa.me/$digits');
+                              },
+                            ),
                         ],
-                        if (whatsapp.isNotEmpty)
-                          _ContactChip(
-                            icon: Icons.chat,
-                            label: whatsapp,
-                            iconOnly: narrow,
-                            filled: true,
-                            onTap: () {
-                              var digits = whatsapp.replaceAll(RegExp(r'\D'), '');
-                              if (digits.startsWith('0')) digits = '233${digits.substring(1)}';
-                              _open('https://wa.me/$digits');
-                            },
-                          ),
-                      ],
-                    ),
-                ],
+                      ),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

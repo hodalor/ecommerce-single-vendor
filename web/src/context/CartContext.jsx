@@ -11,9 +11,12 @@ const load = () => {
   }
 };
 
-/** API order line for a cart item. Combo items are keyed `combo:<id>` so they never collide with products. */
-export const toOrderLine = (i) =>
-  i.type === 'combo' ? { combo: i.refId, quantity: i.quantity } : { product: i._id, quantity: i.quantity };
+/** API order line for a cart item. Combo / promo keys never collide with plain products. */
+export const toOrderLine = (i) => {
+  if (i.type === 'combo') return { combo: i.refId, quantity: i.quantity };
+  if (i.type === 'promo') return { promoProduct: i.refId, quantity: i.quantity };
+  return { product: i._id, quantity: i.quantity };
+};
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(load);
@@ -85,6 +88,29 @@ export function CartProvider({ children }) {
     [put, notify]
   );
 
+  const addPromoProduct = useCallback(
+    (deal, quantity = 1) => {
+      const product = deal.product || {};
+      put(
+        {
+          _id: `promo:${deal._id}`,
+          type: 'promo',
+          refId: deal._id,
+          slug: product.slug,
+          name: product.name || deal.name,
+          price: deal.promoPrice,
+          compareAtPrice: deal.originalPrice || deal.compareAtPrice || product.price,
+          image: product.images?.[0],
+          brand: product.brand,
+          stock: product.stock ?? 99,
+        },
+        quantity
+      );
+      notify(`${product.name || 'Item'} added to cart`);
+    },
+    [put, notify]
+  );
+
   const value = useMemo(() => {
     const count = items.reduce((s, i) => s + i.quantity, 0);
     const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
@@ -96,6 +122,7 @@ export function CartProvider({ children }) {
       notify,
       add,
       addCombo,
+      addPromoProduct,
       setQuantity: (id, quantity) =>
         setItems((prev) =>
           prev.map((i) => (i._id === id ? { ...i, quantity: Math.max(1, Math.min(i.stock, quantity)) } : i))
@@ -103,7 +130,7 @@ export function CartProvider({ children }) {
       remove: (id) => setItems((prev) => prev.filter((i) => i._id !== id)),
       clear: () => setItems([]),
     };
-  }, [items, toast, notify, add, addCombo]);
+  }, [items, toast, notify, add, addCombo, addPromoProduct]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
