@@ -20,7 +20,7 @@
   --shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.08);
   --shadow-lg: 0 24px 48px -16px rgba(15, 23, 42, 0.22);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;

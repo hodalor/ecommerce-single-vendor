@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal, X, PackageSearch } from 'lucide-react';
 import { api } from '../lib/api';
@@ -21,7 +21,13 @@ export default function Shop() {
   const [data, setData] = useState({ products: [], total: 0, pages: 0 });
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [price, setPrice] = useState({ min: params.get('minPrice') || '', max: params.get('maxPrice') || '' });
+  const reloadCleared = useRef(false);
+  const priceEditing = useRef(false);
+  const [price, setPrice] = useState(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (nav?.type === 'reload') return { min: '', max: '' };
+    return { min: params.get('minPrice') || '', max: params.get('maxPrice') || '' };
+  });
 
   const category = categories.find((c) => c.slug === slug);
   const page = Number(params.get('page') || 1);
@@ -30,6 +36,33 @@ export default function Shop() {
   useEffect(() => {
     api('/products/brands').then((d) => setBrands(d.brands)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (nav?.type === 'reload' && !reloadCleared.current) {
+      reloadCleared.current = true;
+      setPrice({ min: '', max: '' });
+      if (params.get('q') || params.get('minPrice') || params.get('maxPrice')) {
+        const next = new URLSearchParams(params);
+        ['q', 'minPrice', 'maxPrice', 'page'].forEach((key) => next.delete(key));
+        setParams(next, { replace: true });
+      }
+      return;
+    }
+    if (priceEditing.current) return;
+    setPrice({ min: params.get('minPrice') || '', max: params.get('maxPrice') || '' });
+  }, [params, setParams]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const min = price.min;
+      const max = price.max;
+      if ((params.get('minPrice') || '') === min && (params.get('maxPrice') || '') === max) return;
+      update({ minPrice: min, maxPrice: max });
+    }, 280);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [price.min, price.max]);
 
   useEffect(() => {
     setLoading(true);
@@ -108,24 +141,16 @@ export default function Shop() {
 
           <div className="filter-group">
             <h4>Price (GH₵)</h4>
-            <form
-              className="price-range"
-              onSubmit={(e) => {
-                e.preventDefault();
-                update({ minPrice: price.min, maxPrice: price.max });
-                setFiltersOpen(false);
-              }}
-            >
+            <div className="price-range">
               <label>
                 <span>Min</span>
-                <input inputMode="numeric" placeholder="0" value={price.min} onChange={(e) => setPrice({ ...price, min: e.target.value.replace(/[^\d]/g, '') })} />
+                <input inputMode="numeric" placeholder="0" value={price.min} onFocus={() => { priceEditing.current = true; }} onBlur={() => { priceEditing.current = false; }} onChange={(e) => setPrice({ ...price, min: e.target.value.replace(/[^\d]/g, '') })} />
               </label>
               <label>
                 <span>Max</span>
-                <input inputMode="numeric" placeholder="Any" value={price.max} onChange={(e) => setPrice({ ...price, max: e.target.value.replace(/[^\d]/g, '') })} />
+                <input inputMode="numeric" placeholder="Any" value={price.max} onFocus={() => { priceEditing.current = true; }} onBlur={() => { priceEditing.current = false; }} onChange={(e) => setPrice({ ...price, max: e.target.value.replace(/[^\d]/g, '') })} />
               </label>
-              <button className="btn btn-dark btn-sm">Go</button>
-            </form>
+            </div>
           </div>
 
           {brands.length > 0 && (

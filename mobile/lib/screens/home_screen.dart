@@ -20,6 +20,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _categoryScroll = ScrollController();
+  final _search = TextEditingController();
+  Timer? _searchDebounce;
   List<Category> _categories = [];
   List<Product> _featured = [], _flash = [], _best = [], _latest = [];
   List<Combo> _combos = [];
@@ -34,6 +36,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _search.dispose();
     _categoryScroll.dispose();
     super.dispose();
   }
@@ -187,8 +191,17 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 16),
             TextField(
+              controller: _search,
               textInputAction: TextInputAction.search,
-              onSubmitted: (q) => q.trim().isEmpty ? null : _openList(title: 'Results for "$q"', q: q.trim()),
+              onChanged: (value) {
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(const Duration(milliseconds: 280), () {
+                  final q = value.trim();
+                  if (q.isEmpty || !mounted) return;
+                  _openList(title: 'Results for "$q"', q: q);
+                  _search.clear();
+                });
+              },
               decoration: const InputDecoration(
                 hintText: 'Search phones, laptops, accessories…',
                 prefixIcon: Icon(Icons.search_rounded, color: AppColors.text3),
@@ -220,11 +233,14 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: AspectRatio(
-          aspectRatio: 1600 / 350,
-          child: PageView.builder(
-            itemCount: banners.length,
-            controller: PageController(viewportFraction: 1),
-            itemBuilder: (_, i) => NetImage(banners[i].image, fit: BoxFit.contain),
+          aspectRatio: 16 / 7,
+          child: ColoredBox(
+            color: const Color(0xFF0B1220),
+            child: PageView.builder(
+              itemCount: banners.length,
+              controller: PageController(viewportFraction: 1),
+              itemBuilder: (_, i) => NetImage(banners[i].image, fit: BoxFit.contain),
+            ),
           ),
         ),
       ),

@@ -288,7 +288,7 @@ export default function Home() {
         )}
 
         {flashDeal.enabled !== false && (loading || flash.length > 0) && (
-          <section className="flash">
+          <section className="flash" id="flash-deals">
             <div className="flash-head">
               <div className="flash-title">
                 <Zap size={22} fill="currentColor" />

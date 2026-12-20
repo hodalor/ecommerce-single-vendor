@@ -30,7 +30,15 @@ export async function listProducts(req, res) {
 
   if (q) {
     const rx = new RegExp(escapeRegex(q), 'i');
-    filter.$or = [{ name: rx }, { brand: rx }, { tags: rx }, { sku: rx }];
+    const matchedCategories = await Category.find({ name: rx }).select('_id');
+    filter.$or = [
+      { name: rx },
+      { brand: rx },
+      { tags: rx },
+      { sku: rx },
+      { description: rx },
+      ...(matchedCategories.length ? [{ category: { $in: matchedCategories.map((c) => c._id) } }] : []),
+    ];
   }
   if (!isAdmin) {
     const visible = await visibleCategoryIds();

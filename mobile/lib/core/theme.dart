@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 class AppColors {
@@ -49,7 +48,9 @@ ThemeData buildTheme() {
     ),
     scaffoldBackgroundColor: AppColors.bg,
   );
-  final text = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+  final text = base.textTheme.apply(
+    fontFamily: 'Plus Jakarta Sans',
+    fontFamilyFallback: const ['Noto Sans'],
     bodyColor: AppColors.text,
     displayColor: AppColors.text,
   );
@@ -57,6 +58,7 @@ ThemeData buildTheme() {
   final radius = BorderRadius.circular(14);
   return base.copyWith(
     textTheme: text,
+    primaryTextTheme: text,
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.bg,
       surfaceTintColor: Colors.transparent,

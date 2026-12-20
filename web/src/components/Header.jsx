@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart, ShoppingBag,
 } from 'lucide-react';
@@ -62,8 +62,14 @@ export default function Header() {
   const { settings, logo } = useSettings();
   const categories = useCategories();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
-  const [q, setQ] = useState(params.get('q') || '');
+  const reloadCleared = useRef(false);
+  const typing = useRef(false);
+  const [q, setQ] = useState(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    return nav?.type === 'reload' ? '' : (params.get('q') || '');
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [announceIndex, setAnnounceIndex] = useState(0);
@@ -95,11 +101,69 @@ export default function Header() {
 
   const line = announcements[announceIndex % announcements.length];
   const wished = user?.wishlist?.length || 0;
+  const flashOn = settings.store?.flashDeal?.enabled !== false;
 
-  const submit = (e) => {
+  useEffect(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (nav?.type === 'reload' && !reloadCleared.current) {
+      reloadCleared.current = true;
+      setQ('');
+      if (params.get('q')) {
+        const next = new URLSearchParams(params);
+        next.delete('q');
+        const search = next.toString();
+        navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true });
+      }
+      return;
+    }
+    if (typing.current) return;
+    setQ(params.get('q') || '');
+  }, [params, location.pathname, navigate]);
+
+  useEffect(() => {
+    const term = q.trim();
+    const current = params.get('q') || '';
+    if (term === current) return undefined;
+    const timer = setTimeout(() => {
+      setMenuOpen(false);
+      const onCatalog = location.pathname === '/shop' || location.pathname.startsWith('/c/');
+      if (!term) {
+        if (!onCatalog) return;
+        const next = new URLSearchParams(params);
+        next.delete('q');
+        next.delete('page');
+        const search = next.toString();
+        navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true });
+        return;
+      }
+      const next = onCatalog ? new URLSearchParams(params) : new URLSearchParams();
+      next.set('q', term);
+      next.delete('page');
+      navigate({ pathname: onCatalog ? location.pathname : '/shop', search: `?${next.toString()}` });
+    }, 280);
+    return () => clearTimeout(timer);
+  }, [q, params, location.pathname, navigate]);
+
+  const goFlash = (e) => {
     e.preventDefault();
     setMenuOpen(false);
-    navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop');
+    const jump = (left = 16) => {
+      const el = document.getElementById('flash-deals');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (left > 0) {
+        setTimeout(() => jump(left - 1), 150);
+        return;
+      }
+      navigate('/shop?flash=true');
+    };
+    if (location.pathname === '/') {
+      jump();
+      return;
+    }
+    navigate('/#flash-deals');
   };
 
   return (
@@ -169,16 +233,24 @@ export default function Header() {
             <span>{settings.branding.siteName}</span>
           </Link>
 
-          <form className="search" onSubmit={submit}>
+          <form className="search" onSubmit={(e) => e.preventDefault()}>
             <Search size={18} className="search-icon" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              onFocus={() => { typing.current = true; }}
+              onBlur={() => { typing.current = false; }}
               placeholder="Search phones, laptops, accessories…"
               aria-label="Search products"
             />
-            <button type="submit" className="btn btn-primary btn-sm">Search</button>
           </form>
+
+          <div className="mobile-deals show-md">
+            {flashOn && (
+              <a href="/#flash-deals" className="catbar-link deals" onClick={goFlash}>Flash deals</a>
+            )}
+            <Link to="/promotions" className="catbar-link deals">Promotions</Link>
+          </div>
 
           <nav className="header-nav">
             <NavLink to="/" end>Home</NavLink>
@@ -233,7 +305,12 @@ export default function Header() {
                 {c.name}
               </NavLink>
             ))}
-            <Link to="/promotions" className="catbar-link deals">Promotions</Link>
+            <div className="catbar-deals">
+              {flashOn && (
+                <a href="/#flash-deals" className="catbar-link deals" onClick={goFlash}>Flash deals</a>
+              )}
+              <Link to="/promotions" className="catbar-link deals">Promotions</Link>
+            </div>
           </div>
         </div>
       </header>
@@ -261,6 +338,11 @@ export default function Header() {
               {c.name}
             </Link>
           ))}
+          {flashOn && (
+            <a href="/#flash-deals" className="drawer-link deals" onClick={goFlash}>
+              Flash deals
+            </a>
+          )}
           <Link to="/promotions" className="drawer-link deals" onClick={() => setMenuOpen(false)}>
             Promotions
           </Link>

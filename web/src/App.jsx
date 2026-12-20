@@ -31,11 +31,27 @@ function RequireAuth({ children }) {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const { logo, settings } = useSettings();
   useEffect(() => {
+    if (hash) {
+      const id = hash.replace('#', '');
+      let tries = 0;
+      let timer;
+      const jump = () => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        if (tries++ < 16) timer = setTimeout(jump, 150);
+      };
+      jump();
+      return () => clearTimeout(timer);
+    }
     window.scrollTo(0, 0);
-  }, [pathname]);
+    return undefined;
+  }, [pathname, hash]);
 
   useEffect(() => {
     let link = document.querySelector("link[rel='icon']");

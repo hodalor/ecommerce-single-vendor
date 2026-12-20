@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
@@ -33,15 +35,20 @@ class _ProductListScreenState extends State<ProductListScreen> {
   };
 
   final _scroll = ScrollController();
+  final _search = TextEditingController();
+  Timer? _searchDebounce;
   final List<Product> _items = [];
   late String _sort = widget.sort ?? (widget.featured == true || widget.category != null ? 'featured' : 'newest');
+  late String _query = widget.query ?? '';
   int _page = 1, _pages = 1, _total = 0;
   bool _loading = false;
   String? _error;
+  int _request = 0;
 
   @override
   void initState() {
     super.initState();
+    _search.text = _query;
     _load(reset: true);
     _scroll.addListener(() {
       if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 400 && !_loading && _page < _pages) {
@@ -53,6 +60,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _search.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -62,13 +71,14 @@ class _ProductListScreenState extends State<ProductListScreen> {
       _page = 1;
       _items.clear();
     }
+    final request = ++_request;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final r = await Api.instance.products(
-        q: widget.query,
+        q: _query.isEmpty ? null : _query,
         category: widget.category,
         brand: widget.brand,
         flash: widget.flash,
@@ -76,15 +86,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
         sort: _sort,
         page: _page,
       );
+      if (!mounted || request != _request) return;
       setState(() {
         _items.addAll(r.products);
         _pages = r.pages;
         _total = r.total;
       });
     } catch (e) {
+      if (!mounted || request != _request) return;
       setState(() => _error = e.toString());
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && request == _request) setState(() => _loading = false);
     }
   }
 
@@ -124,6 +136,24 @@ class _ProductListScreenState extends State<ProductListScreen> {
       appBar: AppBar(title: Text(widget.title ?? 'Products')),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onChanged: (value) {
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(const Duration(milliseconds: 280), () {
+                  setState(() => _query = value.trim());
+                  _load(reset: true);
+                });
+              },
+              decoration: const InputDecoration(
+                hintText: 'Search products, categories, brands…',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
             child: Row(
