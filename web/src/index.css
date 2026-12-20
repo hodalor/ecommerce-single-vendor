@@ -260,9 +260,7 @@ p { margin: 0; line-height: 1.6; }
 .hero-dots button.active { background: #111827; width: 16px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 @media (max-width: 1024px) {
-  .hero-carousel { min-height: clamp(132px, 22vw, 188px); display: grid; align-items: center; background: #0b1220; }
-  .hero-slide.active { min-height: inherit; display: grid; align-items: center; }
-  .hero-slide > img { width: 100%; height: auto; object-fit: contain; object-position: center; }
+  .hero-slide > img { width: 100%; height: auto; min-height: 0; object-fit: contain; object-position: center; }
   .hero-side-row { padding-top: 10px; }
   .hero-side-row .hero-side { grid-template-columns: 1fr 1fr; gap: 10px; }
   .hero-side-row .promo { min-height: 112px; padding: 14px; gap: 4px; border-radius: 14px; }
@@ -272,7 +270,8 @@ p { margin: 0; line-height: 1.6; }
 }
 @media (max-width: 640px) {
   .hero-bleed { margin-top: 12px; padding: 0 16px; }
-  .hero-carousel { border-radius: 12px; min-height: clamp(108px, 30vw, 128px); }
+  .hero-carousel { border-radius: 12px; }
+  .hero-slide > img { height: auto; }
   .hero-nav { display: none; }
   .hero-dots { bottom: 8px; }
   .hero-side-row .promo { min-height: 104px; padding: 12px; }

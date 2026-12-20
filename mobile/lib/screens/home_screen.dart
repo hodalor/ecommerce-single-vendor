@@ -233,14 +233,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: AspectRatio(
-          aspectRatio: 16 / 7,
-          child: ColoredBox(
-            color: const Color(0xFF0B1220),
-            child: PageView.builder(
-              itemCount: banners.length,
-              controller: PageController(viewportFraction: 1),
-              itemBuilder: (_, i) => NetImage(banners[i].image, fit: BoxFit.contain),
-            ),
+          aspectRatio: 1600 / 350,
+          child: PageView.builder(
+            itemCount: banners.length,
+            controller: PageController(viewportFraction: 1),
+            itemBuilder: (_, i) => NetImage(banners[i].image, fit: BoxFit.contain),
           ),
         ),
       ),
