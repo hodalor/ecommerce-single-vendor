@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { mediaUrl } from '../lib/format';
@@ -40,8 +40,10 @@ export default function HeroCarousel({ carousel, fallback }) {
   const banners = (carousel?.banners || []).filter((b) => b.image);
   const height = carousel?.heightPx || 420;
   const interval = carousel?.intervalMs || 5000;
+  void interval;
   const count = banners.length + 1;
   const [index, setIndex] = useState(0);
+  const rootRef = useRef(null);
 
   useEffect(() => {
     setIndex(0);
@@ -52,6 +54,30 @@ export default function HeroCarousel({ carousel, fallback }) {
     const t = setInterval(() => setIndex((i) => (i + 1) % count), interval);
     return () => clearInterval(t);
   }, [count, interval]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    const syncMediaHeight = () => {
+      const active = root.querySelector('.hero-slide.active');
+      const media = active?.querySelector(':scope > img') || active?.querySelector('.hero');
+      const heightPx = media ? media.getBoundingClientRect().height : root.getBoundingClientRect().height;
+      root.style.setProperty('--hero-media-h', `${Math.round(heightPx)}px`);
+    };
+
+    syncMediaHeight();
+    const observer = new ResizeObserver(syncMediaHeight);
+    observer.observe(root);
+    const images = [...root.querySelectorAll('.hero-slide > img')];
+    images.forEach((img) => img.addEventListener('load', syncMediaHeight));
+    window.addEventListener('resize', syncMediaHeight);
+    return () => {
+      observer.disconnect();
+      images.forEach((img) => img.removeEventListener('load', syncMediaHeight));
+      window.removeEventListener('resize', syncMediaHeight);
+    };
+  }, [index, banners.length, count]);
 
   if (!banners.length) {
     return (
@@ -64,7 +90,7 @@ export default function HeroCarousel({ carousel, fallback }) {
   const go = (dir) => setIndex((i) => (i + dir + count) % count);
 
   return (
-    <div className="hero-carousel" style={{ '--hero-h': `${height}px` }}>
+    <div ref={rootRef} className="hero-carousel" style={{ '--hero-h': `${height}px` }}>
       <div className={`hero-slide ${index === 0 ? 'active' : ''}`}>
         <OriginalHero fallback={fallback} />
       </div>
@@ -75,7 +101,7 @@ export default function HeroCarousel({ carousel, fallback }) {
           className={`hero-slide ${i + 1 === index ? 'active' : ''}`}
         >
           <img src={mediaUrl(b.image)} alt={b.title || 'Promotion'} />
-          {(b.subtitle || b.ctaLabel) && (
+          {(b.title || b.subtitle || b.ctaLabel) && (
             <div className="hero-slide-copy">
               {b.title && <h2>{b.title}</h2>}
               {b.subtitle && <p>{b.subtitle}</p>}
