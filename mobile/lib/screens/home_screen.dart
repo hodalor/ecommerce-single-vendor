@@ -214,119 +214,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _hero() {
     final settings = context.watch<SettingsState>().settings;
     final banners = settings.banners;
-    final height = settings.heroHeightPx.clamp(160, 280).toDouble();
-    if (banners.isNotEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: SizedBox(
-          height: height,
+    if (banners.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AspectRatio(
+          aspectRatio: 1600 / 350,
           child: PageView.builder(
             itemCount: banners.length,
             controller: PageController(viewportFraction: 1),
-            itemBuilder: (_, i) {
-              final b = banners[i];
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    NetImage(b.image),
-                    if ((b.title ?? '').isNotEmpty || (b.subtitle ?? '').isNotEmpty)
-                      Positioned(
-                        left: 16,
-                        right: 16,
-                        bottom: 16,
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.55),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if ((b.title ?? '').isNotEmpty)
-                                Text(b.title!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
-                              if ((b.subtitle ?? '').isNotEmpty)
-                                Text(b.subtitle!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
+            itemBuilder: (_, i) => NetImage(banners[i].image, fit: BoxFit.contain),
           ),
-        ),
-      );
-    }
-
-    final hero = _featured.isNotEmpty ? _featured.first : null;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const RadialGradient(
-            center: Alignment(1, -1),
-            radius: 1.6,
-            colors: [Color(0xFF13213F), AppColors.ink],
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            Positioned(
-              right: -60,
-              bottom: -80,
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [AppColors.brand.withValues(alpha: 0.55), Colors.transparent]),
-                ),
-              ),
-            ),
-            if (hero != null)
-              Positioned(
-                right: 14,
-                top: 18,
-                bottom: 18,
-                child: AspectRatio(
-                  aspectRatio: 0.82,
-                  child: ClipRRect(borderRadius: BorderRadius.circular(18), child: NetImage(hero.image)),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: SizedBox(
-                width: 190,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(settings.tagline.toUpperCase(),
-                        style: const TextStyle(color: AppColors.sky, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-                    const SizedBox(height: 8),
-                    Text('${settings.siteName}\nGenuine tech.',
-                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.8)),
-                    const Spacer(),
-                    FilledButton(
-                      onPressed: () => _openList(title: 'All products'),
-                      style: FilledButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 18)),
-                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text('Shop now'),
-                        SizedBox(width: 6),
-                        Icon(Icons.arrow_forward_rounded, size: 18),
-                      ]),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { mediaUrl } from '../lib/format';
 
 function SlideLink({ link, className, children }) {
@@ -11,41 +11,15 @@ function SlideLink({ link, className, children }) {
   return <Link to={link} className={className}>{children}</Link>;
 }
 
-function OriginalHero({ fallback }) {
-  return (
-    <div className="hero">
-      <div className="hero-glow" />
-      <div className="hero-copy">
-        <span className="eyebrow">{fallback.eyebrow}</span>
-        <h1>
-          {fallback.title}<br />
-          <span className="text-gradient">{fallback.highlight}</span>
-        </h1>
-        <p>{fallback.subtitle}</p>
-        <div className="hero-cta">
-          <Link to="/shop" className="btn btn-primary btn-lg">
-            Shop now <ArrowRight size={18} />
-          </Link>
-          <Link to="/shop?flash=true" className="btn btn-ghost-light btn-lg">Today's deals</Link>
-        </div>
-      </div>
-      <div className="hero-visual">
-        {fallback.visual}
-      </div>
-    </div>
-  );
-}
-
-export default function HeroCarousel({ carousel, fallback }) {
+export default function HeroCarousel({ carousel }) {
   const banners = (carousel?.banners || []).filter((b) => b.image);
-  const height = carousel?.heightPx || 420;
   const interval = carousel?.intervalMs || 5000;
-  const count = banners.length + 1;
+  const count = banners.length;
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     setIndex(0);
-  }, [banners.length]);
+  }, [count]);
 
   useEffect(() => {
     if (count < 2) return undefined;
@@ -53,52 +27,36 @@ export default function HeroCarousel({ carousel, fallback }) {
     return () => clearInterval(t);
   }, [count, interval]);
 
-  if (!banners.length) {
-    return (
-      <div style={{ minHeight: height }}>
-        <OriginalHero fallback={fallback} />
-      </div>
-    );
-  }
+  if (!count) return null;
 
   const go = (dir) => setIndex((i) => (i + dir + count) % count);
 
   return (
-    <div className="hero-carousel" style={{ '--hero-h': `${height}px` }}>
-      <div className={`hero-slide ${index === 0 ? 'active' : ''}`}>
-        <OriginalHero fallback={fallback} />
-      </div>
+    <div className="hero-carousel">
       {banners.map((b, i) => (
         <SlideLink
           key={b._id || b.image}
           link={b.link}
-          className={`hero-slide ${i + 1 === index ? 'active' : ''}`}
+          className={`hero-slide ${i === index ? 'active' : ''}`}
         >
           <img src={mediaUrl(b.image)} alt={b.title || 'Promotion'} />
-          {(b.title || b.subtitle || b.ctaLabel) && (
-            <div className="hero-slide-copy">
-              {b.title && <h2>{b.title}</h2>}
-              {b.subtitle && <p>{b.subtitle}</p>}
-              {b.ctaLabel && (
-                <span className="btn btn-primary btn-sm">
-                  {b.ctaLabel} <ArrowRight size={14} />
-                </span>
-              )}
-            </div>
-          )}
         </SlideLink>
       ))}
-      <button type="button" className="hero-nav prev" onClick={(e) => { e.preventDefault(); go(-1); }} aria-label="Previous">
-        <ChevronLeft size={20} />
-      </button>
-      <button type="button" className="hero-nav next" onClick={(e) => { e.preventDefault(); go(1); }} aria-label="Next">
-        <ChevronRight size={20} />
-      </button>
-      <div className="hero-dots">
-        {Array.from({ length: count }, (_, i) => (
-          <button key={i} type="button" className={i === index ? 'active' : ''} onClick={() => setIndex(i)} aria-label={`Slide ${i + 1}`} />
-        ))}
-      </div>
+      {count > 1 && (
+        <>
+          <button type="button" className="hero-nav prev" onClick={(e) => { e.preventDefault(); go(-1); }} aria-label="Previous">
+            <ChevronLeft size={18} />
+          </button>
+          <button type="button" className="hero-nav next" onClick={(e) => { e.preventDefault(); go(1); }} aria-label="Next">
+            <ChevronRight size={18} />
+          </button>
+          <div className="hero-dots">
+            {banners.map((b, i) => (
+              <button key={b._id || b.image} type="button" className={i === index ? 'active' : ''} onClick={() => setIndex(i)} aria-label={`Slide ${i + 1}`} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -185,9 +185,9 @@ function Grid({ products, loading, count = 8 }) {
 
 export default function Home() {
   const categories = useCategories();
-  const { settings, logo } = useSettings();
-  const heroCopy = settings.content.hero || {};
+  const { settings } = useSettings();
   const flashDeal = settings.store?.flashDeal || {};
+  const heroBanners = (settings.content.heroCarousel?.banners || []).filter((b) => b.image);
   const [featured, setFeatured] = useState([]);
   const [flash, setFlash] = useState([]);
   const [bestSelling, setBestSelling] = useState([]);
@@ -216,7 +216,6 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  const hero = featured[0];
   const livePromos = promotions.filter((p) => p.phase === 'live');
   const liveCombos = livePromos.flatMap((p) => (p.combos || []).map((c) => ({ ...c, promoName: p.name }))).slice(0, 4);
   const liveDeals = livePromos.flatMap((p) => (p.products || []).map((d) => ({ ...d, promoName: p.name }))).slice(0, 4);
@@ -230,29 +229,11 @@ export default function Home() {
         </div>
       )}
 
-      <section className="hero-bleed">
-        <HeroCarousel
-          carousel={settings.content.heroCarousel}
-          fallback={{
-            eyebrow: <> <Zap size={14} /> {heroCopy.eyebrow || 'New season, new tech'}</>,
-            title: heroCopy.title || 'Premium tech.',
-            highlight: heroCopy.highlight || 'Honest prices.',
-            subtitle: heroCopy.subtitle,
-            visual: hero ? (
-              <Link to={`/p/${hero.slug}`} className="hero-product">
-                <img src={mediaUrl(hero.images?.[0]) || FALLBACK_IMG} alt={hero.name} />
-                <div className="hero-product-info">
-                  <span>{hero.brand}</span>
-                  <strong>{hero.name}</strong>
-                  <em>{formatPrice(hero.price)}</em>
-                </div>
-              </Link>
-            ) : (
-              <img src={logo} alt={settings.branding.siteName} className="hero-logo" />
-            ),
-          }}
-        />
-      </section>
+      {heroBanners.length > 0 && (
+        <section className="hero-bleed">
+          <HeroCarousel carousel={settings.content.heroCarousel} />
+        </section>
+      )}
 
       {(settings.content.homePromos || []).some((p) => p.enabled !== false && p.title) && (
         <section className="container hero-side-row">
