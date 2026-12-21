@@ -65,11 +65,13 @@ export default function Shop() {
   }, [price.min, price.max]);
 
   useEffect(() => {
+    let alive = true;
     setLoading(true);
     api('/products', { params: { ...query, category: slug, sort: query.sort || (slug || query.featured ? 'featured' : 'newest'), limit: 12 } })
-      .then(setData)
-      .catch(() => setData({ products: [], total: 0, pages: 0 }))
-      .finally(() => setLoading(false));
+      .then((next) => { if (alive) setData(next); })
+      .catch(() => { if (alive) setData({ products: [], total: 0, pages: 0 }); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, params.toString()]);
 

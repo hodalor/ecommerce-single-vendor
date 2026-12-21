@@ -120,12 +120,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     crossAxisAlignment: WrapCrossAlignment.end,
                     spacing: 10,
                     children: [
-                      Text(formatPrice(p.price), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+                      Text(formatPrice(p.price), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: AppColors.success)),
                       if (p.compareAtPrice != null && p.compareAtPrice! > p.price) ...[
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(formatPrice(p.compareAtPrice),
-                              style: const TextStyle(color: AppColors.text3, decoration: TextDecoration.lineThrough, fontSize: 15)),
+                              style: const TextStyle(color: AppColors.danger, decoration: TextDecoration.lineThrough, fontSize: 15)),
                         ),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),

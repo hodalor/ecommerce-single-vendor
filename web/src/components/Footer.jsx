@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useCategories } from '../lib/useCategories';
+import { useDealLinks } from '../lib/useDealLinks';
 import { useSettings } from '../context/SettingsContext';
 
 export default function Footer() {
   const categories = useCategories();
   const { settings, logo } = useSettings();
+  const { showPromotions } = useDealLinks();
   const { branding, content } = settings;
   const f = content.footer || {};
   const methods = settings.payments.methods || [];
@@ -28,7 +30,7 @@ export default function Footer() {
         </div>
         <div>
           <h4>Shop</h4>
-          <Link to="/promotions">Promotions</Link>
+          {showPromotions && <Link to="/promotions">Promotions</Link>}
           {categories.slice(0, 6).map((c) => (
             <Link key={c._id} to={`/c/${c.slug}`}>{c.name}</Link>
           ))}

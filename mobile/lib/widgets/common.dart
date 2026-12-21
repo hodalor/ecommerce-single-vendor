@@ -194,12 +194,12 @@ class ProductCard extends StatelessWidget {
                               if (p.compareAtPrice != null && p.compareAtPrice! > p.price)
                                 Text(
                                   formatPrice(p.compareAtPrice),
-                                  style: const TextStyle(fontSize: 11, color: AppColors.text3, decoration: TextDecoration.lineThrough),
+                                  style: const TextStyle(fontSize: 11, color: AppColors.danger, decoration: TextDecoration.lineThrough),
                                 ),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: Text(formatPrice(p.price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                child: Text(formatPrice(p.price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.success)),
                               ),
                             ],
                           ),
@@ -296,11 +296,11 @@ class ComboCard extends StatelessWidget {
                           children: [
                             if (c.regularPrice > c.price)
                               Text(formatPrice(c.regularPrice),
-                                  style: const TextStyle(fontSize: 11, color: AppColors.text3, decoration: TextDecoration.lineThrough)),
+                                  style: const TextStyle(fontSize: 11, color: AppColors.danger, decoration: TextDecoration.lineThrough)),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
-                              child: Text(formatPrice(c.price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                              child: Text(formatPrice(c.price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.success)),
                             ),
                           ],
                         ),

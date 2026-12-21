@@ -173,7 +173,7 @@ class CartScreen extends StatelessWidget {
                                   children: [
                                     Expanded(
                                       child: Text(formatPrice(item.price),
-                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.success)),
                                     ),
                                     _QtyStepper(
                                       value: item.quantity,

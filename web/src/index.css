@@ -261,10 +261,14 @@ p { margin: 0; line-height: 1.6; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 @media (max-width: 1024px) {
   .hero-slide.active { display: block; height: clamp(156px, 26vw, 210px); }
-  .hero-slide > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center; }
+  .hero-slide > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: left center; }
   .hero-side-row { padding-top: 14px; }
   .hero-side-row .hero-side { grid-template-columns: 1fr 1fr; gap: 10px; }
   .hero-side-row .promo { min-height: 86px; padding: 10px 12px; gap: 2px; border-radius: 14px; }
+  .hero-side-row .promo > * { position: relative; z-index: 1; }
+  .hero-side-row .promo-blue::after,
+  .hero-side-row .promo-light::after { width: 84px; height: 84px; right: -26px; top: auto; bottom: -30px; }
+  .hero-side-row .promo-blue::after { border-width: 16px; }
   .hero-side-row .promo h3 { font-size: 14px; max-width: none; line-height: 1.15; }
   .hero-side-row .promo .eyebrow { font-size: 10px; letter-spacing: 0.06em; }
   .hero-side-row .promo .link-arrow { font-size: 12px; }
@@ -407,8 +411,8 @@ p { margin: 0; line-height: 1.6; }
 .pcard-title:hover { color: var(--brand); }
 .pcard-foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; padding-top: 4px; }
 .price { display: flex; flex-direction: column; }
-.price strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
-.price s { font-size: 12px; color: var(--text-3); }
+.price strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--success); }
+.price s { font-size: 12px; color: var(--danger); }
 .pcard-add { width: 34px; height: 34px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; transition: background 0.2s, transform 0.2s var(--ease); flex: none; }
 .pcard-add:hover:not(:disabled) { background: var(--brand); transform: scale(1.06); }
 .combo-includes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -579,8 +583,8 @@ p { margin: 0; line-height: 1.6; }
 .pdp-info h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
 .pdp-rating { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .pdp-price { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.pdp-price strong { font-size: 36px; font-weight: 800; letter-spacing: -0.03em; }
-.pdp-price s { color: var(--text-3); font-size: 18px; }
+.pdp-price strong { font-size: 36px; font-weight: 800; letter-spacing: -0.03em; color: var(--success); }
+.pdp-price s { color: var(--danger); font-size: 18px; }
 .save { padding: 5px 10px; border-radius: 99px; background: #e7f8ee; color: #0e7a3d; font-size: 13px; font-weight: 700; }
 .highlights { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .highlights li { display: flex; gap: 10px; align-items: center; font-size: 15px; }

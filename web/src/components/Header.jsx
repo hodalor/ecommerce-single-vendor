@@ -9,6 +9,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
 import { api } from '../lib/api';
 import { promoCountdown } from '../lib/promoHeader';
+import { useDealLinks } from '../lib/useDealLinks';
 import CategoryIcon from './CategoryIcon';
 import CartIcon from './CartIcon';
 
@@ -85,6 +86,7 @@ export default function Header() {
         { icon: 'phone', text: `Call to order: ${settings.content.footer.phone || '—'}` },
       ];
   const countdown = useHeaderPromo();
+  const { showFlash, showPromotions } = useDealLinks();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -101,7 +103,6 @@ export default function Header() {
 
   const line = announcements[announceIndex % announcements.length];
   const wished = user?.wishlist?.length || 0;
-  const flashOn = settings.store?.flashDeal?.enabled !== false;
 
   useEffect(() => {
     const nav = performance.getEntriesByType('navigation')[0];
@@ -246,10 +247,12 @@ export default function Header() {
           </form>
 
           <div className="mobile-deals show-md">
-            {flashOn && (
+            {showFlash && (
               <a href="/#flash-deals" className="catbar-link deals" onClick={goFlash}>Flash deals</a>
             )}
-            <Link to="/promotions" className="catbar-link deals">Promotions</Link>
+            {showPromotions && (
+              <Link to="/promotions" className="catbar-link deals">Promotions</Link>
+            )}
           </div>
 
           <nav className="header-nav">
@@ -306,10 +309,12 @@ export default function Header() {
               </NavLink>
             ))}
             <div className="catbar-deals">
-              {flashOn && (
+              {showFlash && (
                 <a href="/#flash-deals" className="catbar-link deals" onClick={goFlash}>Flash deals</a>
               )}
-              <Link to="/promotions" className="catbar-link deals">Promotions</Link>
+              {showPromotions && (
+                <Link to="/promotions" className="catbar-link deals">Promotions</Link>
+              )}
             </div>
           </div>
         </div>
@@ -338,14 +343,16 @@ export default function Header() {
               {c.name}
             </Link>
           ))}
-          {flashOn && (
+          {showFlash && (
             <a href="/#flash-deals" className="drawer-link deals" onClick={goFlash}>
               Flash deals
             </a>
           )}
-          <Link to="/promotions" className="drawer-link deals" onClick={() => setMenuOpen(false)}>
-            Promotions
-          </Link>
+          {showPromotions && (
+            <Link to="/promotions" className="drawer-link deals" onClick={() => setMenuOpen(false)}>
+              Promotions
+            </Link>
+          )}
         </aside>
       </div>
     </>

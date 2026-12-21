@@ -175,10 +175,10 @@ class _DealTile extends StatelessWidget {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Text(formatPrice(promoPrice), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brand)),
+                    Text(formatPrice(promoPrice), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.success)),
                     if (original > promoPrice) ...[
                       const SizedBox(width: 8),
-                      Text(formatPrice(original), style: const TextStyle(decoration: TextDecoration.lineThrough, color: AppColors.text3, fontSize: 12)),
+                      Text(formatPrice(original), style: const TextStyle(decoration: TextDecoration.lineThrough, color: AppColors.danger, fontSize: 12)),
                     ],
                   ],
                 ),
@@ -225,7 +225,7 @@ class _ComboTile extends StatelessWidget {
               children: [
                 Text(combo.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                Text(formatPrice(combo.price), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brand)),
+                Text(formatPrice(combo.price), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.success)),
               ],
             ),
           ),
