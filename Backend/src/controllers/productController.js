@@ -2,7 +2,7 @@ import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import { ApiError, paginate } from '../utils/ApiError.js';
 import { can } from '../config/access.js';
-import { visibleCategoryIds } from '../services/catalog.js';
+import { categoryTreeIds, visibleCategoryIds } from '../services/catalog.js';
 import { getSettings } from '../services/settings.js';
 import { withPublicMedia } from '../services/storage.js';
 
@@ -51,11 +51,7 @@ export async function listProducts(req, res) {
       : await Category.findOne({ slug: category });
     if (!cat) return res.json({ products: [], total: 0, page, pages: 0 });
     if (!isAdmin && cat.isActive === false) return res.json({ products: [], total: 0, page, pages: 0 });
-    const children = await Category.find({
-      parent: cat._id,
-      ...(isAdmin ? {} : { isActive: { $ne: false } }),
-    }).select('_id');
-    const ids = [cat._id, ...children.map((c) => c._id)];
+    const ids = await categoryTreeIds(cat._id, { includeInactive: isAdmin });
     filter.category = isAdmin ? { $in: ids } : { $in: ids.filter((id) => (filter.category.$in || []).some((v) => String(v) === String(id))) };
     if (!isAdmin && (!filter.category.$in || !filter.category.$in.length)) {
       return res.json({ products: [], total: 0, page, pages: 0 });

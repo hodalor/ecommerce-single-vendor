@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Truck, ShieldCheck, Headphones, BadgeCheck, Heart, Users, Zap, Store } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useCategories } from '../lib/useCategories';
+import { topCategories } from '../lib/categoryTree';
 
 export default function About() {
   const { settings, logo } = useSettings();
@@ -23,7 +24,7 @@ export default function About() {
           <h1>{about.welcome || `Welcome to ${branding.siteName}`}</h1>
           <p className="about-lead">{branding.tagline}</p>
           <div className="about-chips">
-            {categories.slice(0, 4).map((c) => (
+            {topCategories(categories).slice(0, 4).map((c) => (
               <Link key={c._id} to={`/c/${c.slug}`}>{c.name}</Link>
             ))}
           </div>
@@ -60,7 +61,7 @@ export default function About() {
           {content.footer?.address && <p className="muted">{content.footer.address}{about.since ? ` · Established ${about.since}` : ''}</p>}
         </div>
         <div className="about-cats">
-          {categories.slice(0, 4).map((c) => (
+          {topCategories(categories).slice(0, 4).map((c) => (
             <Link key={c._id} to={`/c/${c.slug}`}>
               <strong>{c.name}</strong>
               <span>{c.productCount || 0} products</span>

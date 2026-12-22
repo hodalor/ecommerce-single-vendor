@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal, X, PackageSearch } from 'lucide-react';
 import { api } from '../lib/api';
 import { useCategories } from '../lib/useCategories';
+import { categoryTree } from '../lib/categoryTree';
 import ProductCard, { ProductSkeleton } from '../components/ProductCard';
 
 const SORTS = [
@@ -133,11 +134,19 @@ export default function Shop() {
             <Link to={{ pathname: '/shop', search: params.get('q') ? `?q=${params.get('q')}` : '' }} className={`filter-link ${!slug ? 'active' : ''}`}>
               All categories
             </Link>
-            {categories.map((c) => (
-              <Link key={c._id} to={`/c/${c.slug}`} className={`filter-link ${slug === c.slug ? 'active' : ''}`}>
-                {c.name}
-                <span>{c.productCount}</span>
-              </Link>
+            {categoryTree(categories).map((c) => (
+              <div key={c._id} className="filter-cat">
+                <Link to={`/c/${c.slug}`} className={`filter-link ${slug === c.slug ? 'active' : ''}`}>
+                  {c.name}
+                  <span>{c.productCount}</span>
+                </Link>
+                {c.children.map((child) => (
+                  <Link key={child._id} to={`/c/${child.slug}`} className={`filter-link filter-sub ${slug === child.slug ? 'active' : ''}`}>
+                    {child.name}
+                    <span>{child.productCount}</span>
+                  </Link>
+                ))}
+              </div>
             ))}
           </div>
 

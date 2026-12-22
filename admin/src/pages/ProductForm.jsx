@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, X } from 'lucide-react';
 import { api, formatPrice } from '../lib/api';
 import { PageHeader } from '../components/ui';
+import { categoryLabel, orderedCategories } from '../lib/categoryTree';
 import ImageUploader from '../components/ImageUploader';
 
 const EMPTY = {
@@ -164,7 +165,7 @@ export default function ProductForm() {
             <label className="field">
               <span>Category</span>
               <select required value={form.category} onChange={set('category')}>
-                {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                {orderedCategories(categories).map((c) => <option key={c._id} value={c._id}>{categoryLabel(c, categories)}</option>)}
               </select>
             </label>
             <label className="toggle"><input type="checkbox" checked={form.isFeatured} onChange={set('isFeatured')} /><span>Featured on homepage</span></label>

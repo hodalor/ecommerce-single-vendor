@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
         comboList = await combos;
       } catch (_) {}
       setState(() {
-        _categories = c;
+        _categories = topCategories(c);
         _featured = f.products;
         _flash = fl.products;
         _best = b.products;

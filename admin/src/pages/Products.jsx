@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, Package, Pencil, Trash2, Star, Zap } from 'lucide-react';
 import { api, formatPrice, FALLBACK_IMG, mediaUrl } from '../lib/api';
 import { PageHeader, Status, Empty, Pagination } from '../components/ui';
+import { categoryLabel, orderedCategories } from '../lib/categoryTree';
 
 export default function Products() {
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ export default function Products() {
           </div>
           <select value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value, page: 1 })}>
             <option value="">All categories</option>
-            {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+            {orderedCategories(categories).map((c) => <option key={c._id} value={c._id}>{categoryLabel(c, categories)}</option>)}
           </select>
           <select value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}>
             <option value="">All statuses</option>

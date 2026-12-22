@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useCategories } from '../lib/useCategories';
+import { topCategories } from '../lib/categoryTree';
 import { useDealLinks } from '../lib/useDealLinks';
 import { useSettings } from '../context/SettingsContext';
 
@@ -31,7 +32,7 @@ export default function Footer() {
         <div>
           <h4>Shop</h4>
           {showPromotions && <Link to="/promotions">Promotions</Link>}
-          {categories.slice(0, 6).map((c) => (
+          {topCategories(categories).slice(0, 6).map((c) => (
             <Link key={c._id} to={`/c/${c.slug}`}>{c.name}</Link>
           ))}
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Search, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart, ShoppingBag,
+  Search, User, Menu, X, Truck, Phone, LogOut, Package, MessageCircle, Heart, ShoppingBag, ChevronDown,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +10,7 @@ import { useCategories } from '../lib/useCategories';
 import { api } from '../lib/api';
 import { promoCountdown } from '../lib/promoHeader';
 import { useDealLinks } from '../lib/useDealLinks';
+import { categoryTree } from '../lib/categoryTree';
 import CategoryIcon from './CategoryIcon';
 import CartIcon from './CartIcon';
 
@@ -62,6 +63,7 @@ export default function Header() {
   const { user, logout } = useAuth();
   const { settings, logo } = useSettings();
   const categories = useCategories();
+  const menuCategories = categoryTree(categories);
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -302,11 +304,25 @@ export default function Header() {
         <div className="catbar hide-md">
           <div className="container catbar-inner">
             <NavLink to="/shop" end className="catbar-link">All products</NavLink>
-            {categories.map((c) => (
-              <NavLink key={c._id} to={`/c/${c.slug}`} className="catbar-link">
-                <CategoryIcon name={c.icon} size={16} />
-                {c.name}
-              </NavLink>
+            {menuCategories.map((c) => (
+              <div key={c._id} className={`cat-menu ${c.children.length ? 'has-children' : ''}`}>
+                <NavLink to={`/c/${c.slug}`} className="catbar-link">
+                  <CategoryIcon name={c.icon} size={16} />
+                  {c.name}
+                  {c.children.length > 0 && <ChevronDown size={14} />}
+                </NavLink>
+                {c.children.length > 0 && (
+                  <div className="cat-menu-panel">
+                    <NavLink to={`/c/${c.slug}`} className="cat-menu-link">All {c.name}</NavLink>
+                    {c.children.map((child) => (
+                      <NavLink key={child._id} to={`/c/${child.slug}`} className="cat-menu-link">
+                        <CategoryIcon name={child.icon} size={15} />
+                        {child.name}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
             <div className="catbar-deals">
               {showFlash && (
@@ -337,11 +353,18 @@ export default function Header() {
           <Link to="/shops" className="drawer-link" onClick={() => setMenuOpen(false)}>Shops</Link>
           <Link to={user ? '/wishlist' : '/login'} className="drawer-link" onClick={() => setMenuOpen(false)}>Wishlist</Link>
           <p className="drawer-title">Shop by category</p>
-          {categories.map((c) => (
-            <Link key={c._id} to={`/c/${c.slug}`} className="drawer-link" onClick={() => setMenuOpen(false)}>
-              <span className="drawer-icon"><CategoryIcon name={c.icon} size={18} /></span>
-              {c.name}
-            </Link>
+          {menuCategories.map((c) => (
+            <div key={c._id} className="drawer-cat">
+              <Link to={`/c/${c.slug}`} className="drawer-link" onClick={() => setMenuOpen(false)}>
+                <span className="drawer-icon"><CategoryIcon name={c.icon} size={18} /></span>
+                {c.name}
+              </Link>
+              {c.children.map((child) => (
+                <Link key={child._id} to={`/c/${child.slug}`} className="drawer-link drawer-sub" onClick={() => setMenuOpen(false)}>
+                  {child.name}
+                </Link>
+              ))}
+            </div>
           ))}
           {showFlash && (
             <a href="/#flash-deals" className="drawer-link deals" onClick={goFlash}>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Headset, ShieldCheck, Truck, Zap } from 'lucide-react';
 import { api } from '../lib/api';
 import { useCategories } from '../lib/useCategories';
+import { topCategories } from '../lib/categoryTree';
 import { useSettings } from '../context/SettingsContext';
 import { useCart } from '../context/CartContext';
 import ProductCard, { ProductSkeleton } from '../components/ProductCard';
@@ -269,7 +270,7 @@ export default function Home() {
       <div className="container">
         {error && <div className="alert">Couldn't load products: {error}. Is the API running?</div>}
 
-        <CategoryCarousel categories={categories} />
+        <CategoryCarousel categories={topCategories(categories)} />
 
         {(liveDeals.length > 0 || liveCombos.length > 0) && (
           <Section

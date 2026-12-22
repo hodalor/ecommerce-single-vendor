@@ -247,6 +247,8 @@ p { margin: 0; line-height: 1.55; }
 .cat-card { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; transition: box-shadow 0.2s; }
 .cat-card:hover { box-shadow: var(--shadow); }
 .cat-card.inactive { opacity: 0.6; }
+.cat-card.nested { margin-left: 18px; }
+.field em { display: block; margin-top: 6px; font-style: normal; font-size: 12px; color: var(--text-3); }
 .cat-card img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: var(--bg); }
 .cat-card-body { flex: 1; min-width: 0; }
 .cat-card-body strong { display: block; }

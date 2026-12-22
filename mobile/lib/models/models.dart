@@ -2,20 +2,32 @@ double _num(dynamic v) => v == null ? 0 : (v as num).toDouble();
 
 class Category {
   final String id, name, slug;
-  final String? image, icon;
+  final String? image, icon, parentId;
   final int productCount;
 
-  Category({required this.id, required this.name, required this.slug, this.image, this.icon, this.productCount = 0});
+  Category({required this.id, required this.name, required this.slug, this.image, this.icon, this.parentId, this.productCount = 0});
 
-  factory Category.fromJson(Map<String, dynamic> j) => Category(
-        id: j['_id'],
-        name: j['name'],
-        slug: j['slug'] ?? '',
-        image: j['image'],
-        icon: j['icon'],
-        productCount: j['productCount'] ?? 0,
-      );
+  factory Category.fromJson(Map<String, dynamic> j) {
+    final parent = j['parent'];
+    return Category(
+      id: j['_id'],
+      name: j['name'],
+      slug: j['slug'] ?? '',
+      image: j['image'],
+      icon: j['icon'],
+      parentId: parent is Map ? '${parent['_id']}' : (parent == null ? null : '$parent'),
+      productCount: j['productCount'] ?? 0,
+    );
+  }
 }
+
+List<Category> topCategories(List<Category> categories) {
+  final ids = categories.map((c) => c.id).toSet();
+  return categories.where((c) => c.parentId == null || c.parentId!.isEmpty || !ids.contains(c.parentId)).toList();
+}
+
+List<Category> childCategories(List<Category> categories, String parentId) =>
+    categories.where((c) => c.parentId == parentId).toList();
 
 class Product {
   final String id, name, slug, description;
