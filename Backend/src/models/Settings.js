@@ -8,6 +8,7 @@ const pageSchema = new Schema({ slug: String, title: String, body: String }, { _
 const bannerSchema = new Schema(
   {
     image: String,
+    imageMobile: String,
     title: String,
     subtitle: String,
     ctaLabel: { type: String, default: 'Shop now' },

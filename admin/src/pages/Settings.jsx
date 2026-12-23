@@ -565,21 +565,21 @@ function HomepageTab({ content, store, onContent, onStore }) {
           <div>
             <h3>Hero carousel</h3>
             <p className="muted small">
-              Banners fill the full width of the screen and rotate automatically. Upload wide images.
-              Recommended size: <strong>1920 × {carousel.heightPx || 420} px</strong>.
+              Each banner keeps its full artwork on laptop and phone. Large screens use <strong>1920 × {carousel.heightPx || 420} px</strong>.
+              Phones use an optional <strong>1080 × 540 px</strong> image. If the phone image is empty, the large image is shown in full.
             </p>
           </div>
           <button
             type="button"
             className="btn btn-outline btn-sm"
             disabled={banners.length >= 12}
-            onClick={() => list.add({ image: '', title: '', subtitle: '', ctaLabel: 'Shop now', link: '/shop', enabled: true })}
+            onClick={() => list.add({ image: '', imageMobile: '', title: '', subtitle: '', ctaLabel: 'Shop now', link: '/shop', enabled: true })}
           >
             <Plus size={15} /> Add banner
           </button>
         </div>
         <div className="form-row three">
-          <Field label="Carousel height (px)" hint="(full width · 220–720)">
+          <Field label="Large-screen height (px)" hint="(sets the 1920 px banner height · 220–720)">
             <input type="number" min="220" max="720" value={carousel.heightPx ?? 420} onChange={(e) => setCarousel({ heightPx: num(e.target.value) })} />
           </Field>
           <Field label="Auto-rotate every (ms)" hint="(2000–20000)">
@@ -599,12 +599,28 @@ function HomepageTab({ content, store, onContent, onStore }) {
               </label>
               <ListControls index={i} length={banners.length} onMove={list.move} onRemove={list.remove} />
             </div>
-            <ImageUploader
-              folder="banners"
-              value={b.image}
-              onChange={(image) => list.set(i, { image })}
-              hint="Recommended wide image. Height on the site follows the pixel setting above."
-            />
+            <div className="form-row">
+              <div>
+                <p className="muted small" style={{ marginBottom: 6 }}>Large screens · 1920 × {carousel.heightPx || 420} px</p>
+                <ImageUploader
+                  aspect="banner"
+                  folder="banners"
+                  value={b.image}
+                  onChange={(image) => list.set(i, { image })}
+                  hint="Shown from tablet width upward. The full image stays visible."
+                />
+              </div>
+              <div>
+                <p className="muted small" style={{ marginBottom: 6 }}>Phone screens · 1080 × 540 px</p>
+                <ImageUploader
+                  aspect="phone"
+                  folder="banners"
+                  value={b.imageMobile || ''}
+                  onChange={(imageMobile) => list.set(i, { imageMobile })}
+                  hint="Optional. Phones switch to this image below 640 px. Leave empty to show the large image in full."
+                />
+              </div>
+            </div>
             <div className="form-row">
               <Field label="Title"><input value={b.title || ''} onChange={(e) => list.set(i, { title: e.target.value })} /></Field>
               <Field label="Subtitle"><input value={b.subtitle || ''} onChange={(e) => list.set(i, { subtitle: e.target.value })} /></Field>

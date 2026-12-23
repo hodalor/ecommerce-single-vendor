@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { env } from '../config/env.js';
 
 export const LOCAL_UPLOAD_DIR = path.resolve('uploads');
-const FOLDERS = ['products', 'categories', 'branding', 'brands', 'promotions', 'misc', 'combos'];
+const FOLDERS = ['products', 'categories', 'branding', 'brands', 'promotions', 'banners', 'misc', 'combos'];
 const OBJECT_NAME = new RegExp(`^(${FOLDERS.join('|')})/[A-Za-z0-9._/-]+$`);
 
 let bucket = null;

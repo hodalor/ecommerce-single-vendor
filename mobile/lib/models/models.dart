@@ -269,10 +269,13 @@ class CartItem {
 
 class HeroBanner {
   final String image;
+  final String imageMobile;
   final String? title, subtitle, ctaLabel, link;
-  HeroBanner({required this.image, this.title, this.subtitle, this.ctaLabel, this.link});
+  HeroBanner({required this.image, this.imageMobile = '', this.title, this.subtitle, this.ctaLabel, this.link});
+  String get phoneImage => imageMobile.isNotEmpty ? imageMobile : image;
   factory HeroBanner.fromJson(Map<String, dynamic> j) => HeroBanner(
         image: '${j['image'] ?? ''}',
+        imageMobile: '${j['imageMobile'] ?? ''}',
         title: j['title']?.toString(),
         subtitle: j['subtitle']?.toString(),
         ctaLabel: j['ctaLabel']?.toString(),
@@ -353,6 +356,7 @@ class StoreSettings {
   final List<Map<String, String>> brands;
   final bool reviewsEnabled;
   final List<Map<String, String>> homePerks;
+  final List<Map<String, String>> homePromos;
 
   StoreSettings({
     required this.siteName,
@@ -377,6 +381,7 @@ class StoreSettings {
     this.brands = const [],
     this.reviewsEnabled = false,
     this.homePerks = const [],
+    this.homePromos = const [],
   }) : flashDeal = flashDeal ?? FlashDealSettings();
 
   factory StoreSettings.fromJson(Map<String, dynamic> j) {
@@ -440,6 +445,16 @@ class StoreSettings {
                 'text': '${p['text'] ?? ''}',
               })
           .where((p) => p['title']!.isNotEmpty)
+          .toList(),
+      homePromos: ((content['homePromos'] ?? []) as List)
+          .where((p) => p is Map && p['enabled'] != false && '${p['title'] ?? ''}'.trim().isNotEmpty)
+          .map((p) => {
+                'eyebrow': '${p['eyebrow'] ?? ''}',
+                'title': '${p['title'] ?? ''}',
+                'cta': '${p['cta'] ?? 'Explore'}',
+                'link': '${p['link'] ?? '/shop'}',
+                'tone': p['tone'] == 'light' ? 'light' : 'blue',
+              })
           .toList(),
     );
   }

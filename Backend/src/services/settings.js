@@ -178,6 +178,7 @@ function validate(next) {
       .slice(0, 12)
       .map((b) => ({
         image: b.image.trim(),
+        imageMobile: (b.imageMobile || '').trim(),
         title: (b.title || '').trim(),
         subtitle: (b.subtitle || '').trim(),
         ctaLabel: (b.ctaLabel || 'Shop now').trim(),

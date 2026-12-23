@@ -39,7 +39,14 @@ export default function HeroCarousel({ carousel }) {
           link={b.link}
           className={`hero-slide ${i === index ? 'active' : ''}`}
         >
-          <img src={mediaUrl(b.image)} alt={b.title || 'Promotion'} />
+          {b.imageMobile ? (
+            <picture>
+              <source media="(max-width: 640px)" srcSet={mediaUrl(b.imageMobile)} />
+              <img src={mediaUrl(b.image)} alt={b.title || 'Promotion'} />
+            </picture>
+          ) : (
+            <img src={mediaUrl(b.image)} alt={b.title || 'Promotion'} />
+          )}
         </SlideLink>
       ))}
       {count > 1 && (

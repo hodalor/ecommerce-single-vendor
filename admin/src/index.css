@@ -308,6 +308,12 @@ p { margin: 0; line-height: 1.55; }
 .uploader { display: flex; flex-direction: column; gap: 8px; }
 .images-grid.wide { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .images-grid.wide .image-tile { aspect-ratio: 16 / 7; }
+.images-grid.banner { grid-template-columns: minmax(220px, 420px); }
+.images-grid.banner .image-tile { aspect-ratio: 1920 / 420; }
+.images-grid.phone { grid-template-columns: minmax(180px, 280px); }
+.images-grid.phone .image-tile { aspect-ratio: 1080 / 540; }
+.images-grid.banner .image-tile img,
+.images-grid.phone .image-tile img { object-fit: contain; background: #eef2f6; }
 .images-grid.logo { grid-template-columns: repeat(auto-fill, 140px); }
 .images-grid.logo .image-tile img { object-fit: contain; padding: 14px; }
 .images-grid.square-sm { grid-template-columns: repeat(auto-fill, 110px); }

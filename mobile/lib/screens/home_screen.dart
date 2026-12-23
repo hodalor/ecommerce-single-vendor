@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import 'product_detail_screen.dart';
 import 'product_list_screen.dart';
 import 'promotions_screen.dart';
 
@@ -109,7 +111,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               )
             else ...[
+              if (context.watch<SettingsState>().settings.maintenanceMode)
+                SliverToBoxAdapter(child: _maintenance()),
               SliverToBoxAdapter(child: _hero()),
+              SliverToBoxAdapter(child: _homePromos()),
               SliverToBoxAdapter(child: _perks()),
               const SliverToBoxAdapter(child: SectionHeader('Shop by category')),
               SliverToBoxAdapter(child: _categoryStrip()),
@@ -224,23 +229,118 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
+  Widget _maintenance() {
+    final message = context.watch<SettingsState>().settings.maintenanceMessage;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)),
+        child: Text(message?.trim().isNotEmpty == true ? message! : 'The store is temporarily closed.'),
+      ),
+    );
+  }
+
   Widget _hero() {
     final settings = context.watch<SettingsState>().settings;
-    final banners = settings.banners;
-    if (banners.isEmpty) return const SizedBox.shrink();
+    if (settings.banners.isEmpty) return const SizedBox.shrink();
+    return _HeroCarousel(
+      banners: settings.banners,
+      intervalMs: settings.heroIntervalMs,
+      onOpen: _openLink,
+    );
+  }
+
+  Widget _homePromos() {
+    final promos = context.watch<SettingsState>().settings.homePromos;
+    if (promos.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: AspectRatio(
-          aspectRatio: 1600 / 350,
-          child: PageView.builder(
-            itemCount: banners.length,
-            controller: PageController(viewportFraction: 1),
-            itemBuilder: (_, i) => NetImage(banners[i].image, fit: BoxFit.contain),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          for (var i = 0; i < promos.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: _promoCard(promos[i])),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _promoCard(Map<String, String> promo) {
+    final light = promo['tone'] == 'light';
+    return Material(
+      color: light ? Colors.white : AppColors.brand,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _openLink(promo['link']),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 82),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: light ? Border.all(color: AppColors.line) : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if ((promo['eyebrow'] ?? '').isNotEmpty)
+                Text(
+                  promo['eyebrow']!,
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: light ? const Color(0xFFB42318) : const Color(0xFFCFE2FF)),
+                ),
+              Text(
+                promo['title']!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.15, color: light ? AppColors.ink : Colors.white),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${promo['cta'] ?? 'Explore'} →',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: light ? AppColors.brand : const Color(0xFFCFE2FF)),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  void _openLink(String? link) {
+    final raw = (link ?? '').trim();
+    if (raw.isEmpty) return;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      launchUrl(Uri.parse(raw), mode: LaunchMode.externalApplication);
+      return;
+    }
+    final uri = Uri.parse(raw.startsWith('/') ? raw : '/$raw');
+    final parts = uri.pathSegments;
+    if (parts.length >= 2 && parts.first == 'p') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: parts[1])));
+      return;
+    }
+    if (parts.length >= 2 && parts.first == 'c') {
+      _openList(title: parts[1], category: parts[1]);
+      return;
+    }
+    if (uri.path == '/promotions') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PromotionsScreen()));
+      return;
+    }
+    _openList(
+      title: uri.queryParameters['flash'] == 'true'
+          ? 'Flash deals'
+          : uri.queryParameters['featured'] == 'true'
+              ? 'Featured picks'
+              : 'Shop',
+      q: uri.queryParameters['q'],
+      flash: uri.queryParameters['flash'] == 'true' ? true : null,
+      featured: uri.queryParameters['featured'] == 'true' ? true : null,
+      sort: uri.queryParameters['sort'],
     );
   }
 
@@ -496,6 +596,117 @@ class _CountdownState extends State<_Countdown> {
       ],
         ),
       ],
+    );
+  }
+}
+
+class _HeroCarousel extends StatefulWidget {
+  final List<HeroBanner> banners;
+  final int intervalMs;
+  final void Function(String? link) onOpen;
+  const _HeroCarousel({required this.banners, required this.intervalMs, required this.onOpen});
+
+  @override
+  State<_HeroCarousel> createState() => _HeroCarouselState();
+}
+
+class _HeroCarouselState extends State<_HeroCarousel> {
+  final _pages = PageController();
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _arm();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.banners.length != widget.banners.length || oldWidget.intervalMs != widget.intervalMs) {
+      _index = 0;
+      if (_pages.hasClients) _pages.jumpToPage(0);
+      _arm();
+    }
+  }
+
+  void _arm() {
+    _timer?.cancel();
+    if (widget.banners.length < 2) return;
+    _timer = Timer.periodic(Duration(milliseconds: widget.intervalMs), (_) {
+      if (!mounted || !_pages.hasClients) return;
+      final next = (_index + 1) % widget.banners.length;
+      _pages.animateToPage(next, duration: const Duration(milliseconds: 420), curve: Curves.easeOut);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final banners = widget.banners;
+    final banner = banners[_index.clamp(0, banners.length - 1)];
+    final phone = banner.imageMobile.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: AspectRatio(
+            aspectRatio: phone ? 1080 / 540 : 1600 / 350,
+            child: ColoredBox(
+              color: const Color(0xFFEEF2F6),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PageView.builder(
+                    controller: _pages,
+                    itemCount: banners.length,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    itemBuilder: (_, i) {
+                      final slide = banners[i];
+                      return GestureDetector(
+                        onTap: () => widget.onOpen(slide.link),
+                        child: NetImage(slide.phoneImage, fit: BoxFit.contain),
+                      );
+                    },
+                  ),
+                  if (banners.length > 1)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 8,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < banners.length; i++)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: i == _index ? 16 : 7,
+                              height: 7,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: i == _index ? const Color(0xFF111827) : const Color(0x47111827),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
