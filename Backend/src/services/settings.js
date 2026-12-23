@@ -97,9 +97,9 @@ const clampNumber = (v, min, max, fallback) => {
 function validate(next) {
   if (!next.payments.methods.some((m) => m.enabled)) throw ApiError.badRequest('At least one payment method must stay switched on');
   const active = next.payments.channels.filter((c) => c.enabled);
-  if (active.length > 1) {
-    next.payments.channels = next.payments.channels.map((c) => ({ ...c, enabled: c.key === active[0].key }));
-  }
+  const unimplemented = active.find((c) => !c.implemented);
+  if (unimplemented) throw ApiError.badRequest(`${unimplemented.label} is not available yet`);
+  // Paystack and MTN MoMo can both be on: cards stay on Paystack, MTN numbers use Collections.
   const d = DEFAULT_SETTINGS.store;
   const flash = { ...d.flashDeal, ...next.store.flashDeal };
   const catalog = { ...d.catalog, ...next.store.catalog };

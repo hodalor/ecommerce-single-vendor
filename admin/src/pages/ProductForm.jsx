@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, X } from 'lucide-react';
 import { api, formatPrice } from '../lib/api';
 import { PageHeader } from '../components/ui';
-import { categoryLabel, orderedCategories } from '../lib/categoryTree';
+import { categoryPath, childCategories, topCategories } from '../lib/categoryTree';
 import ImageUploader from '../components/ImageUploader';
 
 const EMPTY = {
@@ -27,7 +27,10 @@ export default function ProductForm() {
   useEffect(() => {
     api('/categories', { params: { all: true } }).then((d) => {
       setCategories(d.categories);
-      if (!isEdit && d.categories[0]) setForm((f) => ({ ...f, category: f.category || d.categories[0]._id }));
+      if (!isEdit) {
+        const first = topCategories(d.categories)[0] || d.categories[0];
+        if (first) setForm((f) => ({ ...f, category: f.category || first._id }));
+      }
     });
     api('/products/brands').then((d) => setBrands(d.brands || [])).catch(() => {});
     if (isEdit) {
@@ -162,12 +165,11 @@ export default function ProductForm() {
                 <option value="archived">Archived</option>
               </select>
             </label>
-            <label className="field">
-              <span>Category</span>
-              <select required value={form.category} onChange={set('category')}>
-                {orderedCategories(categories).map((c) => <option key={c._id} value={c._id}>{categoryLabel(c, categories)}</option>)}
-              </select>
-            </label>
+            <CategoryTrail
+              categories={categories}
+              value={form.category}
+              onChange={(category) => setForm((f) => ({ ...f, category }))}
+            />
             <label className="toggle"><input type="checkbox" checked={form.isFeatured} onChange={set('isFeatured')} /><span>Featured on homepage</span></label>
             <label className="toggle"><input type="checkbox" checked={form.isFlashDeal} onChange={set('isFlashDeal')} /><span>Include in flash deals</span></label>
           </section>
@@ -220,5 +222,36 @@ export default function ProductForm() {
         </div>
       </div>
     </form>
+  );
+}
+
+function CategoryTrail({ categories, value, onChange }) {
+  const path = categoryPath(categories, value);
+  const levels = [];
+  let options = topCategories(categories);
+  for (let depth = 0; options.length; depth += 1) {
+    const selected = path[depth]?._id || '';
+    levels.push({ depth, options, selected });
+    if (!selected) break;
+    options = childCategories(categories, selected);
+  }
+
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      {levels.map((level) => (
+        <label className="field" key={level.depth}>
+          <span>{level.depth === 0 ? 'Category' : level.depth === 1 ? 'Subcategory' : 'More specific category'}</span>
+          <select
+            required={level.depth === 0}
+            value={level.selected}
+            onChange={(e) => onChange(e.target.value || path[level.depth - 1]?._id || '')}
+          >
+            <option value="">{level.depth === 0 ? 'Choose a category' : `Keep ${path[level.depth - 1]?.name || 'this category'}`}</option>
+            {level.options.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+          </select>
+        </label>
+      ))}
+      <p className="muted small">If a category has subcategories, the next list appears. Keep going until the last category is selected.</p>
+    </div>
   );
 }

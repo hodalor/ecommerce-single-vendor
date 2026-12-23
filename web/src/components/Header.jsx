@@ -315,10 +315,17 @@ export default function Header() {
                   <div className="cat-menu-panel">
                     <NavLink to={`/c/${c.slug}`} className="cat-menu-link">All {c.name}</NavLink>
                     {c.children.map((child) => (
-                      <NavLink key={child._id} to={`/c/${child.slug}`} className="cat-menu-link">
-                        <CategoryIcon name={child.icon} size={15} />
-                        {child.name}
-                      </NavLink>
+                      <div key={child._id}>
+                        <NavLink to={`/c/${child.slug}`} className="cat-menu-link">
+                          <CategoryIcon name={child.icon} size={15} />
+                          {child.name}
+                        </NavLink>
+                        {(child.children || []).map((grand) => (
+                          <NavLink key={grand._id} to={`/c/${grand.slug}`} className="cat-menu-link cat-menu-grand">
+                            {grand.name}
+                          </NavLink>
+                        ))}
+                      </div>
                     ))}
                   </div>
                 )}
@@ -360,9 +367,16 @@ export default function Header() {
                 {c.name}
               </Link>
               {c.children.map((child) => (
-                <Link key={child._id} to={`/c/${child.slug}`} className="drawer-link drawer-sub" onClick={() => setMenuOpen(false)}>
-                  {child.name}
-                </Link>
+                <div key={child._id}>
+                  <Link to={`/c/${child.slug}`} className="drawer-link drawer-sub" onClick={() => setMenuOpen(false)}>
+                    {child.name}
+                  </Link>
+                  {(child.children || []).map((grand) => (
+                    <Link key={grand._id} to={`/c/${grand.slug}`} className="drawer-link drawer-sub drawer-grand" onClick={() => setMenuOpen(false)}>
+                      {grand.name}
+                    </Link>
+                  ))}
+                </div>
               ))}
             </div>
           ))}

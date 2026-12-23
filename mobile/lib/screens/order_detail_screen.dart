@@ -19,15 +19,44 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Order? _order;
   String? _error;
   bool _cancelling = false;
+  bool _polling = false;
 
   @override
   void initState() {
     super.initState();
-    Api.instance.order(widget.orderId).then((o) {
-      if (mounted) setState(() => _order = o);
-    }).catchError((e) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final o = await Api.instance.order(widget.orderId);
+      if (!mounted) return;
+      setState(() => _order = o);
+      if (o.status == 'awaiting_payment' && o.paymentChannel == 'mtn_momo' && (o.paymentReference ?? '').isNotEmpty) {
+        _pollMomo(o.paymentReference!);
+      }
+    } catch (e) {
       if (mounted) setState(() => _error = e.toString());
-    });
+    }
+  }
+
+  Future<void> _pollMomo(String reference) async {
+    if (_polling) return;
+    _polling = true;
+    for (var i = 0; i < 45 && mounted; i++) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      try {
+        final result = await Api.instance.verifyPayment(reference);
+        if (result['paymentStatus'] == 'paid' || result['status'] == 'cancelled' || result['paymentFailed'] == true) {
+          final o = await Api.instance.order(widget.orderId);
+          if (mounted) setState(() => _order = o);
+          break;
+        }
+      } catch (_) {
+        // Keep polling; the customer may still approve the prompt.
+      }
+    }
+    _polling = false;
   }
 
   Future<void> _cancel() async {
@@ -131,6 +160,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           const Text('Status', style: TextStyle(color: AppColors.text2)),
                           Pill.status(o.paymentStatus),
                         ]),
+                        if (o.status == 'awaiting_payment' && o.paymentChannel == 'mtn_momo')
+                          const Padding(
+                            padding: EdgeInsets.only(top: 10),
+                            child: Text(
+                              'Approve the MTN MoMo prompt on your phone. This page updates when MTN confirms the payment.',
+                              style: TextStyle(color: AppColors.text2, height: 1.4),
+                            ),
+                          ),
                       ],
                     )),
                     if (o.cancellable) ...[

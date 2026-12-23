@@ -13,9 +13,17 @@ async function resolveParent(parent, selfId) {
   if (selfId && String(parent) === String(selfId)) throw ApiError.badRequest('A category cannot be its own parent');
   const parentCategory = await Category.findById(parent).select('_id parent');
   if (!parentCategory) throw ApiError.badRequest('Parent category not found');
-  if (parentCategory.parent) throw ApiError.badRequest('Choose a top-level category as the parent');
-  if (selfId && (await Category.exists({ parent: selfId }))) {
-    throw ApiError.badRequest('Move this category’s subcategories before placing it under another category');
+  if (selfId) {
+    let cursor = parentCategory;
+    const seen = new Set();
+    while (cursor) {
+      if (String(cursor._id) === String(selfId)) {
+        throw ApiError.badRequest('A category cannot sit under itself or one of its subcategories');
+      }
+      if (seen.has(String(cursor._id)) || !cursor.parent) break;
+      seen.add(String(cursor._id));
+      cursor = await Category.findById(cursor.parent).select('_id parent');
+    }
   }
   return parentCategory._id;
 }

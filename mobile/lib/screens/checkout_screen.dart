@@ -50,6 +50,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'street': TextEditingController(text: saved['street'] ?? ''),
       'landmark': TextEditingController(text: saved['landmark'] ?? ''),
       'notes': TextEditingController(),
+      'momoPhone': TextEditingController(text: saved['phone'] ?? user.phone ?? ''),
       'receiverName': TextEditingController(),
       'receiverPhone': TextEditingController(),
       'receiverCity': TextEditingController(),
@@ -107,6 +108,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (_quote?['deliveryAvailable'] == false) return;
     final cart = context.read<CartState>();
     final auth = context.read<AuthState>();
+    final mtnMomo = _payment == 'mobile_money' && context.read<SettingsState>().settings.momoChannel == 'mtn_momo';
     setState(() => _submitting = true);
     final address = _forSomeoneElse
         ? {
@@ -131,6 +133,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         address: address,
         paymentMethod: _payment,
         notes: _c['notes']!.text.trim(),
+        momoPhone: mtnMomo ? _c['momoPhone']!.text.trim() : null,
       );
       if (!_forSomeoneElse) {
         Api.instance.saveProfile({
@@ -142,11 +145,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       cart.clear();
       if (!mounted) return;
       final payUrl = result.authorizationUrl;
-      if (payUrl != null) {
+      if (payUrl != null && payUrl.isNotEmpty) {
         final uri = Uri.parse(payUrl);
         if (await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         }
+      } else if (result.awaitingApproval && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Approve the MTN MoMo prompt on your phone.')),
+        );
       }
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
@@ -243,6 +250,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   selected: _payment == m['key'],
                   onTap: () => setState(() => _payment = m['key']!),
                 ),
+              if (_payment == 'mobile_money' && context.watch<SettingsState>().settings.momoChannel == 'mtn_momo')
+                _field('momoPhone', 'MTN Mobile Money number', keyboard: TextInputType.phone),
               _field('notes', 'Order notes (optional)', required: false, lines: 2),
             ]),
             const SizedBox(height: 14),

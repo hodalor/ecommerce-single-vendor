@@ -18,8 +18,24 @@ export function childCategories(categories = [], id) {
 }
 
 export function categoryTree(categories = []) {
-  return topCategories(categories).map((category) => ({
+  const nest = (category) => ({
     ...category,
-    children: childCategories(categories, category._id),
-  }));
+    children: childCategories(categories, category._id).map(nest),
+  });
+  return topCategories(categories).map(nest);
+}
+
+export function categoryPath(categories = [], slugOrId) {
+  const key = String(slugOrId || '');
+  if (!key) return [];
+  const byId = new Map(categories.map((c) => [String(c._id), c]));
+  let current = categories.find((c) => c.slug === key || String(c._id) === key);
+  const path = [];
+  const seen = new Set();
+  while (current && !seen.has(String(current._id))) {
+    path.unshift(current);
+    seen.add(String(current._id));
+    current = byId.get(parentId(current));
+  }
+  return path;
 }

@@ -108,6 +108,7 @@ function SocialLinks({ footer }) {
     ['instagram', 'Instagram'],
     ['tiktok', 'TikTok'],
     ['x', 'X'],
+    ['whatsappChannel', 'WhatsApp channel'],
   ].map(([key, label]) => ({ key, label, href: externalUrl(footer?.[key], key) })).filter((item) => item.href);
   if (!links.length) return null;
   return (
@@ -144,6 +145,14 @@ function SocialMark({ name }) {
         <rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" strokeWidth="1.6" />
         <circle cx="12" cy="12" r="3" fill="none" stroke="#fff" strokeWidth="1.6" />
         <circle cx="16.2" cy="7.8" r="0.9" fill="#fff" />
+      </svg>
+    );
+  }
+  if (name === 'whatsappChannel') {
+    return (
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#25D366" />
+        <path fill="#fff" d="M12.1 5.2A6.7 6.7 0 0 0 6.4 15l-.8 2.9 3-.8A6.7 6.7 0 1 0 12.1 5.2zm3.9 9.5c-.2.5-1 .9-1.4 1-.4 0-.8.2-2.6-.5-2.2-.9-3.6-3.1-3.7-3.3-.1-.2-.9-1.2-.9-2.3s.6-1.6.8-1.8c.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.7c.1.2 0 .3-.1.5l-.3.4c-.1.1-.3.3-.1.5.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.4.1.6-.1l.8-1c.2-.2.3-.2.5-.1l1.6.8c.2.1.4.2.4.3 0 .2 0 .6-.2 1.1z" />
       </svg>
     );
   }

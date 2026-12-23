@@ -36,7 +36,10 @@ export default function OrderDetail() {
     try {
       const d = await api(`/orders/${id}/pay`, { method: 'POST', body: {} });
       if (d.payment?.authorizationUrl) window.location.assign(d.payment.authorizationUrl);
-      else setOrder(d.order);
+      else if (d.payment?.reference) {
+        const momo = d.payment.channel === 'mtn_momo' || d.payment.awaitingApproval ? '&momo=1' : '';
+        window.location.assign(`/payment/callback?reference=${encodeURIComponent(d.payment.reference)}${momo}`);
+      } else setOrder(d.order);
     } catch (e) {
       alert(e.message);
       setPaying(false);
@@ -129,7 +132,7 @@ export default function OrderDetail() {
           </section>
           {awaiting && (
             <button className="btn btn-primary btn-block" onClick={payNow} disabled={paying}>
-              {paying ? 'Opening Paystack…' : `Pay ${formatPrice(order.total)}`}
+              {paying ? 'Starting payment…' : `Pay ${formatPrice(order.total)}`}
             </button>
           )}
           {['awaiting_payment', 'pending', 'confirmed'].includes(order.status) && (

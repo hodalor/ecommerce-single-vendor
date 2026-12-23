@@ -111,7 +111,7 @@ export async function quote(req, res) {
 }
 
 export async function createOrder(req, res) {
-  const { items: lines, shippingAddress, paymentMethod = 'cash_on_delivery', notes, channel = 'web' } = req.body;
+  const { items: lines, shippingAddress, paymentMethod = 'cash_on_delivery', notes, channel = 'web', momoPhone } = req.body;
   const settings = await getSettings();
 
   const method = settings.payments.methods.find((m) => m.key === paymentMethod && m.enabled);
@@ -152,7 +152,7 @@ export async function createOrder(req, res) {
   if (!online) return res.status(201).json({ order });
 
   try {
-    const payment = await startPayment(order, req.user);
+    const payment = await startPayment(order, req.user, { momoPhone });
     res.status(201).json({ order, payment });
   } catch (err) {
     order.status = 'cancelled';
@@ -169,14 +169,22 @@ export async function payOrder(req, res) {
   if (order.status !== 'awaiting_payment' || order.paymentStatus === 'paid') {
     throw ApiError.badRequest('This order does not need payment');
   }
-  const payment = await startPayment(order, req.user);
+  const payment = await startPayment(order, req.user, { momoPhone: req.body?.momoPhone });
   res.json({ order, payment });
 }
 
 export async function verifyPayment(req, res) {
   const order = await verifyAndApply(req.params.reference);
   if (String(order.customer) !== String(req.user._id) && !isStaff(req.user)) throw ApiError.notFound('Order not found');
-  res.json({ orderId: order._id, status: order.status, paymentStatus: order.paymentStatus, orderNumber: order.orderNumber });
+  res.json({
+    orderId: order._id,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    orderNumber: order.orderNumber,
+    gatewayStatus: order.payment?.lastStatus || null,
+    paymentFailed: order.paymentStatus !== 'paid' && order.payment?.lastStatus === 'FAILED',
+    failureReason: order.payment?.failureReason || '',
+  });
 }
 
 export async function myOrders(req, res) {

@@ -37,6 +37,7 @@ export default function Checkout() {
   const [forSomeoneElse, setForSomeoneElse] = useState(false);
   const [recipient, setRecipient] = useState({ fullName: '', phone: '', region: '', city: '', street: '', landmark: '' });
   const [paymentMethod, setPaymentMethod] = useState(methods[0]?.key || 'cash_on_delivery');
+  const [momoPhone, setMomoPhone] = useState(saved?.phone || user.phone || '');
   const [notes, setNotes] = useState('');
   const [quote, setQuote] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -76,6 +77,7 @@ export default function Checkout() {
   const addressLine = [shipping.street, shipping.city, shipping.region, shipping.landmark].map((part) => String(part || '').trim()).filter(Boolean).join(', ');
   const total = (quote?.subtotal ?? subtotal) + delivery;
   const online = paymentMethod === 'mobile_money' || paymentMethod === 'card';
+  const mtnMomo = paymentMethod === 'mobile_money' && settings.payments.momoChannel === 'mtn_momo';
 
   const placeOrder = async (e) => {
     e.preventDefault();
@@ -90,6 +92,7 @@ export default function Checkout() {
           paymentMethod,
           notes,
           channel: 'web',
+          ...(mtnMomo ? { momoPhone } : {}),
         },
       });
       if (!forSomeoneElse) {
@@ -102,6 +105,11 @@ export default function Checkout() {
       clear();
       if (payment?.authorizationUrl) {
         window.location.assign(payment.authorizationUrl);
+        return;
+      }
+      if (payment?.reference) {
+        const momo = payment.channel === 'mtn_momo' || payment.awaitingApproval ? '&momo=1' : '';
+        navigate(`/payment/callback?reference=${encodeURIComponent(payment.reference)}${momo}`, { replace: true });
         return;
       }
       navigate(`/orders/${order._id}?placed=1`, { replace: true });
@@ -223,9 +231,20 @@ export default function Checkout() {
                 );
               })}
             </div>
+            {mtnMomo && (
+              <label className="field">
+                <span>MTN Mobile Money number</span>
+                <input required type="tel" placeholder="024 000 0000" value={momoPhone} onChange={(e) => setMomoPhone(e.target.value)} />
+                <small className="muted">MTN will send a prompt to this number. Approve it with your MoMo PIN.</small>
+              </label>
+            )}
             {online && (
               <p className="muted small" style={{ marginBottom: 16 }}>
-                You'll complete payment securely with Paystack before the order is confirmed. Stock is held while you pay.
+                {mtnMomo
+                  ? 'Approve the MTN MoMo prompt on your phone. The order is confirmed after MTN reports a successful payment. Stock is held while you pay.'
+                  : paymentMethod === 'card'
+                    ? "You'll complete card payment securely with Paystack before the order is confirmed. Stock is held while you pay."
+                    : "You'll complete payment securely with Paystack before the order is confirmed. Stock is held while you pay."}
               </p>
             )}
             <label className="field">
@@ -259,7 +278,7 @@ export default function Checkout() {
           {error && <div className="alert">{error}</div>}
           <button className="btn btn-primary btn-lg btn-block" disabled={submitting || !methods.length || blocked || !shipping.city || !shipping.region}>
             {submitting
-              ? online ? 'Redirecting to Paystack…' : 'Placing order…'
+              ? mtnMomo ? 'Sending MTN prompt…' : online ? 'Redirecting to Paystack…' : 'Placing order…'
               : online
                 ? `Pay ${formatPrice(total)}`
                 : `Place order · ${formatPrice(total)}`}

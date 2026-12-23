@@ -338,6 +338,7 @@ class StoreSettings {
   final double deliveryFee, freeDeliveryThreshold;
   final List<Map<String, String>> announcements;
   final List<Map<String, String>> paymentMethods;
+  final String? momoChannel;
   final Map<String, dynamic> footer;
   final bool maintenanceMode;
   final String? maintenanceMessage;
@@ -361,6 +362,7 @@ class StoreSettings {
     this.freeDeliveryThreshold = 1500,
     this.announcements = const [],
     this.paymentMethods = const [],
+    this.momoChannel,
     this.footer = const {},
     this.maintenanceMode = false,
     this.maintenanceMessage,
@@ -395,6 +397,7 @@ class StoreSettings {
           .map((a) => {'icon': '${a['icon'] ?? 'truck'}', 'text': '${a['text'] ?? ''}'})
           .where((a) => a['text']!.isNotEmpty)
           .toList(),
+      momoChannel: payments['momoChannel']?.toString(),
       paymentMethods: ((payments['methods'] ?? []) as List)
           .map((m) => {
                 'key': '${m['key']}',
@@ -490,6 +493,8 @@ class OrderItem {
 
 class Order {
   final String id, orderNumber, status, paymentMethod, paymentStatus;
+  final String? paymentReference;
+  final String? paymentChannel;
   final List<OrderItem> items;
   final Map<String, dynamic> shippingAddress;
   final double subtotal, deliveryFee, total;
@@ -501,6 +506,8 @@ class Order {
     required this.status,
     required this.paymentMethod,
     required this.paymentStatus,
+    this.paymentReference,
+    this.paymentChannel,
     required this.items,
     required this.shippingAddress,
     required this.subtotal,
@@ -518,6 +525,8 @@ class Order {
         status: j['status'] ?? 'pending',
         paymentMethod: j['paymentMethod'] ?? 'cash_on_delivery',
         paymentStatus: j['paymentStatus'] ?? 'unpaid',
+        paymentReference: j['payment'] is Map ? j['payment']['reference']?.toString() : null,
+        paymentChannel: j['payment'] is Map ? j['payment']['channel']?.toString() : null,
         items: ((j['items'] ?? []) as List).map((i) => OrderItem.fromJson(i)).toList(),
         shippingAddress: Map<String, dynamic>.from(j['shippingAddress'] ?? {}),
         subtotal: _num(j['subtotal']),

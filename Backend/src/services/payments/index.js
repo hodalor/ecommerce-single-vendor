@@ -5,50 +5,97 @@ import { ApiError } from '../../utils/ApiError.js';
 import { getSettings } from '../settings.js';
 import { adjustComboSold, releaseOrderStock, requirementsFromItems, reserveStock } from '../inventory.js';
 import { paystack } from './paystack.js';
+import { momoConfigured, mtnMomo, newMomoReference, toMsisdn } from './mtnMomo.js';
 import { sendSms } from '../sms.js';
 
-// To add a channel (e.g. MTN MoMo direct): implement { initialize, verify } in a sibling file,
-// register it here, and mark it `implemented: true` in DEFAULT_SETTINGS.payments.channels.
-const PROVIDERS = { paystack };
+const PROVIDERS = { paystack, mtn_momo: mtnMomo };
 
 export function isOnlineMethod(method) {
   return method === 'mobile_money' || method === 'card';
 }
 
-export async function getActiveChannel() {
-  const settings = await getSettings();
-  const channel = settings.payments.channels.find((c) => c.enabled && c.implemented && PROVIDERS[c.key]);
-  if (!channel) throw new ApiError(503, 'Online payment is currently unavailable. Please choose another payment method.');
-  return PROVIDERS[channel.key];
+function channelOn(settings, key) {
+  return settings.payments.channels.some((c) => c.key === key && c.enabled && c.implemented);
 }
 
-export async function startPayment(order, user) {
-  const provider = await getActiveChannel();
+/** Cards always go through Paystack. MTN Mobile Money uses Collections when that channel is on. */
+export async function providerFor(method) {
   const settings = await getSettings();
-  const reference = `${order.orderNumber}-${crypto.randomBytes(3).toString('hex')}`.toUpperCase();
-  const { authorizationUrl } = await provider.initialize({
+  if (method === 'card') {
+    if (!channelOn(settings, 'paystack')) {
+      throw new ApiError(503, 'Card payment is currently unavailable. Please choose another payment method.');
+    }
+    return paystack;
+  }
+  if (method === 'mobile_money') {
+    if (channelOn(settings, 'mtn_momo')) {
+      if (!momoConfigured()) {
+        throw new ApiError(503, 'MTN MoMo is switched on but the API keys are missing. Add them to the backend .env.');
+      }
+      return mtnMomo;
+    }
+    if (channelOn(settings, 'paystack')) return paystack;
+    throw new ApiError(503, 'Mobile Money is currently unavailable. Please choose another payment method.');
+  }
+  throw ApiError.badRequest('This payment method is paid on delivery');
+}
+
+export async function publicPaymentRouting() {
+  const settings = await getSettings();
+  let momoChannel = null;
+  if (channelOn(settings, 'mtn_momo')) momoChannel = 'mtn_momo';
+  else if (channelOn(settings, 'paystack')) momoChannel = 'paystack';
+  return {
+    momoChannel,
+    cardChannel: channelOn(settings, 'paystack') ? 'paystack' : null,
+  };
+}
+
+export async function startPayment(order, user, { momoPhone } = {}) {
+  const provider = await providerFor(order.paymentMethod);
+  const settings = await getSettings();
+  const reference = provider.key === 'mtn_momo'
+    ? newMomoReference()
+    : `${order.orderNumber}-${crypto.randomBytes(3).toString('hex')}`.toUpperCase();
+
+  if (provider.key === 'mtn_momo') toMsisdn(momoPhone || order.payment?.payerPhone || order.shippingAddress?.phone);
+
+  const result = await provider.initialize({
     order,
     email: user.email || `${String(user.phone || 'customer').replace(/\D/g, '')}@customer.ebk`,
     reference,
     callbackUrl: `${env.webUrl}/payment/callback`,
+    momoPhone: momoPhone || order.payment?.payerPhone || order.shippingAddress?.phone,
   });
+
+  const previous = [order.payment?.reference, ...(order.payment?.references || [])].filter(Boolean);
   order.payment = {
     ...order.payment,
     channel: provider.key,
-    reference,
-    authorizationUrl,
+    reference: result.reference || reference,
+    references: [...new Set(previous.filter((ref) => ref !== (result.reference || reference)))],
+    authorizationUrl: result.authorizationUrl || '',
+    payerPhone: result.payerPhone || order.payment?.payerPhone || '',
+    lastStatus: 'PENDING',
+    failureReason: '',
     attempts: (order.payment?.attempts || 0) + 1,
     expiresAt: new Date(Date.now() + settings.store.paymentWindowMinutes * 60000),
   };
   await order.save();
-  return { reference, authorizationUrl };
+  return {
+    reference: order.payment.reference,
+    authorizationUrl: order.payment.authorizationUrl || null,
+    channel: provider.key,
+    awaitingApproval: Boolean(result.awaitingApproval),
+    message: result.message || '',
+  };
 }
 
 /**
  * Idempotently records a confirmed payment. If the order had already expired and released
  * its stock, we try to reserve again; if that fails the order stays cancelled but is flagged.
  */
-export async function markOrderPaid(order, { amount, gatewayChannel, provider }) {
+export async function markOrderPaid(order, { amount, gatewayChannel, provider, financialTransactionId }) {
   if (order.paymentStatus === 'paid') return order;
   if (amount + 0.01 < order.total) {
     order.statusHistory.push({ status: order.status, note: `Underpayment received: GH₵${amount} of GH₵${order.total}` });
@@ -60,6 +107,9 @@ export async function markOrderPaid(order, { amount, gatewayChannel, provider })
   order.paidAt = new Date();
   order.payment.gatewayChannel = gatewayChannel;
   order.payment.amountPaid = amount;
+  order.payment.lastStatus = 'SUCCESSFUL';
+  order.payment.failureReason = '';
+  if (financialTransactionId) order.payment.financialTransactionId = financialTransactionId;
   const via = `${provider}${gatewayChannel ? ` (${gatewayChannel.replace('_', ' ')})` : ''}`;
 
   if (order.status === 'awaiting_payment') {
@@ -87,19 +137,47 @@ export async function markOrderPaid(order, { amount, gatewayChannel, provider })
   return order;
 }
 
+export function findOrderByPaymentReference(reference) {
+  return Order.findOne({
+    $or: [{ 'payment.reference': reference }, { 'payment.references': reference }],
+  });
+}
+
 export async function verifyAndApply(reference) {
-  const order = await Order.findOne({ 'payment.reference': reference });
+  const order = await findOrderByPaymentReference(reference);
   if (!order) throw ApiError.notFound('No order found for this payment');
   if (order.paymentStatus === 'paid') return order;
   const provider = PROVIDERS[order.payment.channel];
   if (!provider) throw ApiError.badRequest('Unknown payment channel');
   const result = await provider.verify(reference);
-  if (result.paid) await markOrderPaid(order, { ...result, provider: provider.key });
+  if (result.paid) {
+    await markOrderPaid(order, { ...result, provider: provider.key });
+    return order;
+  }
+  if (result.status && result.status !== order.payment?.lastStatus) {
+    order.payment.lastStatus = result.status;
+    order.payment.failureReason = result.reason || '';
+    await order.save();
+  }
   return order;
 }
 
 export function webhookProvider(key) {
   return PROVIDERS[key];
+}
+
+async function confirmAnyReference(order) {
+  const refs = [...new Set([order.payment?.reference, ...(order.payment?.references || [])].filter(Boolean))];
+  const provider = PROVIDERS[order.payment?.channel];
+  if (!provider) return false;
+  for (const reference of refs) {
+    const result = await provider.verify(reference);
+    if (result.paid) {
+      await markOrderPaid(order, { ...result, provider: provider.key });
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Cancels online-payment orders whose payment window has passed and returns their stock. */
@@ -108,14 +186,7 @@ export async function expireUnpaidOrders() {
   for (const order of stale) {
     // Last check with the gateway in case a webhook was missed.
     try {
-      const provider = PROVIDERS[order.payment.channel];
-      if (provider && order.payment.reference) {
-        const r = await provider.verify(order.payment.reference);
-        if (r.paid) {
-          await markOrderPaid(order, { ...r, provider: provider.key });
-          continue;
-        }
-      }
+      if (await confirmAnyReference(order)) continue;
     } catch {
       // Gateway unreachable or transaction never started — treat as unpaid.
     }

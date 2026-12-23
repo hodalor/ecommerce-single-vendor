@@ -51,6 +51,24 @@ export const env = {
     publicKey: process.env.PAYSTACK_PUBLIC_KEY || '',
     baseUrl: (process.env.PAYSTACK_BASE_URL || 'https://api.paystack.co').replace(/\/$/, ''),
   },
+  momo: (() => {
+    const targetEnvironment = (process.env.MOMO_TARGET_ENVIRONMENT || 'sandbox').trim() || 'sandbox';
+    const sandbox = targetEnvironment === 'sandbox';
+    return {
+      collectionKey: process.env.MOMO_COLLECTION_KEY || '',
+      apiUser: process.env.MOMO_API_USER || '',
+      apiKey: process.env.MOMO_API_KEY || '',
+      targetEnvironment,
+      baseUrl: (
+        process.env.MOMO_BASE_URL ||
+        (sandbox ? 'https://sandbox.momodeveloper.mtn.com' : 'https://proxy.momoapi.mtn.com')
+      ).replace(/\/$/, ''),
+      // Sandbox only accepts EUR. Ghana production Collections uses GHS.
+      currency: (process.env.MOMO_CURRENCY || (sandbox ? 'EUR' : 'GHS')).trim().toUpperCase(),
+      callbackUrl: (process.env.MOMO_CALLBACK_URL || '').replace(/\/$/, ''),
+      callbackHost: (process.env.MOMO_CALLBACK_HOST || '').trim(),
+    };
+  })(),
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT) || 587,

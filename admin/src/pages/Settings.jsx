@@ -445,6 +445,9 @@ function ContentTab({ value, onChange }) {
           <Field label="TikTok URL"><input {...bind(value.footer, (v) => set('footer', v), 'tiktok')} /></Field>
           <Field label="X (Twitter) URL"><input {...bind(value.footer, (v) => set('footer', v), 'x')} /></Field>
         </div>
+        <Field label="WhatsApp channel URL" hint="(paste the channel link)">
+          <input placeholder="https://whatsapp.com/channel/..." {...bind(value.footer, (v) => set('footer', v), 'whatsappChannel')} />
+        </Field>
       </section>
 
       <section className="panel">
@@ -832,9 +835,12 @@ function StoreTab({ value, onChange, locations = [] }) {
 function PaymentsTab({ value, onChange, integrations }) {
   const [copied, setCopied] = useState(false);
   const enabledMethods = value.methods.filter((m) => m.enabled);
-  const activeChannel = value.channels.find((c) => c.enabled && c.implemented);
+  const paystackOn = value.channels.some((c) => c.key === 'paystack' && c.enabled && c.implemented);
+  const mtnOn = value.channels.some((c) => c.key === 'mtn_momo' && c.enabled && c.implemented);
   const onlineOnly = enabledMethods.length > 0 && enabledMethods.every((m) => ONLINE.includes(m.key));
-  const needsChannel = enabledMethods.some((m) => ONLINE.includes(m.key)) && !activeChannel;
+  const needsCard = enabledMethods.some((m) => m.key === 'card') && !paystackOn;
+  const needsMomo = enabledMethods.some((m) => m.key === 'mobile_money') && !paystackOn && !mtnOn;
+  const needsChannel = needsCard || needsMomo;
 
   const toggleMethod = (key) => {
     const target = value.methods.find((m) => m.key === key);
@@ -844,7 +850,7 @@ function PaymentsTab({ value, onChange, integrations }) {
   const setMethod = (key, patch) =>
     onChange({ ...value, methods: value.methods.map((m) => (m.key === key ? { ...m, ...patch } : m)) });
   const activateChannel = (key) =>
-    onChange({ ...value, channels: value.channels.map((c) => ({ ...c, enabled: c.key === key ? !c.enabled : false })) });
+    onChange({ ...value, channels: value.channels.map((c) => (c.key === key ? { ...c, enabled: !c.enabled } : c)) });
 
   const copy = async () => {
     await navigator.clipboard.writeText(integrations.webhookUrl);
@@ -855,11 +861,11 @@ function PaymentsTab({ value, onChange, integrations }) {
   return (
     <div className="stack">
       {needsChannel && (
-        <div className="alert"><TriangleAlert size={16} /> Mobile Money or card is switched on, but no payment channel is active, so customers can't pay with it. Activate a channel below.</div>
+        <div className="alert"><TriangleAlert size={16} /> {[needsCard && 'Card is switched on, but Paystack is off.', needsMomo && 'Mobile Money is switched on, but neither Paystack nor MTN MoMo is active.'].filter(Boolean).join(' ')}</div>
       )}
       {onlineOnly && !needsChannel && (
         <div className="alert info">
-          <CheckCircle2 size={16} /> Only online payment is on. Orders are only confirmed after {activeChannel?.label} reports a successful payment. Unpaid orders are cancelled automatically.
+          <CheckCircle2 size={16} /> Only online payment is on. Orders are confirmed after the payment provider reports success. Unpaid orders are cancelled automatically.
         </div>
       )}
 
@@ -885,7 +891,7 @@ function PaymentsTab({ value, onChange, integrations }) {
 
       <section className="panel">
         <h3>Payment channels</h3>
-        <p className="muted small">The provider that processes Mobile Money and card payments. Only one can be active at a time.</p>
+        <p className="muted small">Paystack handles cards. MTN MoMo Collections handles MTN Mobile Money when it is switched on. Both can be active together. Telecel and AT still go through Paystack while Paystack is the Mobile Money channel.</p>
         <div className="toggle-list">
           {value.channels.map((c) => (
             <div key={c.key} className={`toggle-card ${c.enabled ? 'on' : ''} ${c.implemented ? '' : 'soon'}`}>
@@ -897,6 +903,13 @@ function PaymentsTab({ value, onChange, integrations }) {
                 {c.key === 'paystack' && (
                   <span className={`tag-mini ${integrations.paystackConfigured ? 'green' : 'amber'}`}>
                     {integrations.paystackConfigured ? `API keys connected · ${integrations.paystackMode} mode` : 'API keys missing: add PAYSTACK_SECRET_KEY to the backend .env'}
+                  </span>
+                )}
+                {c.key === 'mtn_momo' && (
+                  <span className={`tag-mini ${integrations.mtnConfigured ? 'green' : 'amber'}`}>
+                    {integrations.mtnConfigured
+                      ? `API keys connected · ${integrations.mtnMode} · ${integrations.mtnCurrency}`
+                      : 'API keys missing: add MOMO_COLLECTION_KEY, MOMO_API_USER and MOMO_API_KEY to the backend .env'}
                   </span>
                 )}
               </div>
@@ -917,6 +930,7 @@ function PaymentsTab({ value, onChange, integrations }) {
           <code>{integrations.webhookUrl}</code>
           <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy</>}</button>
         </div>
+        <p className="muted small">MTN callback URL (public HTTPS API): <code>{integrations.mtnCallbackUrl}</code>. Local testing cannot receive this callback, so the shop polls MTN until the customer approves the prompt. Collections does not refund; refunds need the separate Disbursements product.</p>
         <p className="muted small">Image storage: <strong>{integrations.storage === 'gcs' ? 'Google Cloud Storage' : 'local disk (development)'}</strong></p>
       </section>
     </div>

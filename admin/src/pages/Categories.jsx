@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FolderTree, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, FALLBACK_IMG } from '../lib/api';
-import { childCategories, orderedCategories, parentId } from '../lib/categoryTree';
+import { categoryLabel, categoryPath, childCategories, orderedCategories, parentId } from '../lib/categoryTree';
 import { PageHeader, Modal, Empty } from '../components/ui';
 import ImageUploader from '../components/ImageUploader';
 
@@ -44,18 +44,16 @@ export default function Categories() {
   };
 
   const parentChoices = (categories || []).filter((c) => {
-    if (!editing?._id) return !parentId(c);
+    if (!editing?._id) return true;
     if (String(c._id) === String(editing._id)) return false;
-    if (parentId(c)) return false;
-    return true;
+    return !categoryPath(categories, c._id).some((item) => String(item._id) === String(editing._id));
   });
-  const editingHasChildren = editing?._id && categories?.some((c) => parentId(c) === String(editing._id));
 
   return (
     <>
       <PageHeader
         title="Categories"
-        subtitle="Create a parent category, then add subcategories under it"
+        subtitle="Create a category, then add subcategories and deeper levels under it"
         actions={<button className="btn btn-primary" onClick={() => { setError(''); setEditing(EMPTY); }}><Plus size={18} /> New category</button>}
       />
 
@@ -101,13 +99,12 @@ export default function Categories() {
               <span>Parent category</span>
               <select
                 value={editing.parent || ''}
-                disabled={Boolean(editingHasChildren)}
                 onChange={(e) => setEditing({ ...editing, parent: e.target.value })}
               >
                 <option value="">None — top-level category</option>
-                {parentChoices.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                {parentChoices.map((c) => <option key={c._id} value={c._id}>{categoryLabel(c, categories)}</option>)}
               </select>
-              <em>{editingHasChildren ? 'Move its subcategories first to place this under another category.' : 'Subcategories appear as a menu under their parent.'}</em>
+              <em>A category can sit under a parent or under a subcategory. The shop keeps showing the next level until the last category.</em>
             </label>
             <label className="field"><span>Description</span><textarea rows={2} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
             <div className="field">

@@ -187,11 +187,12 @@ class Api {
         if (region != null && region.trim().isNotEmpty) 'region': region.trim(),
       });
 
-  Future<({Order order, String? authorizationUrl})> placeOrder({
+  Future<({Order order, String? authorizationUrl, String? reference, String? channel, bool awaitingApproval})> placeOrder({
     required List<CartItem> items,
     required Map<String, dynamic> address,
     required String paymentMethod,
     String? notes,
+    String? momoPhone,
   }) async {
     final d = await _request('POST', '/orders', body: {
       'items': items.map((i) => i.toOrderLine()).toList(),
@@ -199,10 +200,15 @@ class Api {
       'paymentMethod': paymentMethod,
       'notes': notes,
       'channel': 'mobile',
+      if (momoPhone != null && momoPhone.trim().isNotEmpty) 'momoPhone': momoPhone.trim(),
     });
+    final payment = d['payment'] as Map<String, dynamic>?;
     return (
       order: Order.fromJson(d['order']),
-      authorizationUrl: d['payment']?['authorizationUrl'] as String?,
+      authorizationUrl: payment?['authorizationUrl'] as String?,
+      reference: payment?['reference'] as String?,
+      channel: payment?['channel'] as String?,
+      awaitingApproval: payment?['awaitingApproval'] == true,
     );
   }
 

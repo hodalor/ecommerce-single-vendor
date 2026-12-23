@@ -26,7 +26,7 @@ const DEFAULTS = {
       { icon: 'badge', title: 'Secure payment', text: 'MoMo, card or pay on delivery', enabled: true },
       { icon: 'headset', title: 'Real support', text: 'Talk to a human, 7 days a week', enabled: true },
     ],
-    footer: { about: '', phone: '', email: '', address: '', hours: '', whatsapp: '', facebook: '', instagram: '', tiktok: '', x: '' },
+    footer: { about: '', phone: '', email: '', address: '', hours: '', whatsapp: '', whatsappChannel: '', facebook: '', instagram: '', tiktok: '', x: '' },
     faqs: [],
     pages: [],
     brands: [],

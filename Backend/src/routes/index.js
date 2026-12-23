@@ -65,6 +65,8 @@ router.post('/orders/:id/cancel', protect, orders.cancelMyOrder);
 router.post('/orders/:id/pay', protect, orders.payOrder);
 router.get('/payments/verify/:reference', protect, orders.verifyPayment);
 router.post('/payments/paystack/webhook', payments.paystackWebhook);
+router.put('/payments/mtn/callback', payments.mtnCallback);
+router.post('/payments/mtn/callback', payments.mtnCallback);
 
 const supportLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
 router.post('/support/chats', supportLimit, optionalAuth, support.startChat);

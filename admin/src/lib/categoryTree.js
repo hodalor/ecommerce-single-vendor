@@ -13,23 +13,33 @@ export function childCategories(categories = [], id) {
   return categories.filter((c) => parentId(c) === key);
 }
 
+export function categoryPath(categories = [], id) {
+  const byId = new Map(categories.map((c) => [String(c._id), c]));
+  let current = byId.get(String(id || ''));
+  const path = [];
+  const seen = new Set();
+  while (current && !seen.has(String(current._id))) {
+    path.unshift(current);
+    seen.add(String(current._id));
+    current = byId.get(parentId(current));
+  }
+  return path;
+}
+
 export function categoryLabel(category, categories = []) {
-  const parent = categories.find((c) => String(c._id) === parentId(category));
-  return parent ? `${parent.name} / ${category.name}` : category.name;
+  const path = categoryPath(categories, category?._id);
+  return path.length ? path.map((c) => c.name).join(' / ') : category?.name || '';
 }
 
 export function orderedCategories(categories = []) {
-  const tops = topCategories(categories);
   const placed = new Set();
   const ordered = [];
-  for (const top of tops) {
-    ordered.push(top);
-    placed.add(String(top._id));
-    for (const child of childCategories(categories, top._id)) {
-      ordered.push(child);
-      placed.add(String(child._id));
-    }
-  }
+  const walk = (category) => {
+    ordered.push(category);
+    placed.add(String(category._id));
+    childCategories(categories, category._id).forEach(walk);
+  };
+  topCategories(categories).forEach(walk);
   for (const category of categories) {
     if (!placed.has(String(category._id))) ordered.push(category);
   }

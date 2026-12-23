@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal, X, PackageSearch } from 'lucide-react';
 import { api } from '../lib/api';
 import { useCategories } from '../lib/useCategories';
-import { categoryTree } from '../lib/categoryTree';
+import { categoryPath, categoryTree, childCategories } from '../lib/categoryTree';
 import ProductCard, { ProductSkeleton } from '../components/ProductCard';
 
 const SORTS = [
@@ -31,6 +31,8 @@ export default function Shop() {
   });
 
   const category = categories.find((c) => c.slug === slug);
+  const trail = categoryPath(categories, slug);
+  const subcategories = category ? childCategories(categories, category._id) : [];
   const page = Number(params.get('page') || 1);
   const query = Object.fromEntries(params);
 
@@ -103,8 +105,18 @@ export default function Shop() {
     <div className="container shop">
       <nav className="crumbs">
         <Link to="/">Home</Link>
-        <ChevronRight size={14} />
-        <span>{title}</span>
+        {trail.length === 0 && (
+          <>
+            <ChevronRight size={14} />
+            <span>{title}</span>
+          </>
+        )}
+        {trail.map((item, index) => (
+          <span key={item._id} className="crumb-step">
+            <ChevronRight size={14} />
+            {index === trail.length - 1 ? <span>{item.name}</span> : <Link to={`/c/${item.slug}`}>{item.name}</Link>}
+          </span>
+        ))}
       </nav>
 
       <div className="shop-head">
@@ -116,11 +128,19 @@ export default function Shop() {
           <button className="btn btn-outline btn-sm show-md" onClick={() => setFiltersOpen(true)}>
             <SlidersHorizontal size={16} /> Filters
           </button>
-          <select value={params.get('sort') || (slug || params.get('featured') ? 'featured' : 'newest')} onChange={(e) => update({ sort: e.target.value })} className="select">
+          <select value={params.get('sort') || (slug || params.get('featured') ? 'featured' : 'newest')} onChange={(e) => update({ sort: e.target.value })} className="select shop-sort">
             {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </div>
       </div>
+
+      {subcategories.length > 0 && (
+        <div className="subcat-trail">
+          {subcategories.map((child) => (
+            <Link key={child._id} to={`/c/${child.slug}`} className="chip">{child.name}</Link>
+          ))}
+        </div>
+      )}
 
       <div className="shop-layout">
         <aside className={`filters ${filtersOpen ? 'open' : ''}`}>
@@ -134,20 +154,7 @@ export default function Shop() {
             <Link to={{ pathname: '/shop', search: params.get('q') ? `?q=${params.get('q')}` : '' }} className={`filter-link ${!slug ? 'active' : ''}`}>
               All categories
             </Link>
-            {categoryTree(categories).map((c) => (
-              <div key={c._id} className="filter-cat">
-                <Link to={`/c/${c.slug}`} className={`filter-link ${slug === c.slug ? 'active' : ''}`}>
-                  {c.name}
-                  <span>{c.productCount}</span>
-                </Link>
-                {c.children.map((child) => (
-                  <Link key={child._id} to={`/c/${child.slug}`} className={`filter-link filter-sub ${slug === child.slug ? 'active' : ''}`}>
-                    {child.name}
-                    <span>{child.productCount}</span>
-                  </Link>
-                ))}
-              </div>
-            ))}
+            <FilterCategories nodes={categoryTree(categories)} slug={slug} />
           </div>
 
           <div className="filter-group">
@@ -248,4 +255,20 @@ export default function Shop() {
       </div>
     </div>
   );
+}
+
+function FilterCategories({ nodes, slug, depth = 0 }) {
+  return nodes.map((category) => (
+    <div key={category._id} className="filter-cat">
+      <Link
+        to={`/c/${category.slug}`}
+        className={`filter-link ${depth ? 'filter-sub' : ''} ${slug === category.slug ? 'active' : ''}`}
+        style={depth > 1 ? { paddingLeft: 10 + depth * 12 } : undefined}
+      >
+        {category.name}
+        <span>{category.productCount}</span>
+      </Link>
+      {category.children?.length > 0 && <FilterCategories nodes={category.children} slug={slug} depth={depth + 1} />}
+    </div>
+  ));
 }
