@@ -79,7 +79,7 @@ export const DEFAULT_SETTINGS = {
         'Shop genuine phones, laptops and electronics from the brands you trust, with warranty on every purchase and same-day delivery in Accra.',
     },
     heroCarousel: {
-      heightPx: 420,
+      heightPx: 550,
       intervalMs: 5000,
       banners: [],
     },

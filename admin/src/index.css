@@ -309,7 +309,7 @@ p { margin: 0; line-height: 1.55; }
 .images-grid.wide { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .images-grid.wide .image-tile { aspect-ratio: 16 / 7; }
 .images-grid.banner { grid-template-columns: minmax(220px, 420px); }
-.images-grid.banner .image-tile { aspect-ratio: 1920 / 420; }
+.images-grid.banner .image-tile { aspect-ratio: 1920 / 550; }
 .images-grid.phone { grid-template-columns: minmax(180px, 280px); }
 .images-grid.phone .image-tile { aspect-ratio: 1080 / 540; }
 .images-grid.banner .image-tile img,

@@ -661,7 +661,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
           child: AspectRatio(
-            aspectRatio: phone ? 1080 / 540 : 1600 / 350,
+            aspectRatio: phone ? 1080 / 540 : 1920 / 550,
             child: ColoredBox(
               color: const Color(0xFFEEF2F6),
               child: Stack(

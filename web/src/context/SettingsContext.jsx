@@ -15,7 +15,7 @@ const DEFAULTS = {
       highlight: 'Honest prices.',
       subtitle: 'Shop genuine phones, laptops and electronics from the brands you trust.',
     },
-    heroCarousel: { heightPx: 420, intervalMs: 5000, banners: [] },
+    heroCarousel: { heightPx: 550, intervalMs: 5000, banners: [] },
     homePromos: [
       { eyebrow: 'Work & study', title: 'Laptops from top brands', cta: 'Explore', link: '/c/laptops-computers', tone: 'blue', enabled: true },
       { eyebrow: 'Up to 25% off', title: 'Audio & accessories', cta: 'Shop deals', link: '/c/accessories', tone: 'light', enabled: true },

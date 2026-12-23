@@ -541,7 +541,7 @@ function ContentTab({ value, onChange }) {
 }
 
 function HomepageTab({ content, store, onContent, onStore }) {
-  const carousel = content.heroCarousel || { heightPx: 420, intervalMs: 5000, banners: [] };
+  const carousel = content.heroCarousel || { heightPx: 550, intervalMs: 5000, banners: [] };
   const banners = carousel.banners || [];
   const flash = store.flashDeal || { enabled: true, title: 'Flash deals', subtitle: '', mode: 'end_of_day', showCountdown: true };
   const catalog = store.catalog || { gridColumnsDesktop: 5, cardImageHeightPx: 220, cardTitleSizePx: 13.5 };
@@ -565,7 +565,7 @@ function HomepageTab({ content, store, onContent, onStore }) {
           <div>
             <h3>Hero carousel</h3>
             <p className="muted small">
-              Each banner keeps its full artwork on laptop and phone. Large screens use <strong>1920 × {carousel.heightPx || 420} px</strong>.
+              Each banner keeps its full artwork on laptop and phone. Large screens use <strong>1920 × {carousel.heightPx || 550} px</strong>.
               Phones use an optional <strong>1080 × 540 px</strong> image. If the phone image is empty, the large image is shown in full.
             </p>
           </div>
@@ -580,7 +580,7 @@ function HomepageTab({ content, store, onContent, onStore }) {
         </div>
         <div className="form-row three">
           <Field label="Large-screen height (px)" hint="(sets the 1920 px banner height · 220–720)">
-            <input type="number" min="220" max="720" value={carousel.heightPx ?? 420} onChange={(e) => setCarousel({ heightPx: num(e.target.value) })} />
+            <input type="number" min="220" max="720" value={carousel.heightPx ?? 550} onChange={(e) => setCarousel({ heightPx: num(e.target.value) })} />
           </Field>
           <Field label="Auto-rotate every (ms)" hint="(2000–20000)">
             <input type="number" min="2000" max="20000" step="500" value={carousel.intervalMs ?? 5000} onChange={(e) => setCarousel({ intervalMs: num(e.target.value) })} />
@@ -601,7 +601,7 @@ function HomepageTab({ content, store, onContent, onStore }) {
             </div>
             <div className="form-row">
               <div>
-                <p className="muted small" style={{ marginBottom: 6 }}>Large screens · 1920 × {carousel.heightPx || 420} px</p>
+                <p className="muted small" style={{ marginBottom: 6 }}>Large screens · 1920 × {carousel.heightPx || 550} px</p>
                 <ImageUploader
                   aspect="banner"
                   folder="banners"

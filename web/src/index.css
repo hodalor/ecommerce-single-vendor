@@ -288,7 +288,7 @@ p { margin: 0; line-height: 1.6; }
   .hero-carousel { border-radius: 12px; }
   .hero-nav { display: none; }
   .hero-dots { bottom: 8px; }
-  .hero-side-row { padding-top: 12px; }
+  .hero-side-row { padding-top: 16px; }
   .hero-side-row .promo { min-height: 82px; padding: 8px 10px; justify-content: center; }
   .hero-side-row .promo h3 { font-size: 13px; }
 }
@@ -800,7 +800,7 @@ p { margin: 0; line-height: 1.6; }
   .contact-pill { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
 }
 @media (max-width: 640px) {
-  .container { padding: 0 16px; }
+  .container { padding-left: 16px; padding-right: 16px; }
   .hide-sm { display: none !important; }
   .topbar { font-size: 12px; }
   .contact-pill { width: 32px; height: 32px; }
